@@ -1,8 +1,9 @@
-import type { Batch, Claim, ClaimEvidence, Component, Evidence, Material, PassportVersion, Product, Status, Supplier } from "./types";
+import type { Artisan, ArtisanConsent, ArtisanMedia, BatchArtisan, ComplianceExport, Batch, Claim, ClaimEvidence, Component, Evidence, Material, PassportVersion, Product, Status, Supplier } from "./types";
 
 export interface Tables {
   products: Product[]; suppliers: Supplier[]; materials: Material[]; components: Component[];
   evidence: Evidence[]; claims: Claim[]; claimEvidence: ClaimEvidence[]; batches: Batch[]; versions: PassportVersion[];
+  artisans: Artisan[]; consents: ArtisanConsent[]; media: ArtisanMedia[]; batchArtisans: BatchArtisan[]; exports: ComplianceExport[];
 }
 
 export const shortId = (prefix: string, id: string) => `${prefix}-${id.slice(0, 4).toUpperCase()}`;
@@ -59,4 +60,9 @@ export function alerts(t: Tables) {
   const bare = t.products.filter((p) => !t.components.some((c) => c.product_id === p.id)).length;
   if (bare) out.push({ id: "bare", label: `${bare} product${bare > 1 ? "s" : ""} with no components`, severity: "high", to: "components" });
   return out;
+}
+
+/** The newest consent record is the current one. No record means no consent. */
+export function currentConsent(artisanId: string, t: Pick<Tables, "consents">) {
+  return t.consents.filter((c) => c.artisan_id === artisanId).sort((a, b) => b.recorded_at.localeCompare(a.recorded_at))[0];
 }

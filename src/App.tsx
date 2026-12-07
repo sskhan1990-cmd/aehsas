@@ -10,10 +10,12 @@ import { Login } from "@/components/screens/Login";
 import { Onboarding } from "@/components/screens/Onboarding";
 import { Dashboard } from "@/components/screens/Dashboard";
 import { Products } from "@/components/screens/Products";
-import { ComponentsScreen, MaterialsScreen, SuppliersScreen, BatchesScreen, ArtisansScreen, ProcessesScreen } from "@/components/screens/EntityScreens";
+import { ComponentsScreen, MaterialsScreen, SuppliersScreen, BatchesScreen, ProcessesScreen } from "@/components/screens/EntityScreens";
+import { ArtisansScreen } from "@/components/screens/Artisans";
 import { Evidence } from "@/components/screens/Evidence";
 import { Claims } from "@/components/screens/Claims";
 import { Passports } from "@/components/screens/Passports";
+import { Compliance } from "@/components/screens/Compliance";
 import { Reports } from "@/components/screens/Reports";
 import { Integrations } from "@/components/screens/Integrations";
 import { Settings } from "@/components/screens/Settings";
@@ -33,7 +35,7 @@ function Shell() {
   const screens: Record<ViewKey, JSX.Element> = {
     dashboard: <Dashboard onNavigate={setView} />, products: <Products onNavigate={setView} />, batches: <BatchesScreen onNavigate={setView} />, components: <ComponentsScreen />,
     materials: <MaterialsScreen />, suppliers: <SuppliersScreen />, evidence: <Evidence />, claims: <Claims />, artisans: <ArtisansScreen />,
-    processes: <ProcessesScreen />, passports: <Passports />, reports: <Reports />, integrations: <Integrations />, settings: <Settings />,
+    processes: <ProcessesScreen />, passports: <Passports />, compliance: <Compliance />, reports: <Reports />, integrations: <Integrations />, settings: <Settings />,
   };
   document.title = `${viewMeta[view].title} · AEhsas`;
 

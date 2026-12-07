@@ -26,7 +26,7 @@ export const useData = () => {
   return c;
 };
 
-const empty: Tables = { products: [], suppliers: [], materials: [], components: [], evidence: [], claims: [], claimEvidence: [], batches: [], versions: [] };
+const empty: Tables = { products: [], suppliers: [], materials: [], components: [], evidence: [], claims: [], claimEvidence: [], batches: [], versions: [], artisans: [], consents: [], media: [], batchArtisans: [], exports: [] };
 
 export function DataProvider({ session, children }: { session: Session; children: ReactNode }) {
   const [orgs, setOrgs] = useState<(Org & { role: Role })[]>([]);
@@ -49,7 +49,7 @@ export function DataProvider({ session, children }: { session: Session; children
       if (extra) b = extra(b);
       return b;
     };
-    const [p, s, m, c, e, cl, ce, b, v, a] = await Promise.all([
+    const [p, s, m, c, e, cl, ce, b, v, ar, co, me, ba, ex, a] = await Promise.all([
       q("products", (b) => b.order("created_at", { ascending: false })),
       q("suppliers"), q("materials"), q("components"),
       q("evidence", (b) => b.order("created_at", { ascending: false })),
@@ -57,13 +57,19 @@ export function DataProvider({ session, children }: { session: Session; children
       q("claim_evidence"),
       q("batches", (b) => b.order("created_at", { ascending: false })),
       supabase.from("passport_versions").select("batch_id,version,published_at").eq("org_id", orgId),
+      supabase.from("artisans").select("*").eq("org_id", orgId).order("created_at"),
+      supabase.from("artisan_consents").select("id,artisan_id,status,allow_photo,allow_video,method,form_path,note,recorded_at").eq("org_id", orgId),
+      supabase.from("artisan_media").select("*").eq("org_id", orgId).order("created_at", { ascending: false }),
+      supabase.from("batch_artisans").select("batch_id,artisan_id").eq("org_id", orgId),
+      supabase.from("compliance_exports").select("*").eq("org_id", orgId).order("created_at", { ascending: false }),
       supabase.from("audit_log").select("id,user_id,action,entity,after,at").eq("org_id", orgId).order("at", { ascending: false }).limit(50),
     ]);
-    const firstError = [p, s, m, c, e, cl, ce, b, v].find((r: any) => r.error);
+    const firstError = [p, s, m, c, e, cl, ce, b, v, ar, co, me, ba, ex].find((r: any) => r.error);
     if (firstError) toast.error((firstError as any).error.message);
     setTables({
       products: p.data ?? [], suppliers: s.data ?? [], materials: m.data ?? [], components: c.data ?? [],
       evidence: e.data ?? [], claims: cl.data ?? [], claimEvidence: ce.data ?? [], batches: b.data ?? [], versions: v.data ?? [],
+      artisans: ar.data ?? [], consents: co.data ?? [], media: me.data ?? [], batchArtisans: ba.data ?? [], exports: ex.data ?? [],
     });
     setAudit(a.data ?? []); // owners and admins only; empty for other roles
   }, []);

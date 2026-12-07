@@ -8,6 +8,8 @@ const map: Record<string, { label: string; cls: string }> = {
   expired: { label: "Expired", cls: "bg-[#c13515]/8 text-[#c13515]" },
   missing: { label: "Missing", cls: "bg-[#c13515]/8 text-[#c13515]" },
   granted: { label: "Consent granted", cls: "bg-[#008a05]/8 text-[#008a05]" },
+  withdrawn: { label: "Consent withdrawn", cls: "bg-[#c13515]/8 text-[#c13515]" },
+  none: { label: "No consent", cls: "bg-[#b25e09]/8 text-[#b25e09]" },
   declined: { label: "Declined", cls: "bg-[#c13515]/8 text-[#c13515]" },
   connected: { label: "Connected", cls: "bg-[#008a05]/8 text-[#008a05]" },
   available: { label: "Available", cls: "bg-secondary text-muted-foreground" },

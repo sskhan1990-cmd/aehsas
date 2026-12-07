@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ShieldCheck, MapPin, Recycle, FileCheck2 } from "lucide-react";
+import { ShieldCheck, MapPin, Recycle, FileCheck2, Users } from "lucide-react";
 import { Img } from "../common/Img";
 import { QR } from "../common/QR";
 import { supabase } from "@/lib/supabase";
@@ -28,6 +28,8 @@ export function PublicPassport({ publicId }: { publicId: string }) {
 
   const p = state;
   const date = p.batch.manufactured_on ? new Date(p.batch.manufactured_on).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : null;
+  const labels: [string, string][] = [["c_marking", "Compliance marking"], ["substances_of_concern", "Substances of concern"], ["carbon_footprint", "Carbon footprint"], ["energy_efficiency", "Energy efficiency"], ["resource_use", "Resource use"], ["usage", "Installation and use"], ["repair", "Repair"], ["care", "Care"], ["end_of_life", "End of life"], ["declaration", "Declaration"]];
+  const declaredRows = labels.map(([k, l]) => [l, p.product.declared?.[k]] as [string, string | undefined]).filter(([, v]) => v && v.trim()) as [string, string][];
   const origins = [...new Set(p.components.map((c) => c.origin).filter(Boolean))] as string[];
 
   return (
@@ -59,6 +61,30 @@ export function PublicPassport({ publicId }: { publicId: string }) {
             {origins.map((o) => <Row key={o} k="Material origin" v={o} />)}
             {origins.length === 0 && <p className="text-sm text-muted-foreground">Not provided.</p>}
           </Section>
+          {(p.batch.factory || p.batch.country_of_production || p.batch.composition) && (
+            <div className="sm:col-span-2">
+              <Section title="Made by" icon={MapPin}>
+                {p.batch.factory && <Row k="Factory" v={`${p.batch.factory.name}${p.batch.factory.country ? `, ${p.batch.factory.country}` : ""}`} />}
+                {p.batch.country_of_production && <Row k="Country of production" v={p.batch.country_of_production} />}
+                {p.batch.composition && <Row k="Raw material composition" v={p.batch.composition} />}
+              </Section>
+            </div>
+          )}
+          {declaredRows.length > 0 && (
+            <div className="sm:col-span-2">
+              <Section title="Declared by the manufacturer" icon={Recycle}>
+                {declaredRows.map(([k, v]) => <Block key={k} k={k} v={v} />)}
+              </Section>
+            </div>
+          )}
+          {(p.artisans?.length ?? 0) > 0 && (
+            <div className="sm:col-span-2">
+              <Section title="Made by hand" icon={Users}>
+                {p.artisans!.map((a, i) => <Row key={i} k={a.name ?? "Artisan"} v={a.role ?? ""} />)}
+                <p className="pt-2 text-xs text-muted-foreground">Shown with the artisans' consent.</p>
+              </Section>
+            </div>
+          )}
           <div className="sm:col-span-2">
             <Section title="Claims supported by evidence" icon={FileCheck2}>
               {p.claims.map((c, i) => <Row key={i} k={c.statement} v={c.type ?? ""} />)}
@@ -68,7 +94,7 @@ export function PublicPassport({ publicId }: { publicId: string }) {
           </div>
         </div>
 
-        <p className="mt-6 text-center font-mono text-xs text-muted-foreground">Passport version {p.version} · published {new Date(p.published_at).toLocaleDateString("en-GB")} · Powered by AEhsas</p>
+        <p className="mt-6 text-center font-mono text-xs text-muted-foreground">Passport version {p.version} · issued {new Date(p.published_at).toLocaleString("en-GB")} · Powered by AEhsas</p>
       </div>
     </div>
   );
@@ -88,4 +114,8 @@ function Row({ k, v }: { k: string; v: string }) {
       <span className="text-foreground">{k}</span><span className="shrink-0 text-muted-foreground">{v}</span>
     </div>
   );
+}
+
+function Block({ k, v }: { k: string; v: string }) {
+  return <div className="border-b border-border/60 pb-3 text-sm last:border-0 last:pb-0"><div className="text-xs font-medium text-muted-foreground">{k}</div><p className="mt-1 whitespace-pre-line">{v}</p></div>;
 }

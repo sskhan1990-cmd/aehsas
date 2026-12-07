@@ -1,8 +1,8 @@
-import { LayoutDashboard, Package, Boxes, Component, Layers, Factory, FileCheck2, BadgeCheck, Users, Workflow, QrCode, BarChart3, Plug, Settings, LucideIcon } from "lucide-react";
+import { LayoutDashboard, Package, Boxes, Component, Layers, Factory, FileCheck2, BadgeCheck, Users, Workflow, QrCode, PackageCheck, BarChart3, Plug, Settings, LucideIcon } from "lucide-react";
 
 export type ViewKey =
   | "dashboard" | "products" | "batches" | "components" | "materials" | "suppliers"
-  | "evidence" | "claims" | "artisans" | "processes" | "passports" | "reports" | "integrations" | "settings";
+  | "evidence" | "claims" | "artisans" | "processes" | "passports" | "compliance" | "reports" | "integrations" | "settings";
 
 export interface NavItem { key: ViewKey; label: string; icon: LucideIcon; sample?: boolean }
 export interface NavGroup { label: string; items: NavItem[] }
@@ -24,7 +24,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { key: "evidence", label: "Evidence", icon: FileCheck2 },
       { key: "claims", label: "Claims", icon: BadgeCheck },
-      { key: "artisans", label: "Artisans / Makers", icon: Users, sample: true },
+      { key: "artisans", label: "Artisans / Makers", icon: Users },
       { key: "processes", label: "Processes", icon: Workflow, sample: true },
     ],
   },
@@ -32,6 +32,7 @@ export const navGroups: NavGroup[] = [
     label: "Publish & operate",
     items: [
       { key: "passports", label: "Passports", icon: QrCode },
+      { key: "compliance", label: "Compliance Pack", icon: PackageCheck },
       { key: "reports", label: "Reports", icon: BarChart3 },
       { key: "integrations", label: "Integrations", icon: Plug, sample: true },
       { key: "settings", label: "Settings", icon: Settings },
@@ -51,6 +52,7 @@ export const viewMeta: Record<ViewKey, { index: string; title: string; subtitle:
   artisans: { index: "3.7 · Evidence & claims", title: "Artisans / Makers", subtitle: "Consent-based attribution of the people behind the product." },
   processes: { index: "2.6 · Product data", title: "Processes", subtitle: "Production steps across your facilities and partners." },
   passports: { index: "4.3 · Passport & publish", title: "Digital Product Passports", subtitle: "Preview, publish and share passports for every batch." },
+  compliance: { index: "4.5 · Passport & publish", title: "Compliance Pack", subtitle: "Export batch documentation and keep a history of every export." },
   reports: { index: "5.3 · Operate", title: "Reports", subtitle: "Completeness, expiry and compliance reporting." },
   integrations: { index: "5.4 · Operate", title: "Integrations", subtitle: "Connect ERP, PLM and PIM systems into the graph." },
   settings: { index: "1.1 · Core setup", title: "Settings", subtitle: "Organisation profile, users, standards and defaults." },

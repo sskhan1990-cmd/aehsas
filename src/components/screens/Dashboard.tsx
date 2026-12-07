@@ -7,7 +7,8 @@ import { ViewKey } from "../../nav";
 import { AreaSparkline } from "../common/AreaSparkline";
 import { ArrowUpRight, AlertTriangle, Plus, CheckCircle2 } from "lucide-react";
 import { useData } from "@/lib/data";
-import { alerts as getAlerts, orgCompleteness } from "@/lib/derive";
+import { alerts as getAlerts, orgCompleteness, batchStatus, productCompleteness } from "@/lib/derive";
+import { StatusBadge } from "../common/StatusBadge";
 import { completenessTrend } from "@/lib/sample";
 
 export function Dashboard({ onNavigate }: { onNavigate: (v: ViewKey) => void }) {
@@ -88,6 +89,31 @@ export function Dashboard({ onNavigate }: { onNavigate: (v: ViewKey) => void }) 
           </Card>
         ))}
       </div>
+
+      <Card>
+        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+          <h3 className="text-base">Product batches</h3>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => onNavigate("batches")}>Add batch</Button>
+            <Button size="sm" onClick={() => onNavigate("passports")}>Generate passport</Button>
+          </div>
+        </div>
+        <div className="divide-y divide-border">
+          {batches.slice(0, 6).map((b) => {
+            const p = products.find((x) => x.id === b.product_id);
+            const done = batchStatus(b, data) === "published";
+            const ready = !done && !!p && productCompleteness(p, data) >= 75;
+            return (
+              <button key={b.id} onClick={() => onNavigate("batches")} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-secondary/40">
+                <span className="font-mono text-xs">{b.batch_code}</span>
+                <span className="flex-1 text-sm text-muted-foreground">{p?.name}</span>
+                {done ? <StatusBadge status="published" /> : ready ? <span className="inline-flex items-center gap-1.5 rounded-full bg-[#008a05]/8 px-2.5 py-1 text-xs font-medium text-[#008a05]"><span className="size-1.5 rounded-full bg-current" />Ready</span> : <StatusBadge status="draft" />}
+              </button>
+            );
+          })}
+          {batches.length === 0 && <p className="px-5 py-8 text-center text-sm text-muted-foreground">No batches yet. Add a batch to generate its passport.</p>}
+        </div>
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="p-5 lg:col-span-2">

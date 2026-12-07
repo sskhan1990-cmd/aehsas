@@ -14,22 +14,41 @@ import { ComponentForm } from "./EntityScreens";
 
 const categories = ["Seating", "Tables", "Storage", "Lighting", "Beds", "Other"];
 
+const declaredFields: { name: string; label: string; type?: "textarea" }[] = [
+  { name: "c_marking", label: "Compliance marking (for example CE or UKCA)" },
+  { name: "substances_of_concern", label: "Substances of concern", type: "textarea" },
+  { name: "carbon_footprint", label: "Carbon footprint (with unit and method)" },
+  { name: "energy_efficiency", label: "Energy efficiency" },
+  { name: "resource_use", label: "Resource use" },
+  { name: "usage", label: "Installation and usage instructions", type: "textarea" },
+  { name: "repair", label: "Repair guidance", type: "textarea" },
+  { name: "care", label: "Care instructions", type: "textarea" },
+  { name: "end_of_life", label: "End of life: reuse, recycle or disposal", type: "textarea" },
+  { name: "declaration", label: "Declaration by your organisation", type: "textarea" },
+];
+
 export function ProductForm({ product, onClose }: { product?: Product; onClose: () => void }) {
   const { products, save } = useData();
+  const attrs = product?.attributes ?? {};
   return (
     <FormModal
       title={product ? "Edit product" : "New product"}
       onClose={onClose}
       submitLabel={product ? "Save changes" : "Create product"}
-      initial={product ? { code: product.code, name: product.name, category: product.category ?? "", description: product.description ?? "", image_path: product.image_path ?? "" } : { code: `PRD-${String(products.length + 1).padStart(4, "0")}` }}
+      initial={product ? { code: product.code, name: product.name, category: product.category ?? "", description: product.description ?? "", image_path: product.image_path ?? "", ...Object.fromEntries(declaredFields.map((f) => [f.name, attrs[f.name] ?? ""])) } : { code: `PRD-${String(products.length + 1).padStart(4, "0")}` }}
       fields={[
         { name: "code", label: "Product code", required: true },
         { name: "name", label: "Name", required: true },
         { name: "category", label: "Category", type: "select", options: categories.map((c) => ({ value: c, label: c })) },
         { name: "description", label: "Description", type: "textarea" },
         { name: "image_path", label: "Image URL (optional)", type: "url", placeholder: "https://…" },
+        ...declaredFields.map((f) => ({ ...f, label: `${f.label} (optional, shown publicly)` })),
       ]}
-      onSubmit={async (v) => !!(await save("products", clean(v), product?.id))}
+      onSubmit={async (v) => {
+        const { code, name, category, description, image_path } = clean(v);
+        const attributes = Object.fromEntries(declaredFields.map((f) => [f.name, (v[f.name] ?? "").trim()]).filter(([, x]) => x));
+        return !!(await save("products", { code, name, category, description, image_path, attributes: { ...(product?.attributes ?? {}), ...Object.fromEntries(declaredFields.map((f) => [f.name, ""])), ...attributes } }, product?.id));
+      }}
     />
   );
 }

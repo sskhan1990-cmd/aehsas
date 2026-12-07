@@ -11,7 +11,7 @@ Stack: React + Vite + Tailwind, Supabase (Postgres, Auth, Storage, EU region), V
 
 ## Set up Supabase
 1. Create a project in an EU region (for example Frankfurt or London).
-2. In the SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_storage.sql`.
+2. In the SQL editor, run `supabase/migrations/0001_init.sql`, `0002_storage.sql`, then `0003_artisans_exports.sql`.
 3. Authentication, Providers: keep Email on. Authentication, Sign In / Providers: turn OFF "Allow new users to sign up".
 4. Authentication, Users: use "Add user" (with auto confirm) to invite each person.
 5. Project Settings, API: copy the Project URL and the anon public key. Never use the service_role key in the app.
