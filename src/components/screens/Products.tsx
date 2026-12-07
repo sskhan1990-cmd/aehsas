@@ -14,7 +14,7 @@ import { ComponentForm } from "./EntityScreens";
 
 const categories = ["Seating", "Tables", "Storage", "Lighting", "Beds", "Other"];
 
-function ProductForm({ product, onClose }: { product?: Product; onClose: () => void }) {
+export function ProductForm({ product, onClose }: { product?: Product; onClose: () => void }) {
   const { products, save } = useData();
   return (
     <FormModal

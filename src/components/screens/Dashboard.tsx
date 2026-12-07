@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { PageHeader, Card, Meter } from "../common/Bits";
+import { ProductForm } from "./Products";
+import { Package } from "lucide-react";
 import { Button } from "../ui/button";
 import { ViewKey } from "../../nav";
 import { AreaSparkline } from "../common/AreaSparkline";
@@ -21,6 +24,25 @@ export function Dashboard({ onNavigate }: { onNavigate: (v: ViewKey) => void }) 
     { label: "Passports", value: published, sub: `${versions.length} versions` },
     { label: "Data completeness", value: `${overall}%`, sub: "across all record types" },
   ];
+
+  const [adding, setAdding] = useState(false);
+
+  if (products.length === 0) {
+    return (
+      <div className="space-y-6">
+        <PageHeader index="5.1 · Operate & optimise" title="Dashboard" subtitle={`The health of ${org?.name}'s product-data graph at a glance.`} />
+        <Card className="flex min-h-[420px] flex-col items-center justify-center gap-4 px-6 py-16 text-center">
+          <div className="flex size-14 items-center justify-center rounded-full bg-secondary"><Package className="size-6 text-muted-foreground" /></div>
+          <div>
+            <h3 className="text-lg">No products yet</h3>
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">Add your first product to start building its passport. Your stats, alerts and activity will appear here.</p>
+          </div>
+          <Button className="gap-2" onClick={() => setAdding(true)}><Plus className="size-4" /> Add product</Button>
+        </Card>
+        {adding && <ProductForm onClose={() => setAdding(false)} />}
+      </div>
+    );
+  }
 
   const verb: Record<string, string> = { insert: "created", update: "updated", delete: "deleted" };
   const nameOf = (a: (typeof audit)[number]) => String((a.after as any)?.name ?? (a.after as any)?.file_name ?? (a.after as any)?.batch_code ?? (a.after as any)?.statement ?? a.entity);
