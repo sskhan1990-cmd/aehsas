@@ -39,6 +39,24 @@ export function Dashboard({ onNavigate }: { onNavigate: (v: ViewKey) => void }) 
           </div>
           <Button className="gap-2" onClick={() => setAdding(true)}><Plus className="size-4" /> Add product</Button>
         </Card>
+        <Card className="p-6">
+          <h3 className="text-base">Your path to a first passport</h3>
+          <div className="mt-4 divide-y divide-border">
+            {[
+              { t: "Add your first product", to: null, done: false },
+              { t: "Add suppliers and materials", to: "suppliers" as ViewKey, done: data.suppliers.length > 0 && data.materials.length > 0 },
+              { t: "Upload supporting evidence", to: "evidence" as ViewKey, done: data.evidence.length > 0 },
+              { t: "Create a claim", to: "claims" as ViewKey, done: data.claims.length > 0 },
+              { t: "Publish a passport", to: "passports" as ViewKey, done: false },
+            ].map((x) => (
+              <div key={x.t} className="flex items-center gap-3 py-3 text-sm">
+                <span className={`flex size-5 items-center justify-center rounded-full border ${x.done ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{x.done && <CheckCircle2 className="size-3" />}</span>
+                <span className={`flex-1 ${x.done ? "text-muted-foreground line-through" : ""}`}>{x.t}</span>
+                {x.to && <button onClick={() => onNavigate(x.to!)} className="text-xs text-muted-foreground hover:text-foreground">Open</button>}
+              </div>
+            ))}
+          </div>
+        </Card>
         {adding && <ProductForm onClose={() => setAdding(false)} />}
       </div>
     );

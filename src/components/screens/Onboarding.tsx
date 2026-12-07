@@ -6,7 +6,13 @@ import { supabase } from "@/lib/supabase";
 import { useData } from "@/lib/data";
 import { loadSampleData } from "@/lib/seed";
 
-const steps = [{ label: "Organisation", icon: Building2 }, { label: "Get started", icon: Sparkles }];
+const steps = [{ label: "Organisation", icon: Building2 }, { label: "How it works", icon: Sparkles }, { label: "Get started", icon: Sparkles }];
+const journey = [
+  { t: "Describe what you make", d: "Add products, then the materials, components and suppliers behind them." },
+  { t: "Back it with proof", d: "Upload certificates and reports, then link them to the claims you make." },
+  { t: "Mark what is verified", d: "Only verified claims with in-date evidence ever appear on a public passport." },
+  { t: "Publish and share", d: "Create a batch, publish its passport, and print the QR code for your product." },
+];
 const input = "h-10 w-full rounded-md border border-border bg-input-background px-3 text-sm outline-none focus:border-ring";
 
 export function Onboarding({ onCreated, onComplete }: { onCreated: () => void; onComplete: () => void }) {
@@ -98,8 +104,25 @@ export function Onboarding({ onCreated, onComplete }: { onCreated: () => void; o
 
           {step === 1 && (
             <div>
-              <h1 className="text-2xl">Welcome to AEhsas</h1>
-              <p className="mt-1.5 text-sm text-muted-foreground">Complete these to publish your first passport.</p>
+              <h1 className="text-2xl">Welcome{org ? `, ${org.name}` : ""}</h1>
+              <p className="mt-1.5 text-sm text-muted-foreground">AEhsas helps you build a Digital Product Passport for each product, backed by evidence. Here is the path in four steps.</p>
+              <ol className="mt-6 space-y-4">
+                {journey.map((j, i) => (
+                  <li key={j.t} className="flex gap-3">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary font-mono text-xs">{i + 1}</span>
+                    <div><div className="text-sm">{j.t}</div><p className="text-xs text-muted-foreground">{j.d}</p></div>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-6 rounded-lg bg-secondary px-4 py-3 text-xs text-muted-foreground">Statuses such as "verified" are set by you. AEhsas does not check your documents, so only mark something verified when you are sure.</p>
+              <div className="mt-8 flex justify-end"><Button className="gap-2" onClick={() => setStep(2)}>Continue <ArrowRight className="size-4" /></Button></div>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div>
+              <h1 className="text-2xl">Ready to start</h1>
+              <p className="mt-1.5 text-sm text-muted-foreground">This is your checklist to a first published passport. It stays on your dashboard.</p>
               <div className="mt-6 divide-y divide-border rounded-lg border border-border">
                 {tasks.map((x) => (
                   <div key={x.t} className="flex items-center gap-3 px-4 py-3">
@@ -115,7 +138,7 @@ export function Onboarding({ onCreated, onComplete }: { onCreated: () => void; o
                 </div>
               )}
               <div className="mt-8 flex justify-end">
-                <Button className="gap-2" onClick={onComplete}>Enter AEhsas <ArrowRight className="size-4" /></Button>
+                <Button className="gap-2" onClick={onComplete}>Go to my dashboard <ArrowRight className="size-4" /></Button>
               </div>
             </div>
           )}
