@@ -85,7 +85,7 @@ export function Dashboard() {
         <Stat label="Products and batches" value={records.length} hint={drafts ? `${drafts} still in draft` : "All past draft"} to="/products" />
         <Stat label="Published passports" value={published.length} hint={reissue.length ? `${reissue.length} need reissue` : "All up to date"} to="/passports" tone={reissue.length ? "warn" : "good"} />
         <Stat label="Evidence documents" value={evidence.length} hint={lapsing.length ? `${lapsing.length} expiring or expired` : "All valid"} to="/evidence" tone={lapsing.length ? "bad" : "good"} />
-        <Stat label="Data completeness" value={`${overall}%`} hint="Across products, materials, proof" to="/products" />
+        <Stat label="Data completeness" value={`${overall}%`} hint="Across all areas" to="/products" />
       </div>
 
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1.6fr_1fr]">

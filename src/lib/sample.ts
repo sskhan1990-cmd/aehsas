@@ -1,4 +1,5 @@
 import type { Artisan, DB, Evidence, Factory, Material, Passport, ProductRecord } from "./types";
+import { PLACEHOLDER_PHOTOS } from "./placeholders";
 import { DECLARATION, addDays, buildSnapshot } from "./rules";
 
 const W1 = "ws_oak", W2 = "ws_nord", W3 = "ws_lumen";
@@ -36,7 +37,7 @@ export function seed(): DB {
     { id: "e5", materialIds: ["m5"], wsId: W1, name: "Recycled steel declaration", type: "Supplier letter", assurance: "supplier", issuer: "Aceros Norte", reportNo: "", validUntil: day(400), updatedAt: ago(2) },
   ];
   const base = { weight: "", repair: "", disassembly: "", quantity: "", batchCode: "", artisanIds: [] as string[], notes: "", image: undefined };
-  const records: ProductRecord[] = [
+  const records: ProductRecord[] = ([
     { ...base, id: "r1", wsId: W1, kind: "product", name: "Alba dining chair", category: "Dining chair", code: "FRN-ALBA-001", productionDate: day(-70), dimensions: "46 x 52 x 84 cm", weight: "5.2 kg", factoryId: "f1", materialIds: ["m1", "m3", "m5"], substances: "none", substancesNote: "", care: "Wipe with a damp cloth. Re-oil once a year.", recycling: "Separate the steel frame and fabric. Oak is recyclable as clean wood.", repair: "Replacement legs available for ten years.", disassembly: "Six hex screws. No glue between parts.", artisanIds: ["a1", "a2", "a3"], updatedAt: ago(1) },
     { ...base, id: "r2", wsId: W1, kind: "product", name: "Cedro oak table", category: "Table", code: "FRN-CEDRO-001", productionDate: day(-120), dimensions: "180 x 90 x 75 cm", weight: "38 kg", factoryId: "f1", materialIds: ["m1", "m4"], substances: "none", substancesNote: "", care: "Clean with mild soap. Oil twice a year.", recycling: "Clean solid wood. Take to a wood recycling point.", artisanIds: ["a1"], updatedAt: ago(30) },
     { ...base, id: "r3", wsId: W1, kind: "batch", name: "Brisa lounge armchair", category: "Armchair", code: "FRN-BRISA-001", productionDate: day(-20), dimensions: "78 x 80 x 82 cm", weight: "14 kg", factoryId: "f1", materialIds: ["m3", "m6", "m5"], substances: "none", substancesNote: "", care: "Vacuum weekly. Spot clean only.", recycling: "Foam and fabric go to textile recycling.", quantity: "120", batchCode: "B-2026-014", artisanIds: ["a2"], updatedAt: ago(3) },
@@ -44,7 +45,7 @@ export function seed(): DB {
     { ...base, id: "r5", wsId: W1, kind: "product", name: "Sol cork stool", category: "Stool", code: "FRN-SOL-001", productionDate: day(-10), dimensions: "40 x 40 x 45 cm", weight: "3 kg", factoryId: "f2", materialIds: ["m2"], substances: "none", substancesNote: "", care: "Wipe with a dry cloth.", recycling: "Natural cork, compost or recycle.", artisanIds: ["a4"], updatedAt: ago(1) },
     { ...base, id: "r6", wsId: W1, kind: "product", name: "Vento shelf", category: "Storage", code: "FRN-VENTO-001", productionDate: day(-200), dimensions: "120 x 30 x 180 cm", weight: "24 kg", factoryId: "f1", materialIds: ["m1", "m5"], substances: "none", substancesNote: "", care: "Dust regularly.", recycling: "Separate steel and oak.", updatedAt: ago(90) },
     { ...base, id: "r7", wsId: W2, kind: "product", name: "Fjord bench", category: "Table", code: "FRN-FJORD-001", productionDate: day(-30), dimensions: "140 x 40 x 45 cm", factoryId: "f3", materialIds: ["m8"], substances: "none", substancesNote: "", care: "Wipe clean.", recycling: "Clean wood.", updatedAt: ago(10) },
-  ];
+  ] as ProductRecord[]).map((r) => (PLACEHOLDER_PHOTOS[r.id] ? { ...r, image: PLACEHOLDER_PHOTOS[r.id] } : r));
   const db: DB = {
     users: [
       { id: "u0", name: "Shahmir Khan", email: "shahmir@aehsas.io", role: "owner", wsId: null, platformAdmin: true, lastSignIn: ago(0) },

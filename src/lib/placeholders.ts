@@ -1,0 +1,10 @@
+// Illustrated stand-in photos for the demo products. Real photos replace them the moment someone uploads one.
+const wrap = (wall: string, floor: string, body: string) => `data:image/svg+xml;utf8,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 600'><rect width='800' height='600' fill='${wall}'/><rect y='410' width='800' height='190' fill='${floor}'/><ellipse cx='400' cy='470' rx='190' ry='22' fill='rgba(0,0,0,.12)'/>${body}</svg>`)}`;
+
+const chair = wrap("#ece7df", "#d8cfc1", `<g fill='#9a6b3f'><rect x='318' y='150' width='164' height='20' rx='6'/><rect x='326' y='150' width='16' height='170' rx='6'/><rect x='458' y='150' width='16' height='170' rx='6'/><rect x='342' y='190' width='116' height='12' rx='4'/><rect x='342' y='222' width='116' height='12' rx='4'/><rect x='300' y='318' width='200' height='34' rx='8'/><rect x='308' y='350' width='16' height='112' rx='5'/><rect x='476' y='350' width='16' height='112' rx='5'/></g>`);
+const table = wrap("#e9ecea", "#d3d6d1", `<g fill='#b98550'><rect x='170' y='270' width='460' height='34' rx='8'/><rect x='200' y='300' width='24' height='160' rx='6'/><rect x='576' y='300' width='24' height='160' rx='6'/><rect x='224' y='318' width='352' height='14' rx='4' fill='#a8763f'/></g>`);
+const armchair = wrap("#efe6e6", "#ddd0d0", `<g><rect x='250' y='190' width='300' height='150' rx='46' fill='#c98a7a'/><rect x='222' y='262' width='76' height='120' rx='34' fill='#b97868'/><rect x='502' y='262' width='76' height='120' rx='34' fill='#b97868'/><rect x='290' y='300' width='220' height='80' rx='26' fill='#d79a8a'/><rect x='260' y='380' width='14' height='76' rx='5' fill='#6b4a3a'/><rect x='526' y='380' width='14' height='76' rx='5' fill='#6b4a3a'/></g>`);
+const stool = wrap("#e8eadf", "#d4d7c6", `<g fill='#c9a36a'><ellipse cx='400' cy='260' rx='120' ry='30'/><rect x='280' y='260' width='240' height='30' rx='14'/><path d='M310 290 L280 462 L304 462 L334 292 Z M490 290 L520 462 L496 462 L466 292 Z M388 292 L384 462 L416 462 L412 292 Z'/></g>`);
+
+export const PLACEHOLDER_PHOTOS: Record<string, string> = { r1: chair, r2: table, r3: armchair, r5: stool };

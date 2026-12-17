@@ -8,7 +8,7 @@ import { checkRecord, CATEGORIES, DECLARATION, fmtDate, guidanceRequired, readin
 import type { ProductRecord } from "@/lib/types";
 import { LinkedEvidence } from "./LinkedEvidence";
 import { ProductVisual } from "@/components/ProductVisual";
-import { Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, ListToolbar, Modal, PageHeader, Segmented, Select, Textarea, Thumb, cn, optionsOf, useListState } from "@/components/ui/ui";
+import { Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, ListToolbar, Modal, PageHeader, Segmented, Select, Textarea, cn, optionsOf, useListState } from "@/components/ui/ui";
 import { MaterialPicker, ArtisanPicker } from "./pickers";
 
 type Filter = "all" | "draft" | "ready" | "published" | "reissue";
@@ -19,8 +19,8 @@ const STATUS_TONE = { draft: "grey", ready: "outlineGreen", published: "navy", r
 export function Products() {
   const w = useWs(); const { db } = w; const path = usePath();
   const [add, setAdd] = useState(false); const [showArchived, setShowArchived] = useState(false);
-  const [view, setView] = useState<"grid" | "list">(() => { try { return localStorage.getItem("aehsas.view.products") === "list" ? "list" : "grid"; } catch { return "grid"; } });
-  const pick = (v: "grid" | "list") => { setView(v); try { localStorage.setItem("aehsas.view.products", v); } catch { /* ignore */ } };
+  const [view, setView] = useState<"grid" | "list">(() => { try { return localStorage.getItem("aehsas.view2.products") === "grid" ? "grid" : "list"; } catch { return "list"; } });
+  const pick = (v: "grid" | "list") => { setView(v); try { localStorage.setItem("aehsas.view2.products", v); } catch { /* ignore */ } };
   useEffect(() => { if (query(path).get("new") === "1" && w.canWrite) { setAdd(true); history.replaceState(null, "", "/products"); } }, [path]); // eslint-disable-line
   const base = useMemo(() => w.records.filter((r) => !!r.archived === showArchived), [w.records, showArchived]);
   const L = useListState(base, {
@@ -59,7 +59,7 @@ export function Products() {
                   {st.reissue && <span className="absolute left-4 top-4"><Chip tone="amber">Needs reissue</Chip></span>}
                 </div>
                 <div className="p-6">
-                  <div className="flex items-start justify-between gap-3"><h3 className="text-[19px] font-medium leading-snug tracking-[-0.02em]">{r.name}</h3><Chip tone={STATUS_TONE[st.status]} className="shrink-0">{st.status === "ready" ? "Ready" : st.status[0].toUpperCase() + st.status.slice(1)}</Chip></div>
+                  <div className="flex min-h-7 items-start justify-between gap-3"><h3 className="text-[19px] font-medium leading-snug tracking-[-0.02em]">{r.name}</h3><Chip tone={STATUS_TONE[st.status]} className="shrink-0">{st.status === "ready" ? "Ready" : st.status[0].toUpperCase() + st.status.slice(1)}</Chip></div>
                   <p className="mono mt-1.5 text-[13px] text-muted-foreground">{r.code}{r.category ? ` · ${r.category}` : ""}{r.kind === "batch" ? " · Batch" : ""}</p>
                   <div className="mt-6 flex items-baseline justify-between text-sm"><span className="text-muted-foreground">Passport readiness</span><span className="tnum font-medium">{pct}%</span></div>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-foreground" style={{ width: `${pct}%` }} /></div>
@@ -68,9 +68,8 @@ export function Products() {
         ) : (
           <DataTable ariaLabel="Products and batches" rows={shown} onRowClick={(r) => navigate(`/products/${r.id}`)} empty={<Empty title="No products" body="" />}
             cols={[
-              { key: "n", sort: (x) => x.name, header: "Name", render: (r) => <div className="flex items-center gap-3"><Thumb src={r.image} name={r.name} /><span><span className="font-medium">{r.name}</span>{r.kind === "batch" && r.batchCode && <span className="block text-xs text-muted-foreground">Batch {r.batchCode}{r.quantity ? ` · ${r.quantity} units` : ""}</span>}</span></div> },
-              { key: "c", sort: (x) => x.code, header: "Product code", render: (r) => <span className="mono text-[13px]">{r.code}</span> },
-              { key: "t", sort: (x) => x.kind, header: "Type", render: (r) => <Chip tone="grey">{r.kind}</Chip> },
+              { key: "n", sort: (x) => x.name, header: "Name", render: (r) => <div className="flex items-center gap-3"><Thumb src={r.image} category={r.category} /><span><span className="font-medium">{r.name}</span>{r.kind === "batch" && <span className="block text-xs text-muted-foreground">Batch{r.batchCode ? ` ${r.batchCode}` : ""}{r.quantity ? ` · ${r.quantity} units` : ""}</span>}</span></div> },
+              { key: "c", sort: (x) => x.code, header: "Code", render: (r) => <span className="mono text-[13px]">{r.code}</span> },
               { key: "cat", sort: (x) => x.category, header: "Category", render: (r) => r.category || "None" },
               { key: "rd", sort: (x) => pctReady(x, w.factories.length), header: "Readiness", render: (r) => <span className="tnum">{pctReady(r, w.factories.length)}%</span> },
               { key: "s", sort: (x) => recordStatus(db, x).status, header: "Passport status", render: (r) => <RecordChip r={r} /> },
@@ -105,6 +104,9 @@ function AddRecord({ open, onClose }: { open: boolean; onClose: () => void }) {
 }
 
 // Must live at module scope. Defined inside the editor it became a new component type on every keystroke, remounting the inputs and dropping focus.
+function Thumb({ src, category }: { src?: string; category?: string }) {
+  return src ? <img src={src} alt="" className="size-11 shrink-0 rounded-xl object-cover" /> : <ProductVisual category={category} className="size-11 shrink-0 rounded-xl" iconClass="size-6" />;
+}
 const F = ({ f, children }: { f: string; children: React.ReactNode }) => <div data-f={f}>{children}</div>;
 
 export function ProductEditor({ id }: { id: string }) {

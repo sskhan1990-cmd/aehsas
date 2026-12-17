@@ -1,3 +1,4 @@
+import { ProductVisual } from "@/components/ProductVisual";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Ban, Check, Copy, Download, ExternalLink, FileText, PackageCheck, QrCode, RefreshCw } from "lucide-react";
 import QRCode from "qrcode";
@@ -46,7 +47,7 @@ export function Passports() {
               {shown.map((x) => { const rr = rec(x.recordId); const on = x.id === p?.id; return (
                 <li key={x.id}><button aria-current={on} onClick={() => setSelId(x.id)} className={cn("block w-full rounded-2xl border p-4 text-left transition-colors", on ? "border-foreground bg-muted/50" : "border-border hover:bg-muted/40")}>
                   <div className="flex items-center justify-between gap-2"><span className="mono truncate text-[13px] text-muted-foreground">{x.id}</span><Chip tone={x.status === "revoked" ? "red" : "navy"}>{x.status === "revoked" ? "Revoked" : "Published"}</Chip></div>
-                  <p className="mt-2.5 text-[17px] font-medium tracking-[-0.02em]">{rr?.name}</p>{needsReissue(db, x) && <p className="mt-0.5 flex items-center gap-1.5 text-sm text-warning"><RefreshCw className="size-3.5" />Needs reissue</p>}
+                  <div className="mt-2.5 flex items-center gap-3">{rr?.image ? <img src={rr.image} alt="" className="size-11 shrink-0 rounded-xl object-cover" /> : <ProductVisual category={rr?.category} className="size-11 shrink-0 rounded-xl" iconClass="size-6" />}<div className="min-w-0"><p className="truncate text-[17px] font-medium tracking-[-0.02em]">{rr?.name}</p>{needsReissue(db, x) && <p className="mt-0.5 flex items-center gap-1.5 text-sm text-warning"><RefreshCw className="size-3.5" />Needs reissue</p>}</div></div>
                   <div className="mt-3 flex items-center gap-3"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-foreground" style={{ width: `${pct(rr)}%` }} /></div><span className="tnum text-xs text-muted-foreground">{pct(rr)}%</span></div>
                 </button></li>); })}
             </ul>

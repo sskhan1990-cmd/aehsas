@@ -1,3 +1,4 @@
+import { PLACEHOLDER_PHOTOS } from "./placeholders";
 import { useSyncExternalStore } from "react";
 import type { Artisan, AuditEntry, DB, Evidence, Material, Pack, ProductRecord, Role, Session, User, WsState } from "./types";
 import { seed } from "./sample";
@@ -21,6 +22,9 @@ function load<T>(key: string, fallback: () => T): T {
   return fallback();
 }
 let db: DB = load(DB_KEY, seed);
+try { // one-off: give the demo products their stand-in photos, once, without touching anything else
+  if (!localStorage.getItem("aehsas.mig.ph1")) { db = { ...db, records: db.records.map((r) => (PLACEHOLDER_PHOTOS[r.id] && !r.image ? { ...r, image: PLACEHOLDER_PHOTOS[r.id] } : r)) }; localStorage.setItem("aehsas.mig.ph1", "1"); }
+} catch { /* ignore */ }
 let session: Session = load(SES_KEY, () => ({ userId: null, wsId: null, viewAs: null }));
 const subs = new Set<() => void>();
 function persist() {
