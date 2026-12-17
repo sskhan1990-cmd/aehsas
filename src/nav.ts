@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, Layers, Factory, Users, FileCheck2, BadgeCheck, QrCode, PackageCheck, Settings, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Package, Layers, Factory, Users, FileCheck2, BadgeCheck, QrCode, PackageCheck, BarChart3, Settings, type LucideIcon } from "lucide-react";
 import type { Role } from "./lib/types";
 
 export interface NavItem { path: string; label: string; icon: LucideIcon; roles?: Role[] }
@@ -19,6 +19,7 @@ export const NAV: NavGroup[] = [
   { label: "Publish", items: [
     { path: "/passports", label: "Passports", icon: QrCode },
     { path: "/packs", label: "Compliance packs", icon: PackageCheck },
+    { path: "/reports", label: "Reports", icon: BarChart3 },
   ] },
 ];
 export const SETTINGS_ITEM: NavItem = { path: "/settings", label: "Settings", icon: Settings };

@@ -7,6 +7,7 @@ import { archive, codeTaken, createRecord, newId, publish, save } from "@/lib/st
 import { checkRecord, CATEGORIES, DECLARATION, fmtDate, guidanceRequired, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
 import type { ProductRecord } from "@/lib/types";
 import { LinkedEvidence } from "./LinkedEvidence";
+import { ProductVisual } from "@/components/ProductVisual";
 import { Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, ListToolbar, Modal, PageHeader, Segmented, Select, Textarea, Thumb, cn, optionsOf, useListState } from "@/components/ui/ui";
 import { MaterialPicker, ArtisanPicker } from "./pickers";
 
@@ -54,7 +55,7 @@ export function Products() {
             {shown.map((r) => { const st = recordStatus(db, r); const pct = pctReady(r, w.factories.length); return (
               <li key={r.id}><button onClick={() => navigate(`/products/${r.id}`)} className="group block w-full overflow-hidden rounded-3xl border border-border bg-white text-left transition-shadow hover:shadow-[0_12px_32px_-16px_rgba(0,0,0,.25)]">
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
-                  {r.image ? <img src={r.image} alt="" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> : <div className="flex size-full items-center justify-center"><Package className="size-10 text-muted-foreground/40" strokeWidth={1.4} /></div>}
+                  {r.image ? <img src={r.image} alt="" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> : <ProductVisual category={r.category} className="size-full" iconClass="size-20" />}
                   {st.reissue && <span className="absolute left-4 top-4"><Chip tone="amber">Needs reissue</Chip></span>}
                 </div>
                 <div className="p-6">
@@ -109,10 +110,14 @@ const F = ({ f, children }: { f: string; children: React.ReactNode }) => <div da
 export function ProductEditor({ id }: { id: string }) {
   const w = useWs(); const { db, me } = w;
   const rec = db.records.find((r) => r.id === id && r.wsId === me.wsId);
-  const [form, setForm] = useState<ProductRecord | null>(rec ?? null);
-  const [pub, setPub] = useState(false); const [arch, setArch] = useState(false); const [matOpen, setMatOpen] = useState(false); const [artOpen, setArtOpen] = useState(false); const [touched, setTouched] = useState(false);
+  const draftKey = `aehsas.draft.${id}`;
+  const [form, setForm] = useState<ProductRecord | null>(() => { // restore unsaved work if the page was reloaded or left by accident
+    try { const d = sessionStorage.getItem(draftKey); if (d && rec) { const p = JSON.parse(d) as ProductRecord; if (p.id === rec.id) return p; } } catch { /* ignore */ }
+    return rec ?? null; });
+  const [pub, setPub] = useState(false); const [arch, setArch] = useState(false); const [matOpen, setMatOpen] = useState(false); const [artOpen, setArtOpen] = useState(false); const [touched, setTouched] = useState(() => { try { return !!sessionStorage.getItem(draftKey); } catch { return false; } });
   const dirty = !!rec && !!form && JSON.stringify({ ...rec, updatedAt: "" }) !== JSON.stringify({ ...form, updatedAt: "" });
   useEffect(() => { if (rec && !touched) setForm(rec); }, [rec?.updatedAt]); // eslint-disable-line
+  useEffect(() => { try { if (dirty && form) sessionStorage.setItem(draftKey, JSON.stringify(form)); else sessionStorage.removeItem(draftKey); } catch { /* ignore */ } }, [dirty, form]); // eslint-disable-line
   useEffect(() => { const h = (e: BeforeUnloadEvent) => { if (dirty) e.preventDefault(); }; window.addEventListener("beforeunload", h); return () => window.removeEventListener("beforeunload", h); }, [dirty]);
   const [leaveTo, setLeaveTo] = useState<string | null>(null); const saveRef = useRef<() => boolean>(() => false);
   useEffect(() => { // block in-app navigation and the browser back button while there are unsaved changes
@@ -213,7 +218,7 @@ export function ProductEditor({ id }: { id: string }) {
         </aside>
       </div>
       <Modal open={leaveTo !== null} onClose={() => setLeaveTo(null)} title="Leave without saving?" description="You changed this product and have not saved yet."
-        footer={<><Button variant="secondary" onClick={() => setLeaveTo(null)}>Keep editing</Button><Button variant="danger" onClick={() => { const to = leaveTo!; setLeaveGuard(null); setLeaveTo(null); setTouched(false); navigate(to); }}>Discard and leave</Button><Button onClick={() => { const to = leaveTo!; if (saveRef.current()) { setLeaveGuard(null); setLeaveTo(null); navigate(to); } }}>Save and leave</Button></>}><p className="text-sm text-muted-foreground">Save keeps everything you entered, including materials, artisans and the factory.</p></Modal>
+        footer={<><Button variant="secondary" onClick={() => setLeaveTo(null)}>Keep editing</Button><Button variant="danger" onClick={() => { const to = leaveTo!; setLeaveGuard(null); setLeaveTo(null); setTouched(false); try { sessionStorage.removeItem(draftKey); } catch { /* ignore */ } navigate(to); }}>Discard and leave</Button><Button onClick={() => { const to = leaveTo!; if (saveRef.current()) { setLeaveGuard(null); setLeaveTo(null); navigate(to); } }}>Save and leave</Button></>}><p className="text-sm text-muted-foreground">Save keeps everything you entered, including materials, artisans and the factory.</p></Modal>
       <MaterialPicker open={matOpen} onClose={() => setMatOpen(false)} selected={form.materialIds} onDone={(ids) => set("materialIds", ids)} />
       <ArtisanPicker open={artOpen} onClose={() => setArtOpen(false)} selected={form.artisanIds} onDone={(ids) => set("artisanIds", ids)} />
       <PublishDialog open={pub} onClose={() => setPub(false)} recordId={form.id} name={form.name} reissue={!!st.passport} />

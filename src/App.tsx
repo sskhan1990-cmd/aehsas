@@ -12,6 +12,7 @@ import { Artisans } from "@/screens/Artisans";
 import { ClaimsPage, EvidencePage } from "@/screens/Proof";
 import { PassportDetail, Passports } from "@/screens/Passports";
 import { Packs } from "@/screens/Packs";
+import { Reports } from "@/screens/Reports";
 import { Settings } from "@/screens/Settings";
 import { PublicPassport } from "@/screens/PublicPassport";
 import { Admin, NotFound } from "@/screens/Admin";
@@ -31,6 +32,7 @@ function Routes({ path }: { path: string }) {
   if (p === "/passports") return <Passports />;
   if ((m = match(p, "/passports/:id"))) return <PassportDetail key={m.id} id={m.id} />;
   if (p === "/packs") return <Packs />;
+  if (p === "/reports") return <Reports />;
   if (p === "/settings") return <Settings />;
   return <Empty title="Page not found" body="This page does not exist." />;
 }

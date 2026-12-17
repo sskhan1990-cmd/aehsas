@@ -123,7 +123,7 @@ export function Sidebar({ onNavigate, collapsed = false, onToggle }: { onNavigat
   return (
     <div className={cn("flex h-full flex-col", collapsed ? "px-3" : "px-4", d ? "py-3.5" : "py-5")}>
       <div className={cn("flex items-center", collapsed ? "flex-col gap-2" : "justify-between px-1")}>
-        {collapsed ? <div className="flex size-9 items-center justify-center rounded-xl bg-foreground"><svg viewBox="0 0 24 24" className="size-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" /><path d="M9 12l2 2 4-4" /></svg></div> : <Logo />}
+        {collapsed ? <div className="flex size-9 items-center justify-center rounded-xl bg-coral"><svg viewBox="0 0 24 24" className="size-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" /><path d="M9 12l2 2 4-4" /></svg></div> : <Logo />}
         {onToggle && <button onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} className="group relative hidden size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-white hover:text-foreground lg:flex">{collapsed ? <PanelLeftOpen className="size-[18px]" /> : <PanelLeftClose className="size-[18px]" />}<Tip show={collapsed}>Expand</Tip></button>}
       </div>
       <div className={d ? "mt-3" : "mt-5"}><AccountMenu collapsed={collapsed} onNavigate={onNavigate} /></div>
@@ -133,8 +133,8 @@ export function Sidebar({ onNavigate, collapsed = false, onToggle }: { onNavigat
             {g.label && !collapsed && d < 2 && <p className={cn("px-3.5 mono text-[11.5px] font-normal text-muted-foreground", d ? "pb-0" : "pb-1")}>{g.label}</p>}
             {g.items.filter((it) => !it.roles || it.roles.includes(me.role)).map((it) => (
               <a key={it.path} href={it.path} aria-current={active(it.path) ? "page" : undefined} aria-label={collapsed ? it.label : undefined} onClick={(e) => { e.preventDefault(); navigate(it.path); onNavigate?.(); }}
-                className={cn("group relative flex items-center rounded-2xl text-sm font-semibold transition-all", collapsed ? (d ? "size-10" : "size-12") + " mx-auto justify-center" : d ? "gap-3 px-3.5 py-2" : "gap-3 px-3.5 py-2.5", active(it.path) ? "bg-primary text-white" : "text-muted-foreground hover:bg-white hover:text-foreground")}>
-                <it.icon className="size-[18px] shrink-0" strokeWidth={2.1} />{!collapsed && it.label}<Tip show={collapsed}>{it.label}</Tip>
+                className={cn("group relative flex items-center rounded-2xl text-sm font-semibold transition-all", collapsed ? (d ? "size-10" : "size-12") + " mx-auto justify-center" : d ? "gap-3 px-3.5 py-2" : "gap-3 px-3.5 py-2.5", active(it.path) ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+                <it.icon className={cn("size-[18px] shrink-0", active(it.path) && "text-coral")} strokeWidth={2.1} />{!collapsed && it.label}<Tip show={collapsed}>{it.label}</Tip>
               </a>
             ))}
           </div>
@@ -142,19 +142,19 @@ export function Sidebar({ onNavigate, collapsed = false, onToggle }: { onNavigat
       </nav>
       {ws && (() => { const it = SETTINGS_ITEM; const on = active(it.path); return (
         <a href={it.path} aria-current={on ? "page" : undefined} aria-label={collapsed ? it.label : undefined} onClick={(e) => { e.preventDefault(); navigate("/settings?tab=company"); onNavigate?.(); }}
-          className={cn("group relative mt-2 flex items-center rounded-2xl text-sm font-semibold transition-all", collapsed ? "mx-auto size-11 justify-center" : "gap-3 px-3.5 py-2.5", on ? "bg-primary text-white" : "text-muted-foreground hover:bg-white hover:text-foreground")}>
-          <it.icon className="size-[18px] shrink-0" strokeWidth={2.1} />{!collapsed && it.label}<Tip show={collapsed}>{it.label}</Tip>
+          className={cn("group relative mt-2 flex items-center rounded-2xl text-sm font-semibold transition-all", collapsed ? "mx-auto size-11 justify-center" : "gap-3 px-3.5 py-2.5", on ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+          <it.icon className={cn("size-[18px] shrink-0", on && "text-coral")} strokeWidth={2.1} />{!collapsed && it.label}<Tip show={collapsed}>{it.label}</Tip>
         </a>); })()}
       {ws && (collapsed ? (
         <button onClick={() => mgr && (navigate("/settings?tab=billing"), onNavigate?.())} aria-label={`Plan: ${planLine}`} className={cn("group relative mx-auto mt-3 flex flex-col items-center justify-center rounded-2xl bg-foreground text-white", d ? "size-10" : "size-12")}>
           <span className="text-base font-semibold leading-none">{ws.state === "trial" ? days : ws.state === "active" ? "OK" : "!"}</span><span className="text-[9px] font-bold uppercase text-white/70">{ws.state === "trial" ? "days" : "plan"}</span><Tip show>{planLine}</Tip>
         </button>
       ) : (
-        <div className={cn("mt-3 rounded-2xl bg-foreground text-white", d ? "p-3" : "p-4")}>
-          {d < 2 && <p className="text-[11px] font-bold uppercase tracking-wider text-white/70">{ws.state === "trial" ? "Free trial" : "Plan"}</p>}
-          {ws.state === "trial" && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-cyan" style={{ width: `${used}%` }} /></div>}
+        <div className={cn("mt-3 rounded-2xl border border-border bg-muted/60", d ? "p-3" : "p-4")}>
+          {d < 2 && <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{ws.state === "trial" ? "Free trial" : "Plan"}</p>}
+          {ws.state === "trial" && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-coral" style={{ width: `${used}%` }} /></div>}
           <p className="mt-2 text-sm font-semibold">{ws.state === "trial" ? `Your trial ends in ${days} ${days === 1 ? "day" : "days"}` : planLine}</p>
-          {mgr && d < 2 && <button onClick={() => { navigate("/settings?tab=billing"); onNavigate?.(); }} className="mt-2.5 w-full rounded-xl bg-white py-2 text-xs font-semibold text-navy transition hover:bg-white/90">{ws.state === "active" ? "Manage plan" : "Choose a plan"}</button>}
+          {mgr && d < 2 && <button onClick={() => { navigate("/settings?tab=billing"); onNavigate?.(); }} className="mt-2.5 w-full rounded-xl bg-foreground py-2 text-xs font-semibold text-white transition hover:bg-foreground/90">{ws.state === "active" ? "Manage plan" : "Choose a plan"}</button>}
         </div>
       ))}
     </div>

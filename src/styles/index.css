@@ -43,6 +43,7 @@
   --color-navy: var(--navy);
   --color-navy-deep: var(--navy-deep);
   --color-cyan: var(--cyan);
+  --color-coral: #ff385c;
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);

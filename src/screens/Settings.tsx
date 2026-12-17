@@ -5,7 +5,7 @@ import { navigate, query, usePath } from "@/lib/router";
 import { demoSetRole, demoSetState, inviteUser, removeMember, resetDemo, setMemberRole, updateWorkspace } from "@/lib/store";
 import { canManage, daysFromNow, fmtDate, fmtDateTime, ROLE_LABEL, stateLabel } from "@/lib/rules";
 import type { Role } from "@/lib/types";
-import { Avatar, Button, Card, Chip, Empty, Field, Input, Modal, PageHeader, Select, Segmented, ListToolbar } from "@/components/ui/ui";
+import { Avatar, Button, Card, Chip, Empty, Field, Input, Modal, PageHeader, Select, Segmented, ListToolbar, UnderlineTabs } from "@/components/ui/ui";
 
 type Tab = "company" | "team" | "billing" | "audit";
 
@@ -17,7 +17,7 @@ export function Settings() {
   return (
     <>
       <PageHeader title="Settings" subtitle={me.ws?.name} />
-      <div className="mb-6"><Segmented label="Settings sections" value={tab} onChange={(v) => navigate(`/settings?tab=${v}`)} options={tabs} /></div>
+      <div className="mb-8"><UnderlineTabs label="Settings sections" value={tab} onChange={(v) => navigate(`/settings?tab=${v}`)} options={tabs} /></div>
       {tab === "company" && <Company />}{tab === "team" && mgr && <Team />}{tab === "billing" && mgr && <Billing />}{tab === "audit" && mgr && <Audit />}
       {q.get("proto") === "1" && <Proto />}
     </>
