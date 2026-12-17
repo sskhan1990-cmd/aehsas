@@ -1,32 +1,43 @@
 export type Role = "owner" | "admin" | "editor" | "viewer";
-export type Status = "draft" | "pending" | "review" | "active" | "verified" | "published" | "expired" | "missing";
-export type Visibility = "public" | "limited" | "private";
+export type WsState = "trial" | "active" | "lapsed" | "cancelled" | "suspended";
+export type Assurance = "supplier" | "reviewed" | "independent";
 
-export interface Org { id: string; name: string; industry: string | null; country: string | null }
-export interface Product { id: string; org_id: string; code: string; name: string; sector: string; category: string | null; description: string | null; image_path: string | null; status: Status; updated_at: string; attributes: Record<string, string> | null }
-export interface Supplier { id: string; org_id: string; name: string; type: string | null; tier: string | null; country: string | null; status: Status }
-export interface Material { id: string; org_id: string; name: string; type: string | null; standard: string | null; origin: string | null; status: Status }
-export interface Component { id: string; org_id: string; product_id: string; material_id: string | null; supplier_id: string | null; name: string; quantity: number | null; unit: string | null }
-export interface Evidence { id: string; org_id: string; supplier_id: string | null; file_name: string; file_path: string; type: string | null; expires_on: string | null; status: Status; created_at: string }
-export interface Claim { id: string; org_id: string; product_id: string | null; statement: string; type: string | null; status: Status }
-export interface ClaimEvidence { claim_id: string; evidence_id: string }
-export interface Batch { id: string; org_id: string; product_id: string; batch_code: string; quantity: number | null; manufactured_on: string | null; visibility: Visibility; public_id: string; factory_id: string | null; country_of_production: string | null; composition: string | null }
-export type ConsentStatus = "granted" | "declined" | "withdrawn";
-export interface Artisan { id: string; org_id: string; supplier_id: string | null; name: string; role: string | null; certification: string | null; anonymous: boolean; created_at: string }
-export interface ArtisanConsent { id: string; artisan_id: string; status: ConsentStatus; allow_photo: boolean; allow_video: boolean; method: string | null; form_path: string | null; note: string | null; recorded_at: string }
-export interface ArtisanMedia { id: string; artisan_id: string; kind: "photo" | "video"; file_name: string; file_path: string; caption: string | null; created_at: string }
-export interface BatchArtisan { batch_id: string; artisan_id: string }
-export interface ComplianceExport { id: string; kind: "single" | "multi"; batch_ids: string[]; file_name: string; file_path: string; created_at: string }
-export interface PassportVersion { batch_id: string; version: number; published_at: string }
-export interface AuditRow { id: number; user_id: string | null; action: string; entity: string; after: Record<string, unknown> | null; at: string }
-
-export interface PublicPassportData {
-  organisation: string;
-  product: { name: string; category: string | null; description: string | null; image_path: string | null; declared?: Record<string, string> };
-  batch: { code: string; manufactured_on: string | null; country_of_production?: string | null; composition?: string | null; factory?: { name: string; country: string | null } | null };
-  components: { name: string; material: string | null; standard: string | null; origin: string | null; material_status: string | null }[];
-  claims: { statement: string; type: string | null }[];
-  artisans?: { name: string | null; role: string | null }[];
-  version: number;
-  published_at: string;
+export interface User { id: string; name: string; email: string; role: Role; wsId: string | null; platformAdmin?: boolean; lastSignIn: string; disabled?: boolean }
+export interface Workspace { id: string; name: string; country: string; address: string; state: WsState; trialEnds: string; createdAt: string; lastActive: string; note?: string }
+export interface Factory { id: string; wsId: string; name: string; country: string; address: string; contact: string; role: string; archived?: boolean }
+export interface Artisan {
+  id: string; wsId: string; publicName: string; code: string; role: string; factoryId: string; story: string;
+  photo?: string; video?: string; idCard?: boolean; consentForm?: boolean;
+  consent: "given" | "withdrawn" | "none"; visibility: "name" | "photo" | "all";
+  archived?: boolean; archivedAt?: string;
 }
+export interface Material { id: string; wsId: string; name: string; type: "material" | "component"; origin: string; archived?: boolean; updatedAt: string }
+export interface Evidence {
+  id: string; wsId: string; name: string; type: string; assurance: Assurance; issuer: string; reportNo: string;
+  validUntil: string; reviewedBy?: string; reviewedRole?: string; reviewedAt?: string; archived?: boolean; updatedAt: string;
+}
+export interface Claim { id: string; wsId: string; statement: string; productIds: string[]; evidenceIds: string[]; archived?: boolean; updatedAt: string }
+export interface ProductRecord {
+  id: string; wsId: string; kind: "product" | "batch"; name: string; category: string; code: string; productionDate: string;
+  dimensions: string; weight: string; factoryId: string; materialIds: string[]; substances: "" | "none" | "present"; substancesNote: string;
+  care: string; recycling: string; repair: string; disassembly: string; quantity: string; batchCode: string;
+  artisanIds: string[]; notes: string; image?: string; archived?: boolean; updatedAt: string;
+}
+export interface Snapshot {
+  org: string; name: string; category: string; code: string; kind: "product" | "batch"; productionDate: string; dimensions: string; weight: string;
+  factory: string; factoryCountry: string; materials: { name: string; type: string; origin: string }[]; substances: string;
+  care: string; recycling: string; repair: string; disassembly: string; quantity: string; batchCode: string; image?: string;
+}
+export interface Version { n: number; publishedAt: string; signerName: string; signerRole: string; declaration: string; snapshot: Snapshot }
+export interface Passport {
+  id: string; wsId: string; recordId: string; status: "published" | "revoked"; versions: Version[]; views: number;
+  revokedAt?: string; revokeReason?: string; dismissedHash?: string; dismissReason?: string;
+}
+export interface Pack { id: string; wsId: string; name: string; passports: { id: string; version: number }[]; createdBy: string; createdAt: string; expiresAt: string; file: string }
+export interface AuditEntry { id: string; wsId: string | null; actor: string; action: string; detail: string; at: string; support?: boolean }
+export interface DB {
+  users: User[]; workspaces: Workspace[]; factories: Factory[]; artisans: Artisan[]; materials: Material[]; evidence: Evidence[];
+  claims: Claim[]; records: ProductRecord[]; passports: Passport[]; packs: Pack[]; audit: AuditEntry[];
+  settings: { trialDays: number; declaration: string };
+}
+export interface Session { userId: string | null; wsId: string | null; viewAs?: { wsId: string; mode: "read" | "edit"; reason?: string } | null; dismissedChecklist?: Record<string, boolean> }

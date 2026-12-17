@@ -1,0 +1,47 @@
+import { useEffect, useState } from "react";
+import { Plus } from "lucide-react";
+import { useWs } from "./common";
+import { newId, save } from "@/lib/store";
+import { nowIso } from "@/lib/rules";
+import { Button, Checkbox, Chip, Field, Input, Modal, Segmented } from "@/components/ui/ui";
+
+export function MaterialPicker({ open, onClose, selected, onDone }: { open: boolean; onClose: () => void; selected: string[]; onDone: (ids: string[]) => void }) {
+  const w = useWs(); const [sel, setSel] = useState<string[]>(selected); const [adding, setAdding] = useState(false); const [name, setName] = useState(""); const [origin, setOrigin] = useState(""); const [type, setType] = useState<"material" | "component">("material");
+  useEffect(() => { if (open) { setSel(selected); setAdding(false); } }, [open]); // eslint-disable-line
+  const addNew = () => { if (!name.trim()) return; const id = newId("m"); if (save("materials", { id, wsId: w.me.wsId!, name: name.trim(), type, origin: origin.trim(), updatedAt: nowIso() }, type)) { setSel((s) => [...s, id]); setAdding(false); setName(""); setOrigin(""); } };
+  return (
+    <Modal open={open} onClose={onClose} title="Choose materials and components" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={() => { onDone(sel); onClose(); }}>Use {sel.length} selected</Button></>}>
+      <div className="space-y-3">
+        {adding ? (
+          <div className="space-y-3 rounded-2xl border border-primary/30 bg-primary-soft/40 p-4">
+            <Segmented label="Type" value={type} onChange={setType} options={[{ value: "material", label: "Material" }, { value: "component", label: "Component" }]} />
+            <Field label="Name" required>{(a) => <Input {...a} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
+            <Field label="Origin">{(a) => <Input {...a} value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Country" />}</Field>
+            <div className="flex gap-2"><Button size="sm" onClick={addNew}>Add and select</Button><Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
+          </div>
+        ) : <Button variant="secondary" className="w-full" onClick={() => setAdding(true)}><Plus className="size-4" />Add new</Button>}
+        <div className="divide-y divide-border">
+          {w.materials.filter((m) => !m.archived).map((m) => (
+            <div key={m.id} className="flex items-center justify-between py-2.5"><Checkbox checked={sel.includes(m.id)} onChange={(v) => setSel((s) => (v ? [...s, m.id] : s.filter((x) => x !== m.id)))} label={<span className="font-semibold">{m.name} <span className="font-normal text-muted-foreground">{m.origin}</span></span>} /><Chip tone={m.type === "material" ? "grey" : "blue"}>{m.type}</Chip></div>
+          ))}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+export function ArtisanPicker({ open, onClose, selected, onDone }: { open: boolean; onClose: () => void; selected: string[]; onDone: (ids: string[]) => void }) {
+  const w = useWs(); const [sel, setSel] = useState<string[]>(selected);
+  useEffect(() => { if (open) setSel(selected); }, [open]); // eslint-disable-line
+  return (
+    <Modal open={open} onClose={onClose} title="Choose artisans" description="Only artisans with recorded consent appear publicly." footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={() => { onDone(sel); onClose(); }}>Use {sel.length} selected</Button></>}>
+      <div className="divide-y divide-border">
+        {w.artisans.filter((a) => !a.archived).map((a) => (
+          <div key={a.id} className="flex items-center justify-between py-2.5"><Checkbox checked={sel.includes(a.id)} onChange={(v) => setSel((s) => (v ? [...s, a.id] : s.filter((x) => x !== a.id)))} label={<span className="font-semibold">{a.publicName} <span className="font-normal text-muted-foreground">{a.role}</span></span>} />
+            <Chip tone={a.consent === "given" ? "green" : a.consent === "withdrawn" ? "red" : "grey"}>{a.consent === "given" ? "Consent" : a.consent === "withdrawn" ? "Withdrawn" : "Not recorded"}</Chip></div>
+        ))}
+        {!w.artisans.filter((a) => !a.archived).length && <p className="py-6 text-center text-sm text-muted-foreground">No artisans yet. Add them under Artisans.</p>}
+      </div>
+    </Modal>
+  );
+}

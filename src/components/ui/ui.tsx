@@ -1,0 +1,250 @@
+import { forwardRef, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { Check, X, Inbox } from "lucide-react";
+import { clsx } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+export const cn = (...a: Parameters<typeof clsx>) => twMerge(clsx(a));
+
+type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger" | "navy"; size?: "sm" | "md" | "lg" };
+export const Button = forwardRef<HTMLButtonElement, BtnProps>(({ variant = "primary", size = "md", className, type = "button", ...p }, ref) => (
+  <button ref={ref} type={type} {...p}
+    className={cn(
+      "inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap transition-all active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45",
+      size === "sm" ? "h-8 px-3 text-[13px]" : size === "lg" ? "h-12 px-6 text-[15px]" : "h-10 px-4 text-sm",
+      variant === "primary" && "bg-primary text-white shadow-[0_6px_16px_-6px_rgba(10,92,255,0.7)] hover:bg-primary-hover",
+      variant === "navy" && "bg-white text-foreground hover:bg-white/90",
+      variant === "secondary" && "border border-border bg-white text-foreground hover:bg-muted",
+      variant === "ghost" && "text-muted-foreground hover:bg-muted hover:text-foreground",
+      variant === "danger" && "bg-destructive text-white hover:opacity-90",
+      className,
+    )} />
+));
+
+const fieldBase = "w-full rounded-xl border border-border bg-white px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 transition-shadow focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15 disabled:bg-muted disabled:text-muted-foreground aria-[invalid=true]:border-destructive";
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...p }, ref) => <input ref={ref} {...p} className={cn(fieldBase, "h-10", className)} />);
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(({ className, ...p }, ref) => <textarea ref={ref} rows={3} {...p} className={cn(fieldBase, "py-2.5", className)} />);
+export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(({ className, ...p }, ref) => <select ref={ref} {...p} className={cn(fieldBase, "h-10 appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%228%22 fill=%22none%22><path d=%22M1 1.5l5 5 5-5%22 stroke=%22%236f7b92%22 stroke-width=%221.8%22 stroke-linecap=%22round%22/></svg>')] bg-[length:12px] bg-[right_14px_center] bg-no-repeat pr-9", className)} />);
+
+export function Field({ label, hint, error, children, id, className, required }: { label: string; hint?: string; error?: string; children: (a: { id: string; "aria-invalid"?: boolean; "aria-describedby"?: string }) => ReactNode; id?: string; className?: string; required?: boolean }) {
+  const auto = useId(); const fid = id ?? auto;
+  return (
+    <div className={cn("space-y-1.5", className)} data-field={fid}>
+      <label htmlFor={fid} className="text-[13px] font-semibold text-foreground">{label}{required && <span className="text-destructive"> *</span>}</label>
+      {children({ id: fid, "aria-invalid": error ? true : undefined, "aria-describedby": error || hint ? `${fid}-d` : undefined })}
+      {(error || hint) && <p id={`${fid}-d`} className={cn("text-xs", error ? "text-destructive" : "text-muted-foreground")}>{error ?? hint}</p>}
+    </div>
+  );
+}
+
+export function Card({ className, children, ...p }: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+  return <div {...p} className={cn("rounded-2xl border border-white/80 bg-white/90 shadow-card", className)}>{children}</div>;
+}
+
+const tones = {
+  green: "bg-success-soft text-success", red: "bg-destructive-soft text-destructive", amber: "bg-warning-soft text-warning",
+  blue: "bg-primary-soft text-primary", grey: "bg-muted text-muted-foreground", outlineGreen: "border border-success/40 bg-white text-success", navy: "bg-navy text-white",
+};
+export type Tone = keyof typeof tones;
+export const Chip = ({ tone = "grey", children, className }: { tone?: Tone; children: ReactNode; className?: string }) => (
+  <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide whitespace-nowrap", tones[tone], className)}>{children}</span>
+);
+
+export function Checkbox({ checked, onChange, label, disabled, id }: { checked: boolean; onChange: (v: boolean) => void; label?: ReactNode; disabled?: boolean; id?: string }) {
+  return (
+    <label className={cn("flex cursor-pointer items-start gap-2.5 text-sm", disabled && "cursor-not-allowed opacity-50")} onClick={(e) => e.stopPropagation()}>
+      <input id={id} type="checkbox" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span aria-hidden className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-md border-2 border-border bg-white transition-colors peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20">
+        <Check className={cn("size-3 text-white", checked ? "opacity-100" : "opacity-0")} strokeWidth={3.5} />
+      </span>
+      {label && <span className="leading-snug">{label}</span>}
+    </label>
+  );
+}
+
+export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; count?: number }[]; label: string }) {
+  return (
+    <div role="tablist" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-xl bg-muted p-1 [scrollbar-width:none]">
+      {options.map((o) => (
+        <button key={o.value} role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)}
+          className={cn("shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition-all", value === o.value ? "bg-white text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+          {o.label}{o.count !== undefined && <span className="ml-1.5 text-muted-foreground">{o.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className={cn("relative h-6 w-11 rounded-full transition-colors", checked ? "bg-primary" : "bg-border")}>
+      <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
+    </button>
+  );
+}
+
+function useDialog(open: boolean, onClose: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = "hidden";
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.stopPropagation(); onClose(); }
+      if (e.key === "Tab" && ref.current) {
+        const f = ref.current.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select,textarea,a[href],[tabindex]:not([tabindex="-1"])');
+        if (!f.length) return;
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    };
+    document.addEventListener("keydown", h);
+    const t = setTimeout(() => ref.current?.querySelector<HTMLElement>("[data-autofocus],input,textarea,select")?.focus(), 30);
+    return () => { document.removeEventListener("keydown", h); document.body.style.overflow = ""; clearTimeout(t); prev?.focus?.(); };
+  }, [open, onClose]);
+  return ref;
+}
+
+export function Modal({ open, onClose, title, description, children, footer, wide }: { open: boolean; onClose: () => void; title: string; description?: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+  const ref = useDialog(open, onClose);
+  const tid = useId();
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0a1230]/45 p-0 backdrop-blur-sm animate-in fade-in sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} className={cn("flex max-h-[92vh] w-full flex-col rounded-t-3xl bg-white shadow-2xl animate-in slide-in-from-bottom-4 sm:rounded-3xl", wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
+        <div className="flex items-start justify-between gap-4 px-6 pt-6">
+          <div><h2 id={tid} className="text-lg font-extrabold tracking-tight">{title}</h2>{description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}</div>
+          <button aria-label="Close" onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><X className="size-5" /></button>
+        </div>
+        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-border px-6 py-4">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function Drawer({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
+  const ref = useDialog(open, onClose);
+  const tid = useId();
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-[#0a1230]/40 backdrop-blur-sm animate-in fade-in" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl animate-in slide-in-from-right">
+        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+          <h2 id={tid} className="text-lg font-extrabold tracking-tight">{title}</h2>
+          <button aria-label="Close" onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><X className="size-5" /></button>
+        </div>
+        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">{children}</div>
+        {footer && <div className="flex justify-end gap-2 border-t border-border px-6 py-4">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function Confirm({ open, onClose, onConfirm, title, body, confirmLabel, danger, reason }: { open: boolean; onClose: () => void; onConfirm: (reason: string) => void; title: string; body: ReactNode; confirmLabel: string; danger?: boolean; reason?: string }) {
+  const r = useRef<HTMLTextAreaElement>(null);
+  const go = () => { const v = r.current?.value.trim() ?? ""; if (reason && !v) { r.current?.focus(); return; } onConfirm(v); onClose(); };
+  return (
+    <Modal open={open} onClose={onClose} title={title}
+      footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant={danger ? "danger" : "primary"} onClick={go}>{confirmLabel}</Button></>}>
+      <div className="space-y-4 text-sm text-muted-foreground">{body}
+        {reason && <Field label={reason} required>{(a) => <Textarea ref={r} {...a} />}</Field>}
+      </div>
+    </Modal>
+  );
+}
+
+export function Empty({ title, body, action, icon }: { title: string; body?: string; action?: ReactNode; icon?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center px-6 py-14 text-center">
+      <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary-soft text-primary">{icon ?? <Inbox className="size-6" />}</div>
+      <h3 className="text-base font-extrabold">{title}</h3>
+      {body && <p className="mt-1 max-w-sm text-sm text-muted-foreground">{body}</p>}
+      {action && <div className="mt-5">{action}</div>}
+    </div>
+  );
+}
+
+export function Banner({ tone, children, action }: { tone: "blue" | "amber" | "red" | "navy"; children: ReactNode; action?: ReactNode }) {
+  const c = { blue: "bg-primary-soft text-primary", amber: "bg-warning-soft text-warning", red: "bg-destructive-soft text-destructive", navy: "bg-navy text-white" }[tone];
+  return <div role="status" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-semibold", c)}><div className="flex items-center gap-2">{children}</div>{action}</div>;
+}
+
+export function Avatar({ name, src, size = 36 }: { name: string; src?: string; size?: number }) {
+  const ini = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  return src ? <img src={src} alt="" style={{ width: size, height: size }} className="rounded-full object-cover" />
+    : <span style={{ width: size, height: size, fontSize: size * 0.36 }} className="inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-cyan font-bold text-white">{ini}</span>;
+}
+
+export const PageHeader = ({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) => (
+  <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div><h1 className="text-[26px] font-extrabold tracking-tight">{title}</h1>{subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}</div>
+    {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+  </div>
+);
+
+export type Col<T> = { key: string; header: string; render: (r: T) => ReactNode; className?: string; hideBelow?: boolean };
+export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, selectable, selected, onSelect, empty, ariaLabel }: {
+  rows: T[]; cols: Col<T>[]; onRowClick?: (r: T) => void; selectable?: boolean; selected?: string[]; onSelect?: (ids: string[]) => void; empty: ReactNode; ariaLabel: string;
+}) {
+  if (!rows.length) return <Card>{empty}</Card>;
+  const all = selectable && selected && rows.every((r) => selected.includes(r.id));
+  return (
+    <Card className="overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-left text-sm" aria-label={ariaLabel}>
+          <thead>
+            <tr className="border-b border-border text-[11.5px] font-bold uppercase tracking-wider text-muted-foreground">
+              {selectable && <th className="w-12 px-4 py-3.5"><Checkbox checked={!!all} onChange={(v) => onSelect?.(v ? rows.map((r) => r.id) : [])} label={<span className="sr-only">Select all</span>} /></th>}
+              {cols.map((c) => <th key={c.key} scope="col" className={cn("px-4 py-3.5 font-bold", c.className)}>{c.header}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id} tabIndex={onRowClick ? 0 : undefined} onClick={() => onRowClick?.(r)} onKeyDown={(e) => { if (onRowClick && (e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); onRowClick(r); } }}
+                className={cn("border-b border-border/70 last:border-0 transition-colors", onRowClick && "cursor-pointer hover:bg-primary-soft/50 focus-visible:bg-primary-soft/60")}>
+                {selectable && <td className="px-4 py-3.5"><Checkbox checked={!!selected?.includes(r.id)} onChange={(v) => onSelect?.(v ? [...(selected ?? []), r.id] : (selected ?? []).filter((x) => x !== r.id))} label={<span className="sr-only">Select row</span>} /></td>}
+                {cols.map((c) => <td key={c.key} className={cn("whitespace-nowrap px-4 py-3.5 align-middle", c.className)}>{c.render(r)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
+export function Thumb({ src, name, size = 40 }: { src?: string; name: string; size?: number }) {
+  return src ? <img src={src} alt="" style={{ width: size, height: size }} className="rounded-xl object-cover" />
+    : <span style={{ width: size, height: size, fontSize: size * 0.4 }} className="inline-flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary-soft to-[#d6e6ff] font-extrabold text-primary">{name[0]?.toUpperCase()}</span>;
+}
+
+export function FileDrop({ label, accept, value, onChange, hint }: { label: string; accept: string; value?: string; onChange: (dataUrl: string | undefined) => void; hint?: string }) {
+  const id = useId();
+  const read = (f?: File) => {
+    if (!f) return;
+    if (f.size > 4_000_000) return void import("sonner").then(({ toast }) => toast.error("File is too large. Keep it under 4 MB."));
+    if (f.type.startsWith("image/")) {
+      const img = new Image(); const url = URL.createObjectURL(f);
+      img.onload = () => {
+        const s = Math.min(1, 640 / Math.max(img.width, img.height)); const c = document.createElement("canvas");
+        c.width = img.width * s; c.height = img.height * s; c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+        onChange(c.toDataURL("image/jpeg", 0.82)); URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    } else { const fr = new FileReader(); fr.onload = () => onChange(String(fr.result)); fr.readAsDataURL(f); }
+  };
+  return (
+    <div className="space-y-1.5">
+      <span className="text-[13px] font-semibold">{label}</span>
+      <label htmlFor={id} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); read(e.dataTransfer.files[0]); }}
+        className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground transition-colors hover:border-primary hover:bg-primary-soft/40">
+        {value && value.startsWith("data:image") ? <img src={value} alt="" className="size-10 rounded-lg object-cover" /> : null}
+        <span>{value ? "Replace file" : "Drop a file or click to upload"}</span>
+        <input id={id} type="file" accept={accept} className="sr-only" onChange={(e) => read(e.target.files?.[0])} />
+      </label>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {value && <button className="text-xs font-semibold text-destructive hover:underline" onClick={() => onChange(undefined)}>Remove</button>}
+    </div>
+  );
+}

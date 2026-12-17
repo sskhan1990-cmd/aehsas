@@ -1,28 +1,39 @@
 # AEhsas
 
-Digital Product Passport compliance platform for EU furniture (fashion later). Private, invite-only demo.
+Compliance data and Digital Product Passports for EU furniture and interior SMEs.
 
-Stack: React + Vite + Tailwind, Supabase (Postgres, Auth, Storage, EU region), Vercel.
+## Run it
 
-## Run locally
-1. `npm install`
-2. Copy `.env.example` to `.env.local` and fill in your Supabase URL and anon key.
-3. `npm run dev`
+```
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # type check and production build
+```
 
-## Set up Supabase
-1. Create a project in an EU region (for example Frankfurt or London).
-2. In the SQL editor, run `supabase/migrations/0001_init.sql`, `0002_storage.sql`, then `0003_artisans_exports.sql`.
-3. Authentication, Providers: keep Email on. Authentication, Sign In / Providers: turn OFF "Allow new users to sign up".
-4. Authentication, Users: use "Add user" (with auto confirm) to invite each person.
-5. Project Settings, API: copy the Project URL and the anon public key. Never use the service_role key in the app.
+## Status
 
-## Deploy on Vercel
-1. Import this GitHub repo. Framework preset: Vite.
-2. Add env vars `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ALLOW_SIGNUP=false`.
-3. Deploy. In Supabase, Authentication, URL Configuration, set the Site URL to your Vercel URL.
+This is the full front end, rebuilt from scratch. All data lives in the browser (localStorage) so the whole product can be used and reviewed without a backend.
 
-## Notes
-- Public passports live at `/p/<public_id>` and read a frozen snapshot through one function; nothing else is anonymous.
-- Screens marked "Sample data" (artisans, processes, integrations, team) are illustrative only.
-- Statuses are self-declared by the organisation. AEhsas does not verify them.
-- Migrations were tested on a local Postgres with a Supabase stub; run them on a fresh project first.
+Demo mode accounts (password `demo1234`)
+- `sofia@oakandember.pt` Owner
+- `lena@oakandember.pt` Editor
+- `tomas@oakandember.pt` Viewer
+- `shahmir@aehsas.io` Platform admin (master account, opens `/admin`)
+
+Add `?proto=1` to the Settings URL for prototype controls (role, plan state, reset).
+
+## Not built yet (needed before real customers)
+
+- Real backend. Auth, database with row level security, file storage and the publish function. All rules live in `src/lib/rules.ts` and `src/lib/store.ts` and are written so they can move to Postgres functions one to one.
+- Real payments and plan tiers (Settings, Plan and billing shows draft pricing).
+- Server side email (invites, password reset), MFA for the platform admin, GDPR review of artisan data retention.
+- The ID card 180 day auto removal runs on a server job, not in this front end.
+
+## Structure
+
+```
+src/lib      rules, store, types, sample data, router, pdf
+src/screens  one file per screen group
+src/components/ui and layout
+src/nav.ts   sidebar config
+```

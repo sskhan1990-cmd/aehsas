@@ -1,75 +1,54 @@
-import { useEffect, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
+import { useEffect } from "react";
 import { Toaster } from "sonner";
-import { configured, supabase } from "@/lib/supabase";
-import { DataProvider, useData } from "@/lib/data";
-import { viewMeta, type ViewKey } from "@/nav";
-import { Sidebar } from "@/components/layout/Sidebar";
-import { Topbar } from "@/components/layout/Topbar";
-import { Login } from "@/components/screens/Login";
-import { Onboarding } from "@/components/screens/Onboarding";
-import { Dashboard } from "@/components/screens/Dashboard";
-import { Products } from "@/components/screens/Products";
-import { ComponentsScreen, MaterialsScreen, SuppliersScreen, BatchesScreen, ProcessesScreen } from "@/components/screens/EntityScreens";
-import { ArtisansScreen } from "@/components/screens/Artisans";
-import { Evidence } from "@/components/screens/Evidence";
-import { Claims } from "@/components/screens/Claims";
-import { Passports } from "@/components/screens/Passports";
-import { Compliance } from "@/components/screens/Compliance";
-import { Reports } from "@/components/screens/Reports";
-import { Integrations } from "@/components/screens/Integrations";
-import { Settings } from "@/components/screens/Settings";
-import { PublicPassport } from "@/components/screens/PublicPassport";
+import { match, navigate, usePath } from "@/lib/router";
+import { useMe } from "@/lib/store";
+import { Shell } from "@/components/layout/Shell";
+import { Login } from "@/screens/Login";
+import { Dashboard } from "@/screens/Dashboard";
+import { ProductEditor, Products } from "@/screens/Products";
+import { Factories, Materials } from "@/screens/Libraries";
+import { Artisans } from "@/screens/Artisans";
+import { ClaimsPage, EvidencePage } from "@/screens/Proof";
+import { PassportDetail, Passports } from "@/screens/Passports";
+import { Packs } from "@/screens/Packs";
+import { Settings } from "@/screens/Settings";
+import { PublicPassport } from "@/screens/PublicPassport";
+import { Admin, NotFound } from "@/screens/Admin";
+import { Empty } from "@/components/ui/ui";
 
-function Shell() {
-  const { org, loading } = useData();
-  const [view, setView] = useState<ViewKey>("dashboard");
-  const [collapsed, setCollapsed] = useState(false);
-  const [welcomed, setWelcomed] = useState(false);
-
-  if (loading) return <div className="flex h-screen items-center justify-center text-sm text-muted-foreground">Loading…</div>;
-  if (!org || !welcomed && !localStorage.getItem(`aehsas.welcomed.${org.id}`)) {
-    return <Onboarding onCreated={() => {}} onComplete={() => { if (org) localStorage.setItem(`aehsas.welcomed.${org.id}`, "1"); setWelcomed(true); }} />;
-  }
-
-  const screens: Record<ViewKey, JSX.Element> = {
-    dashboard: <Dashboard onNavigate={setView} />, products: <Products onNavigate={setView} />, batches: <BatchesScreen onNavigate={setView} />, components: <ComponentsScreen />,
-    materials: <MaterialsScreen />, suppliers: <SuppliersScreen />, evidence: <Evidence />, claims: <Claims />, artisans: <ArtisansScreen />,
-    processes: <ProcessesScreen />, passports: <Passports />, compliance: <Compliance />, reports: <Reports />, integrations: <Integrations />, settings: <Settings />,
-  };
-  document.title = `${viewMeta[view].title} · AEhsas`;
-
-  return (
-    <div className="flex h-screen bg-background">
-      <Sidebar active={view} onNavigate={setView} collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar />
-        <main className="flex-1 overflow-y-auto px-8 py-8"><div className="mx-auto max-w-6xl">{screens[view]}</div></main>
-      </div>
-    </div>
-  );
+function Routes({ path }: { path: string }) {
+  const p = path.split("?")[0]; let m: Record<string, string> | null;
+  if (p === "/") return <Dashboard />;
+  if (p === "/products") return <Products />;
+  if ((m = match(p, "/products/:id"))) return <ProductEditor key={m.id} id={m.id} />;
+  if (p === "/materials") return <Materials />;
+  if (p === "/factories") return <Factories />;
+  if (p === "/artisans") return <Artisans />;
+  if (p === "/evidence") return <EvidencePage />;
+  if (p === "/claims") return <ClaimsPage />;
+  if (p === "/passports") return <Passports />;
+  if ((m = match(p, "/passports/:id"))) return <PassportDetail key={m.id} id={m.id} />;
+  if (p === "/packs") return <Packs />;
+  if (p === "/settings") return <Settings />;
+  return <Empty title="Page not found" body="This page does not exist." />;
 }
 
 export default function App() {
-  const [session, setSession] = useState<Session | null | undefined>(undefined);
-  const publicMatch = window.location.pathname.match(/^\/p\/([0-9a-fA-F-]{36})$/);
-
+  const path = usePath(); const me = useMe(); const p = path.split("?")[0];
+  const pub = match(p, "/p/:id");
+  const isAdminRoute = p.startsWith("/admin");
   useEffect(() => {
-    if (!configured) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
-    return () => data.subscription.unsubscribe();
-  }, []);
-
-  if (publicMatch) return <><PublicPassport publicId={publicMatch[1]} /><Toaster /></>;
-  if (!configured) {
-    return <div className="flex h-screen items-center justify-center px-6 text-center text-sm text-muted-foreground">AEhsas is not configured yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.</div>;
-  }
-  if (session === undefined) return <div className="flex h-screen items-center justify-center text-sm text-muted-foreground">Loading…</div>;
-  return (
-    <>
-      {session ? <DataProvider session={session}><Shell /></DataProvider> : <Login />}
-      <Toaster position="bottom-right" />
-    </>
-  );
+    if (pub) return;
+    if (!me.user && p !== "/login") navigate("/login", true);
+    else if (me.user && p === "/login") navigate(me.user.platformAdmin && !me.ws ? "/admin" : "/", true);
+    else if (me.user?.platformAdmin && !me.ws && !isAdminRoute) navigate("/admin", true);
+  }, [p, me.user?.id, me.ws?.id]); // eslint-disable-line
+  useEffect(() => { document.title = pub ? "Digital Product Passport" : isAdminRoute ? "Platform admin · AEhsas" : "AEhsas"; }, [pub, isAdminRoute]);
+  let view;
+  if (pub) view = <PublicPassport id={pub.id} search={path.includes("?") ? "?" + path.split("?")[1] : ""} />;
+  else if (!me.user) view = p === "/login" ? <Login /> : null;
+  else if (isAdminRoute) view = <Admin />;
+  else if (!me.ws) view = <NotFound />;
+  else view = <Shell><Routes path={path} /></Shell>;
+  return <>{view}<Toaster position="bottom-right" richColors closeButton /></>;
 }

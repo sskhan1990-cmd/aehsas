@@ -1,0 +1,39 @@
+import { useEffect, useState } from "react";
+import { Download, PackageCheck } from "lucide-react";
+import { toast } from "sonner";
+import { useWs } from "./common";
+import { buildPack } from "@/lib/store";
+import { query, usePath } from "@/lib/router";
+import { fmtDate, latest, daysFromNow } from "@/lib/rules";
+import { Button, Card, Checkbox, Chip, DataTable, Empty, PageHeader } from "@/components/ui/ui";
+
+export function Packs() {
+  const w = useWs(); const path = usePath();
+  const published = w.passports.filter((p) => p.status === "published");
+  const [sel, setSel] = useState<string[]>([]); const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  useEffect(() => { const s = query(path).get("select"); if (s) setSel(s.split(",").filter((id) => published.some((p) => p.id === id))); }, [path]); // eslint-disable-line
+  const build = async () => { setBusy(true); setErr(""); const r = await buildPack(sel); setBusy(false); if (r.ok) { toast.success("Compliance pack built"); setSel([]); } else setErr(r.error ?? "Build failed"); };
+  const download = (file: string, name: string) => { const a = document.createElement("a"); a.href = file; a.download = `${name}.pdf`; a.click(); };
+  return (
+    <>
+      <PageHeader title="Compliance packs" subtitle="A frozen file built from named passport versions, for buyers, auditors and regulators. Kept for 30 days." />
+      <Card className="mb-6 p-6">
+        <div className="flex items-center justify-between"><h2 className="text-lg font-extrabold">Build a pack</h2><Chip tone="blue">{sel.length} selected</Chip></div>
+        {published.length === 0 ? <Empty title="No published passports yet" body="Publish a passport first, then include it in a pack." /> : (
+          <div className="mt-4 space-y-2">
+            {published.map((p) => (
+              <div key={p.id} className="flex items-center justify-between rounded-xl border border-border px-4 py-3"><Checkbox checked={sel.includes(p.id)} disabled={!w.canWrite} onChange={(v) => setSel((s) => (v ? [...s, p.id] : s.filter((x) => x !== p.id)))} label={<span><b>{w.db.records.find((r) => r.id === p.recordId)?.name}</b> <span className="mono text-xs text-muted-foreground">{p.id}</span></span>} /><Chip>Version {latest(p).n}</Chip></div>
+            ))}
+            {err && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-destructive-soft px-4 py-3 text-sm font-semibold text-destructive"><span>{err}</span><Button size="sm" variant="secondary" onClick={build}>Retry</Button></div>}
+            <div className="pt-2"><Button disabled={!sel.length || busy || !w.canWrite} onClick={build}><PackageCheck className="size-4" />{busy ? "Building" : "Build pack"}</Button></div>
+          </div>
+        )}
+      </Card>
+      <h2 className="mb-3 text-lg font-extrabold">History</h2>
+      <DataTable ariaLabel="Compliance pack history" rows={w.packs} empty={<Empty title="No packs yet" body="Packs you build appear here for 30 days." />}
+        cols={[{ key: "n", header: "Pack", render: (p) => <b>{p.name}</b> }, { key: "p", header: "Passports", render: (p) => `${p.passports.length}` }, { key: "b", header: "Created by", render: (p) => p.createdBy }, { key: "c", header: "Created", render: (p) => fmtDate(p.createdAt) },
+          { key: "e", header: "Expires", render: (p) => daysFromNow(p.expiresAt) > 0 ? `In ${daysFromNow(p.expiresAt)} days` : <Chip tone="red">Expired</Chip> },
+          { key: "d", header: "", render: (p) => <Button size="sm" variant="secondary" disabled={daysFromNow(p.expiresAt) <= 0} onClick={() => download(p.file, p.name)}><Download className="size-4" />Download again</Button> }]} />
+    </>
+  );
+}

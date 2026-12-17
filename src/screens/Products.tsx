@@ -1,0 +1,203 @@
+import { useEffect, useMemo, useState } from "react";
+import { Check, ExternalLink, Lock, Plus, Search, Rocket, AlertCircle, Circle, ArrowLeft, Archive } from "lucide-react";
+import { toast } from "sonner";
+import { useWs, RecordChip } from "./common";
+import { navigate } from "@/lib/router";
+import { archive, codeTaken, createRecord, newId, publish, save } from "@/lib/store";
+import { CATEGORIES, DECLARATION, fmtDate, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
+import type { ProductRecord } from "@/lib/types";
+import { Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, Modal, PageHeader, Segmented, Select, Textarea, Thumb, cn } from "@/components/ui/ui";
+import { MaterialPicker, ArtisanPicker } from "./pickers";
+
+type Filter = "all" | "draft" | "ready" | "published" | "reissue";
+
+export function Products() {
+  const w = useWs(); const { db } = w;
+  const [f, setF] = useState<Filter>("all"); const [q, setQ] = useState(""); const [add, setAdd] = useState(false); const [showArchived, setShowArchived] = useState(false);
+  const rows = useMemo(() => w.records.filter((r) => !!r.archived === showArchived).filter((r) => {
+    const s = recordStatus(db, r);
+    if (f === "draft" && s.status !== "draft") return false;
+    if (f === "ready" && s.status !== "ready") return false;
+    if (f === "published" && s.status !== "published") return false;
+    if (f === "reissue" && !s.reissue) return false;
+    return !q || (r.name + r.code + r.category).toLowerCase().includes(q.toLowerCase());
+  }), [w.records, db, f, q, showArchived]);
+  const count = (fn: (r: ProductRecord) => boolean) => w.records.filter((r) => !r.archived && fn(r)).length;
+  return (
+    <>
+      <PageHeader title="Products" subtitle="Products and batches in one list. Each gets its own passport."
+        actions={<Button disabled={!w.canWrite} onClick={() => setAdd(true)}><Plus className="size-4" />Add product or batch</Button>} />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Segmented label="Filter" value={f} onChange={setF} options={[
+          { value: "all", label: "All", count: count(() => true) }, { value: "draft", label: "Draft", count: count((r) => recordStatus(db, r).status === "draft") },
+          { value: "ready", label: "Ready to publish", count: count((r) => recordStatus(db, r).status === "ready") }, { value: "published", label: "Published", count: count((r) => recordStatus(db, r).status === "published") },
+          { value: "reissue", label: "Needs reissue", count: count((r) => recordStatus(db, r).reissue) },
+        ]} />
+        <div className="flex items-center gap-3">
+          <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search products" className="w-56 pl-9" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <Checkbox checked={showArchived} onChange={setShowArchived} label="Archived" />
+        </div>
+      </div>
+      <DataTable ariaLabel="Products and batches" rows={rows} onRowClick={(r) => navigate(`/products/${r.id}`)}
+        empty={<Empty title={w.records.length ? "Nothing matches" : "Create your first product"} body={w.records.length ? "Try another filter or search." : "Add a product or a batch, fill the readiness checklist, then publish a passport."} action={w.canWrite && !w.records.length ? <Button onClick={() => setAdd(true)}><Plus className="size-4" />Add product or batch</Button> : undefined} />}
+        cols={[
+          { key: "n", header: "Name", render: (r) => <div className="flex items-center gap-3"><Thumb src={r.image} name={r.name} /><span className="font-bold">{r.name}</span></div> },
+          { key: "c", header: "Product code", render: (r) => <span className="mono text-[13px]">{r.code}</span> },
+          { key: "t", header: "Type", render: (r) => <Chip tone={r.kind === "batch" ? "blue" : "grey"}>{r.kind}</Chip> },
+          { key: "cat", header: "Category", render: (r) => r.category || "None" },
+          { key: "s", header: "Passport status", render: (r) => <div className="flex items-center gap-2"><RecordChip r={r} />{recordStatus(db, r).passport && <a href={`/passports/${recordStatus(db, r).passport!.id}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(`/passports/${recordStatus(db, r).passport!.id}`); }} className="text-xs font-bold text-primary hover:underline">View passport</a>}</div> },
+          { key: "u", header: "Updated", render: (r) => <span className="text-muted-foreground">{fmtDate(r.updatedAt)}</span> },
+        ]} />
+      <AddRecord open={add} onClose={() => setAdd(false)} />
+    </>
+  );
+}
+
+function AddRecord({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [kind, setKind] = useState<"product" | "batch">("product"); const [name, setName] = useState(""); const [cat, setCat] = useState(""); const [err, setErr] = useState("");
+  useEffect(() => { if (open) { setName(""); setCat(""); setKind("product"); setErr(""); } }, [open]);
+  const go = () => { if (!name.trim()) return setErr("Give it a name."); const id = createRecord(kind, name.trim(), cat); if (id) { onClose(); navigate(`/products/${id}`); } };
+  return (
+    <Modal open={open} onClose={onClose} title="Add product or batch" description="This choice cannot be changed later."
+      footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={go}>Create and continue</Button></>}>
+      <div className="space-y-5">
+        <div className="grid grid-cols-2 gap-3">
+          {(["product", "batch"] as const).map((k) => (
+            <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} className={cn("rounded-2xl border-2 p-4 text-left transition-all", kind === k ? "border-primary bg-primary-soft/60" : "border-border hover:border-primary/40")}>
+              <p className="font-extrabold capitalize">{k}</p><p className="mt-1 text-xs text-muted-foreground">{k === "product" ? "A model you make again and again." : "One production run with a quantity and batch code."}</p>
+            </button>
+          ))}
+        </div>
+        <Field label="Name" error={err} required>{(a) => <Input {...a} value={name} onChange={(e) => { setName(e.target.value); setErr(""); }} placeholder="Alba dining chair" onKeyDown={(e) => e.key === "Enter" && go()} />}</Field>
+        <Field label="Category">{(a) => <Select {...a} value={cat} onChange={(e) => setCat(e.target.value)}><option value="">Choose later</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select>}</Field>
+      </div>
+    </Modal>
+  );
+}
+
+export function ProductEditor({ id }: { id: string }) {
+  const w = useWs(); const { db, me } = w;
+  const rec = db.records.find((r) => r.id === id && r.wsId === me.wsId);
+  const [form, setForm] = useState<ProductRecord | null>(rec ?? null);
+  const [pub, setPub] = useState(false); const [arch, setArch] = useState(false); const [matOpen, setMatOpen] = useState(false); const [artOpen, setArtOpen] = useState(false); const [touched, setTouched] = useState(false);
+  const dirty = !!rec && !!form && JSON.stringify({ ...rec, updatedAt: "" }) !== JSON.stringify({ ...form, updatedAt: "" });
+  useEffect(() => { if (rec && !touched) setForm(rec); }, [rec?.updatedAt]); // eslint-disable-line
+  useEffect(() => { const h = (e: BeforeUnloadEvent) => { if (dirty) e.preventDefault(); }; window.addEventListener("beforeunload", h); return () => window.removeEventListener("beforeunload", h); }, [dirty]);
+  if (!rec || !form) return <Empty title="Record not found" body="It may belong to another workspace or was removed." action={<Button onClick={() => navigate("/products")}>Back to products</Button>} />;
+  const st = recordStatus(db, rec);
+  const locked = st.status === "revoked" || !w.canWrite;
+  const set = <K extends keyof ProductRecord>(k: K, v: ProductRecord[K]) => { setTouched(true); setForm((f) => (f ? { ...f, [k]: v } : f)); };
+  const items = readinessItems(form, { factoryCount: w.factories.length });
+  const missing = items.filter((i) => !i.ok);
+  const codeErr = !form.code.trim() ? "Product code is required." : codeTaken(form.code, form.id) ? "That product code is already used." : "";
+  const factories = w.factories.filter((f) => !f.archived || f.id === form.factoryId);
+  const doSave = () => { if (codeErr) { toast.error(codeErr); return false; } if (save("records", form, form.kind)) { setTouched(false); toast.success("Saved"); return true; } return false; };
+  const jump = (field: string) => { const el = document.querySelector<HTMLElement>(`[data-f="${field}"]`); el?.scrollIntoView({ behavior: "smooth", block: "center" }); (el?.querySelector("input,select,textarea,button") as HTMLElement | null)?.focus({ preventScroll: true }); };
+  const mats = form.materialIds.map((m) => db.materials.find((x) => x.id === m)).filter(Boolean);
+  const arts = form.artisanIds.map((a) => db.artisans.find((x) => x.id === a)).filter(Boolean);
+  const F = ({ f, children }: { f: string; children: React.ReactNode }) => <div data-f={f}>{children}</div>;
+
+  return (
+    <>
+      <button onClick={() => navigate("/products")} className="mb-3 inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Products</button>
+      <PageHeader title={form.name || "Untitled"} subtitle={`${form.kind === "batch" ? "Batch" : "Product"} · ${form.code}`}
+        actions={<><RecordChip r={rec} />{st.passport && <Button variant="secondary" onClick={() => navigate(`/passports/${st.passport!.id}`)}><ExternalLink className="size-4" />View passport</Button>}
+          {w.canWrite && !st.passport && <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>}</>} />
+      {st.status === "revoked" && <div className="mb-4 rounded-2xl bg-destructive-soft px-4 py-3 text-sm font-semibold text-destructive">This passport was revoked. The record is read only.</div>}
+      <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+        <div className="space-y-5">
+          <Card className="space-y-4 p-6">
+            <h2 className="font-extrabold">Basics</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Type">{() => <div className="flex h-10 items-center gap-2 rounded-xl bg-muted px-3.5 text-sm font-semibold capitalize" title="Type cannot change after creation"><Lock className="size-3.5 text-muted-foreground" />{form.kind}</div>}</Field>
+              <F f="name"><Field label="Name" required>{(a) => <Input {...a} disabled={locked} value={form.name} onChange={(e) => set("name", e.target.value)} />}</Field></F>
+              <F f="category"><Field label="Category" required>{(a) => <Select {...a} disabled={locked} value={form.category} onChange={(e) => set("category", e.target.value)}><option value="">Choose</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select>}</Field></F>
+              <F f="code"><Field label="Product code" required error={codeErr} hint="Public and unique. You can edit it.">{(a) => <Input {...a} className="mono" disabled={locked} value={form.code} onChange={(e) => set("code", e.target.value.toUpperCase())} />}</Field></F>
+              <F f="productionDate"><Field label="Production date" required>{(a) => <Input {...a} type="date" disabled={locked} value={form.productionDate} onChange={(e) => set("productionDate", e.target.value)} />}</Field></F>
+              <FileDrop label="Image" accept="image/*" value={form.image} onChange={(v) => !locked && set("image", v)} hint="Shown on the public passport." />
+            </div>
+            {form.kind === "batch" && (
+              <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+                <F f="quantity"><Field label="Quantity" required>{(a) => <Input {...a} type="number" min="1" disabled={locked} value={form.quantity} onChange={(e) => set("quantity", e.target.value)} />}</Field></F>
+                <F f="batchCode"><Field label="Batch code" required>{(a) => <Input {...a} className="mono" disabled={locked} value={form.batchCode} onChange={(e) => set("batchCode", e.target.value)} />}</Field></F>
+              </div>
+            )}
+          </Card>
+          <Card className="space-y-4 p-6">
+            <h2 className="font-extrabold">Construction</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <F f="dimensions"><Field label="Dimensions" required>{(a) => <Input {...a} disabled={locked} placeholder="46 x 52 x 84 cm" value={form.dimensions} onChange={(e) => set("dimensions", e.target.value)} />}</Field></F>
+              <Field label="Weight">{(a) => <Input {...a} disabled={locked} placeholder="5.2 kg" value={form.weight} onChange={(e) => set("weight", e.target.value)} />}</Field>
+              <F f="factoryId"><Field label="Factory" required hint={w.factories.length ? undefined : "Add a factory first."}>{(a) => <Select {...a} disabled={locked} value={form.factoryId} onChange={(e) => set("factoryId", e.target.value)}><option value="">Choose a factory</option>{factories.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>}</Field></F>
+            </div>
+            <F f="materialIds">
+              <div className="space-y-2"><div className="flex items-center justify-between"><span className="text-[13px] font-semibold">Materials and components <span className="text-destructive">*</span></span><Button size="sm" variant="secondary" disabled={locked} onClick={() => setMatOpen(true)}>Choose</Button></div>
+                <div className="flex flex-wrap gap-2">{mats.length ? mats.map((m) => <Chip key={m!.id} tone="blue" className="normal-case tracking-normal">{m!.name}</Chip>) : <p className="text-sm text-muted-foreground">None yet.</p>}</div></div>
+            </F>
+          </Card>
+          <Card className="space-y-4 p-6">
+            <h2 className="font-extrabold">Use and end of life</h2>
+            <F f="substances"><Field label="Substances of concern" required>{(a) => <Select {...a} disabled={locked} value={form.substances} onChange={(e) => set("substances", e.target.value as any)}><option value="">Choose an answer</option><option value="none">None present</option><option value="present">Present, describe below</option></Select>}</Field></F>
+            {form.substances === "present" && <Field label="Which substances and where" required>{(a) => <Textarea {...a} disabled={locked} value={form.substancesNote} onChange={(e) => set("substancesNote", e.target.value)} />}</Field>}
+            <F f="care"><Field label="Care instructions" required>{(a) => <Textarea {...a} disabled={locked} value={form.care} onChange={(e) => set("care", e.target.value)} />}</Field></F>
+            <F f="recycling"><Field label="Recycling guidance" required>{(a) => <Textarea {...a} disabled={locked} value={form.recycling} onChange={(e) => set("recycling", e.target.value)} />}</Field></F>
+            <Field label="Repair information">{(a) => <Textarea {...a} disabled={locked} value={form.repair} onChange={(e) => set("repair", e.target.value)} />}</Field>
+            <Field label="Disassembly information">{(a) => <Textarea {...a} disabled={locked} value={form.disassembly} onChange={(e) => set("disassembly", e.target.value)} />}</Field>
+          </Card>
+          <Card className="space-y-4 p-6">
+            <div className="flex items-center justify-between"><h2 className="font-extrabold">Artisans and notes</h2><Button size="sm" variant="secondary" disabled={locked} onClick={() => setArtOpen(true)}>Choose artisans</Button></div>
+            <div className="flex flex-wrap gap-2">{arts.length ? arts.map((a) => <Chip key={a!.id} tone={a!.consent === "given" ? "green" : "amber"} className="normal-case tracking-normal">{a!.publicName}{a!.consent !== "given" ? " (not shown)" : ""}</Chip>) : <p className="text-sm text-muted-foreground">Optional. Only artisans with recorded consent appear on the public passport.</p>}</div>
+            <Field label="Internal notes" hint="Never public.">{(a) => <Textarea {...a} disabled={locked} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}</Field>
+          </Card>
+        </div>
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <Card className="p-5">
+            <div className="flex items-center justify-between"><h2 className="font-extrabold">Readiness</h2><Chip tone={missing.length ? "amber" : "green"}>{items.length - missing.length} of {items.length}</Chip></div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-gradient-to-r from-primary to-cyan transition-all" style={{ width: `${((items.length - missing.length) / items.length) * 100}%` }} /></div>
+            <ul className="mt-4 space-y-1">
+              {items.map((i) => (
+                <li key={i.key}><button onClick={() => jump(i.field)} className={cn("flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted", i.ok ? "text-muted-foreground" : "font-semibold")}>
+                  {i.ok ? <Check className="size-4 text-success" strokeWidth={3} /> : <Circle className="size-4 text-warning" />}{i.label}</button></li>
+              ))}
+            </ul>
+            <div className="mt-5 space-y-2">
+              <Button className="w-full" variant="secondary" disabled={locked || !dirty} onClick={doSave}>{dirty ? "Save draft" : "Saved"}</Button>
+              <Button className="w-full" disabled={locked || missing.length > 0 || !!codeErr || (st.passport && st.passport.status === "published" && !st.reissue && !dirty)} title={missing.length ? `Missing: ${missing.map((m) => m.label).join(", ")}` : undefined}
+                onClick={() => { if (dirty && !doSave()) return; setPub(true); }}><Rocket className="size-4" />{st.passport ? "Reissue passport" : "Publish"}</Button>
+              {missing.length > 0 && <p className="flex gap-1.5 text-xs text-muted-foreground"><AlertCircle className="mt-0.5 size-3.5 shrink-0" />Publish unlocks when every required item is done.</p>}
+              {st.reissue && <p className="text-xs font-semibold text-warning">Public fields changed since the last version.</p>}
+            </div>
+          </Card>
+        </aside>
+      </div>
+      <MaterialPicker open={matOpen} onClose={() => setMatOpen(false)} selected={form.materialIds} onDone={(ids) => set("materialIds", ids)} />
+      <ArtisanPicker open={artOpen} onClose={() => setArtOpen(false)} selected={form.artisanIds} onDone={(ids) => set("artisanIds", ids)} />
+      <PublishDialog open={pub} onClose={() => setPub(false)} recordId={form.id} name={form.name} reissue={!!st.passport} />
+      <Confirm open={arch} onClose={() => setArch(false)} title="Archive this record?" confirmLabel="Archive" danger body={<p>It disappears from the main list. Nothing is deleted and you can restore it later.</p>} onConfirm={() => { archive("records", rec.id, form.kind); navigate("/products"); }} />
+    </>
+  );
+}
+
+function PublishDialog({ open, onClose, recordId, name, reissue }: { open: boolean; onClose: () => void; recordId: string; name: string; reissue: boolean }) {
+  const { me, db } = useWs();
+  const [ack, setAck] = useState(false); const [busy, setBusy] = useState(false); const [done, setDone] = useState<string | null>(null); const [err, setErr] = useState("");
+  useEffect(() => { if (open) { setAck(false); setDone(null); setErr(""); } }, [open]);
+  const go = () => { setBusy(true); setErr(""); setTimeout(() => { const r = publish(recordId, ack); setBusy(false); if (r.ok) setDone(r.passportId!); else { setErr(r.error ?? "Publishing failed. Your live passport is unchanged."); toast.error("Publishing failed"); } }, 350); };
+  return (
+    <Modal open={open} onClose={onClose} title={done ? "Passport is live" : reissue ? "Reissue passport" : "Publish passport"} description={done ? undefined : name}
+      footer={done ? <><Button variant="secondary" onClick={() => { onClose(); navigate(`/passports/${done}`); }}>Open passport</Button><Button onClick={onClose}>Done</Button></> : <><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!ack || busy} onClick={go}>{busy ? "Publishing" : reissue ? "Reissue" : "Publish"}</Button></>}>
+      {done ? (
+        <div className="space-y-3 text-sm"><div className="flex items-center gap-3 rounded-2xl bg-success-soft p-4 text-success"><Check className="size-5" strokeWidth={3} /><b>Version published</b></div>
+          <p className="text-muted-foreground">Public link</p><p className="mono break-all rounded-xl bg-muted px-3 py-2">passport.aehsas.io/p/{done}</p></div>
+      ) : (
+        <div className="space-y-4 text-sm">
+          <p className="rounded-xl bg-muted p-4 leading-relaxed text-muted-foreground">{db.settings.declaration || DECLARATION}</p>
+          <Checkbox checked={ack} onChange={setAck} label="I have read and agree to this declaration." />
+          <div className="grid grid-cols-2 gap-3"><div><p className="text-xs text-muted-foreground">Signer</p><p className="font-bold">{me.user?.name}</p></div><div><p className="text-xs text-muted-foreground">Role</p><p className="font-bold">{ROLE_LABEL[me.role]}</p></div></div>
+          {err && <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2 font-semibold text-destructive">{err}</p>}
+        </div>
+      )}
+    </Modal>
+  );
+}
+void newId; void isReady;

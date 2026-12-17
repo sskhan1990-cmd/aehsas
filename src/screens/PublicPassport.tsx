@@ -1,0 +1,45 @@
+import { useEffect } from "react";
+import { Ban, ShieldCheck, Package, Factory, Recycle, Wrench, Heart, Layers } from "lucide-react";
+import { bumpView, useDB } from "@/lib/store";
+import { displayArtisans, fmtDate, latest, liveClaims } from "@/lib/rules";
+import { query } from "@/lib/router";
+import { Avatar } from "@/components/ui/ui";
+
+function Page({ children }: { children: React.ReactNode }) {
+  return <div className="min-h-screen bg-gradient-to-b from-[#e6efff] to-background"><header className="mx-auto flex max-w-3xl items-center gap-2 px-5 py-5"><div className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-cyan"><ShieldCheck className="size-4.5 text-white" /></div><span className="font-extrabold">AEhsas</span><span className="ml-auto text-xs font-semibold text-muted-foreground">Digital Product Passport</span></header>{children}</div>;
+}
+const Notice = ({ title, body, icon }: { title: string; body: string; icon: React.ReactNode }) => <Page><div className="mx-auto mt-16 max-w-md rounded-3xl bg-white p-10 text-center shadow-card"><div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">{icon}</div><h1 className="text-xl font-extrabold">{title}</h1><p className="mt-2 text-sm text-muted-foreground">{body}</p></div></Page>;
+
+export function PublicPassport({ id, search }: { id: string; search: string }) {
+  const db = useDB();
+  const p = db.passports.find((x) => x.id === id);
+  useEffect(() => { if (p && p.status === "published" && !query(search).get("version")) bumpView(p.id); }, [p?.id]); // eslint-disable-line
+  if (!p) return <Notice title="Passport not available" body="We could not find a passport with this ID. Check the link or the QR code." icon={<Package className="size-6" />} />;
+  if (p.status === "revoked") return <Notice title="This passport has been withdrawn" body="The manufacturer withdrew this passport." icon={<Ban className="size-6" />} />;
+  const want = Number(query(search).get("version")) || latest(p).n;
+  const v = p.versions.find((x) => x.n === want) ?? latest(p);
+  const old = v.n !== latest(p).n; const s = v.snapshot;
+  const live = old ? [] : liveClaims(db, p.recordId); const arts = old ? [] : displayArtisans(db, p.recordId);
+  const Row = ({ k, val }: { k: string; val?: string }) => (val ? <div className="flex justify-between gap-6 border-b border-border/70 py-3 text-sm last:border-0"><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-semibold">{val}</dd></div> : null);
+  const Sec = ({ icon: I, title, children }: { icon: any; title: string; children: React.ReactNode }) => <section className="rounded-3xl bg-white p-6 shadow-card"><h2 className="mb-3 flex items-center gap-2 text-base font-extrabold"><I className="size-4.5 text-primary" />{title}</h2>{children}</section>;
+  return (
+    <Page>
+      <main className="mx-auto max-w-3xl space-y-4 px-5 pb-16">
+        {old && <div className="rounded-2xl bg-warning-soft px-4 py-3 text-sm font-semibold text-warning">This version has been superseded. <a className="underline" href={`/p/${p.id}`}>View the latest version</a></div>}
+        <div className="overflow-hidden rounded-3xl bg-white shadow-card">
+          {s.image ? <img src={s.image} alt={s.name} className="h-64 w-full object-cover" /> : <div className="flex h-48 items-center justify-center bg-gradient-to-br from-primary to-cyan text-6xl font-extrabold text-white/90">{s.name[0]}</div>}
+          <div className="p-6"><p className="text-xs font-bold uppercase tracking-wider text-primary">{s.category} · {s.kind}</p><h1 className="mt-1 text-3xl font-extrabold tracking-tight">{s.name}</h1><p className="mt-1 text-sm text-muted-foreground">by {s.org}</p><p className="mono mt-3 text-xs text-muted-foreground">{p.id}</p></div>
+        </div>
+        <Sec icon={Package} title="Key facts"><dl><Row k="Product code" val={s.code} /><Row k="Production date" val={fmtDate(s.productionDate)} /><Row k="Dimensions" val={s.dimensions} /><Row k="Weight" val={s.weight} />{s.kind === "batch" && <><Row k="Batch" val={s.batchCode} /><Row k="Quantity" val={s.quantity} /></>}<Row k="Substances of concern" val={s.substances} /></dl></Sec>
+        <Sec icon={Layers} title="Materials and components"><ul className="space-y-2">{s.materials.map((m, i) => <li key={i} className="flex justify-between text-sm"><span className="font-semibold">{m.name}</span><span className="text-muted-foreground">{m.origin}</span></li>)}</ul></Sec>
+        <Sec icon={Factory} title="Made at"><p className="text-sm font-semibold">{s.factory}</p><p className="text-sm text-muted-foreground">{s.factoryCountry}</p></Sec>
+        {arts.length > 0 && <Sec icon={Heart} title="The people behind it"><div className="grid gap-4 sm:grid-cols-2">{arts.map((a) => <div key={a.id} className="flex gap-3 rounded-2xl bg-muted/60 p-4"><Avatar name={a.publicName} src={a.visibility !== "name" ? a.photo : undefined} size={52} /><div><p className="font-bold">{a.publicName}</p><p className="text-xs text-muted-foreground">{a.role}</p>{a.story && <p className="mt-1 text-sm">{a.story}</p>}{a.visibility === "all" && a.video && <video src={a.video} controls className="mt-2 w-full rounded-xl" />}</div></div>)}</div></Sec>}
+        {live.length > 0 && <Sec icon={ShieldCheck} title="Claims"><ul className="space-y-2">{live.map((c) => <li key={c.id} className="rounded-xl bg-success-soft px-4 py-2.5 text-sm font-semibold text-success">{c.statement}</li>)}</ul><p className="mt-3 text-xs text-muted-foreground">Declared by the manufacturer and backed by current evidence. AEhsas does not verify evidence.</p></Sec>}
+        <Sec icon={Heart} title="Care"><p className="text-sm">{s.care}</p></Sec>
+        {s.repair && <Sec icon={Wrench} title="Repair"><p className="text-sm">{s.repair}</p>{s.disassembly && <p className="mt-2 text-sm text-muted-foreground">{s.disassembly}</p>}</Sec>}
+        <Sec icon={Recycle} title="Recycling"><p className="text-sm">{s.recycling}</p></Sec>
+        <p className="pt-2 text-center text-xs text-muted-foreground">Version {v.n}, published {fmtDate(v.publishedAt)}. Information is declared by the manufacturer.</p>
+      </main>
+    </Page>
+  );
+}

@@ -1,0 +1,63 @@
+import { useState } from "react";
+import { Archive, Plus, RotateCcw } from "lucide-react";
+import { useWs } from "./common";
+import { archive, newId, restore, save } from "@/lib/store";
+import { fmtDate, nowIso } from "@/lib/rules";
+import type { Factory, Material } from "@/lib/types";
+import { Button, Checkbox, Chip, Confirm, DataTable, Drawer, Empty, Field, Input, PageHeader, Segmented, Select } from "@/components/ui/ui";
+
+export function Materials() {
+  const w = useWs(); const [type, setType] = useState<"all" | "material" | "component">("all"); const [edit, setEdit] = useState<Material | null>(null); const [arch, setArch] = useState(false); const [showArch, setShowArch] = useState(false);
+  const usedIn = (m: Material) => w.records.filter((r) => r.materialIds.includes(m.id));
+  const rows = w.materials.filter((m) => (type === "all" || m.type === type) && !!m.archived === showArch);
+  const isNew = edit && !w.materials.some((m) => m.id === edit.id);
+  const err = edit && !edit.name.trim() ? "Name is required." : "";
+  const blank = (): Material => ({ id: newId("m"), wsId: w.me.wsId!, name: "", type: type === "component" ? "component" : "material", origin: "", updatedAt: nowIso() });
+  return (
+    <>
+      <PageHeader title="Materials" subtitle="Materials and components used in your products." actions={<Button disabled={!w.canWrite} onClick={() => setEdit(blank())}><Plus className="size-4" />Add</Button>} />
+      <div className="mb-4 flex items-center justify-between gap-3"><Segmented label="Type" value={type} onChange={setType} options={[{ value: "all", label: "All", count: w.materials.filter((m) => !m.archived).length }, { value: "material", label: "Materials", count: w.materials.filter((m) => !m.archived && m.type === "material").length }, { value: "component", label: "Components", count: w.materials.filter((m) => !m.archived && m.type === "component").length }]} /><Checkbox checked={showArch} onChange={setShowArch} label="Archived" /></div>
+      <DataTable ariaLabel="Materials and components" rows={rows} onRowClick={setEdit} empty={<Empty title="No materials yet" body="Add the materials and components your products are made of." action={w.canWrite ? <Button onClick={() => setEdit(blank())}>Add material</Button> : undefined} />}
+        cols={[{ key: "n", header: "Name", render: (m) => <b>{m.name}</b> }, { key: "t", header: "Type", render: (m) => <Chip tone={m.type === "material" ? "grey" : "blue"}>{m.type}</Chip> }, { key: "o", header: "Origin", render: (m) => m.origin || "None" },
+          { key: "u", header: "Used in", render: (m) => `${usedIn(m).length} ${usedIn(m).length === 1 ? "product" : "products"}` }, { key: "up", header: "Updated", render: (m) => <span className="text-muted-foreground">{fmtDate(m.updatedAt)}</span> }]} />
+      <Drawer open={!!edit} onClose={() => setEdit(null)} title={isNew ? "Add material or component" : edit?.name || "Material"}
+        footer={edit && <>{!isNew && w.canWrite && (edit.archived ? <Button variant="secondary" onClick={() => { restore("materials", edit.id, "material"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="secondary" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !!err} onClick={() => save("materials", edit, edit.type) && setEdit(null)}>Save</Button></>}>
+        {edit && <>
+          <Segmented label="Type" value={edit.type} onChange={(v) => setEdit({ ...edit, type: v })} options={[{ value: "material", label: "Material" }, { value: "component", label: "Component" }]} />
+          <Field label="Name" required error={err && edit.name !== "" ? err : undefined}>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />}</Field>
+          <Field label="Origin">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.origin} onChange={(e) => setEdit({ ...edit, origin: e.target.value })} placeholder="Country" />}</Field>
+          {!isNew && <div><p className="text-[13px] font-semibold">Used in</p><div className="mt-2 flex flex-wrap gap-2">{usedIn(edit).length ? usedIn(edit).map((r) => <Chip key={r.id} tone="blue" className="normal-case tracking-normal">{r.name}</Chip>) : <p className="text-sm text-muted-foreground">Not used yet.</p>}</div></div>}
+        </>}
+      </Drawer>
+      <Confirm open={arch} onClose={() => setArch(false)} title="Archive this item?" confirmLabel="Archive" danger body={<p>Products that use it keep it. It will not be offered for new products.</p>} onConfirm={() => { if (edit) archive("materials", edit.id, "material"); setEdit(null); }} />
+    </>
+  );
+}
+
+export function Factories() {
+  const w = useWs(); const [edit, setEdit] = useState<Factory | null>(null); const [arch, setArch] = useState(false); const [showArch, setShowArch] = useState(false);
+  const rows = w.factories.filter((f) => !!f.archived === showArch);
+  const isNew = edit && !w.factories.some((f) => f.id === edit.id);
+  const err = edit && (!edit.name.trim() ? "Name is required." : !edit.country.trim() ? "Country is required." : "");
+  const prods = (f: Factory) => w.records.filter((r) => r.factoryId === f.id).length;
+  const blank = (): Factory => ({ id: newId("f"), wsId: w.me.wsId!, name: "", country: "", address: "", contact: "", role: "" });
+  return (
+    <>
+      <PageHeader title="Factories" subtitle="Where your products are made. A factory is required before a product can be ready." actions={<Button disabled={!w.canWrite} onClick={() => setEdit(blank())}><Plus className="size-4" />Add factory</Button>} />
+      <div className="mb-4 flex justify-end"><Checkbox checked={showArch} onChange={setShowArch} label="Archived" /></div>
+      <DataTable ariaLabel="Factories" rows={rows} onRowClick={setEdit} empty={<Empty title="Add your first factory" body="Every passport names the factory that made the product." action={w.canWrite ? <Button onClick={() => setEdit(blank())}>Add factory</Button> : undefined} />}
+        cols={[{ key: "n", header: "Name", render: (f) => <b>{f.name}</b> }, { key: "c", header: "Country", render: (f) => f.country }, { key: "r", header: "Role", render: (f) => f.role || "None" }, { key: "p", header: "Products", render: (f) => prods(f) }, { key: "co", header: "Contact", render: (f) => <span className="text-muted-foreground">{f.contact || "None"}</span> }]} />
+      <Drawer open={!!edit} onClose={() => setEdit(null)} title={isNew ? "Add factory" : edit?.name || "Factory"}
+        footer={edit && <>{!isNew && w.canWrite && (edit.archived ? <Button variant="secondary" onClick={() => { restore("factories", edit.id, "factory"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="secondary" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !!err} onClick={() => save("factories", edit, "factory") && setEdit(null)}>Save</Button></>}>
+        {edit && <>
+          <Field label="Name" required>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />}</Field>
+          <Field label="Country" required>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.country} onChange={(e) => setEdit({ ...edit, country: e.target.value })} />}</Field>
+          <Field label="Address">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.address} onChange={(e) => setEdit({ ...edit, address: e.target.value })} />}</Field>
+          <Field label="Contact">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.contact} onChange={(e) => setEdit({ ...edit, contact: e.target.value })} />}</Field>
+          <Field label="Role">{(a) => <Select {...a} disabled={!w.canWrite} value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value })}><option value="">Choose</option>{["Assembly", "Assembly and finishing", "Timber milling", "Upholstery", "Finishing", "Packaging"].map((r) => <option key={r}>{r}</option>)}</Select>}</Field>
+        </>}
+      </Drawer>
+      <Confirm open={arch} onClose={() => setArch(false)} title="Archive this factory?" confirmLabel="Archive" danger body={<p>Published passports keep the factory name. You cannot pick it for new products.</p>} onConfirm={() => { if (edit) archive("factories", edit.id, "factory"); setEdit(null); }} />
+    </>
+  );
+}
