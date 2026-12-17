@@ -202,15 +202,9 @@ export function Avatar({ name, src, size = 36 }: { name: string; src?: string; s
     : <span style={{ width: size, height: size, fontSize: size * 0.36 }} className="inline-flex shrink-0 items-center justify-center rounded-full bg-muted font-medium text-foreground">{ini}</span>;
 }
 
-const EYEBROWS: [string, string][] = [["/products", "2.1 · Product data"], ["/materials", "2.2 · Product data"], ["/factories", "2.3 · Product data"], ["/artisans", "2.4 · Product data"], ["/import", "2.5 · Product data"], ["/evidence", "3.1 · Proof"], ["/claims", "3.2 · Proof"], ["/passports", "4.1 · Passport and publish"], ["/packs", "4.2 · Passport and publish"], ["/reports", "4.3 · Passport and publish"], ["/settings", "6.1 · Workspace"], ["/admin", "7.1 · Platform"], ["/", "1.1 · Overview"]];
-function Eyebrow() {
-  const p = typeof location !== "undefined" ? location.pathname : "/";
-  const hit = EYEBROWS.find(([k]) => (k === "/" ? p === "/" : p === k || p.startsWith(k + "/")));
-  return hit ? <p className="mono mb-3 text-[13px] text-muted-foreground">{hit[1]}</p> : null;
-}
 export const PageHeader = ({ title, subtitle, actions, eyebrow }: { title: string; subtitle?: string; actions?: ReactNode; eyebrow?: null }) => (
   <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-    <div>{eyebrow !== null && <Eyebrow />}<h1 className="text-[32px] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[40px]">{title}</h1>{subtitle && <p className="mt-2 max-w-2xl text-[15px] text-muted-foreground">{subtitle}</p>}</div>
+    <div><h1 className="text-[32px] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[40px]">{title}</h1>{subtitle && <p className="mt-2 max-w-2xl text-[15px] text-muted-foreground">{subtitle}</p>}</div>
     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
   </div>
 );
@@ -357,11 +351,6 @@ export function FileDrop({ label, accept, value, onChange, hint }: { label: stri
 /** Distinct values of a field as filter options, sorted. */
 export const optionsOf = <T,>(rows: T[], get: (r: T) => string | undefined | null) => [...new Set(rows.map(get).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b)).map((v) => ({ value: v, label: v }));
 
-export function StatTiles({ items }: { items: { label: string; value: number; tone?: "good" | "warn" | "bad" }[] }) {
-  return <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">{items.map((i) => (
-    <div key={i.label} className="rounded-2xl border border-border bg-white px-5 py-4"><p className="text-sm text-muted-foreground">{i.label}</p>
-      <p className={cn("tnum mt-1 text-[28px] font-medium leading-none tracking-[-0.03em]", i.tone === "good" && "text-success", i.tone === "warn" && "text-warning", i.tone === "bad" && "text-destructive")}>{i.value}</p></div>))}</div>;
-}
 export function UnderlineTabs<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string }) {
   return (
     <div role="tablist" aria-label={label} className="flex max-w-full gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]">

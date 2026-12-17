@@ -34,7 +34,7 @@ export function Passports() {
   const sections = r ? [["Summary", !!r.name && !!r.category], ["Materials", r.materialIds.length > 0], ["Factory", !!r.factoryId], ["Artisans", r.artisanIds.length > 0], ["Evidence", evidenceForRecord(db, r).length > 0], ["Claims", claimsFor(db, r.id).length > 0]] as [string, boolean][] : [];
   return (
     <>
-      <PageHeader title="Digital Product Passports" subtitle="Preview, publish and share a passport for every product and batch."
+      <PageHeader title="Passports" subtitle="Preview, share and manage the passport for each product and batch."
         actions={p && <Button variant="outline" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />View public page</Button>} />
       {w.passports.length === 0 ? <Card><Empty icon={<QrCode className="size-6" />} title="No passports yet" body="Publish a ready product to create its first passport." action={<Button onClick={() => navigate("/products")}>Go to products</Button>} /></Card> : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">

@@ -1,31 +1,15 @@
 import { useEffect, useState } from "react";
 import { query, usePath } from "@/lib/router";
-import { Archive, Check, Plus, RotateCcw, Upload } from "lucide-react";
-import { toast } from "sonner";
+import { Archive, Check, Plus, RotateCcw } from "lucide-react";
 import { useWs } from "./common";
 import { archive, markReviewed, newId, restore, save } from "@/lib/store";
 import { ASSURANCE_LABEL, claimStatus, daysFromNow, evidenceStatus, fmtDate, nowIso, ROLE_LABEL } from "@/lib/rules";
 import type { Claim, Evidence } from "@/lib/types";
-import { Button, Checkbox, Chip, Confirm, DataTable, Drawer, Empty, Field, FileDrop, Input, PageHeader, Select, StatTiles, useDirty, optionsOf } from "@/components/ui/ui";
+import { Button, Checkbox, Chip, Confirm, DataTable, Drawer, Empty, Field, FileDrop, Input, PageHeader, Select, useDirty, optionsOf } from "@/components/ui/ui";
 
 const TYPES = ["Certificate", "Management system certificate", "Test report", "Report", "Supplier letter", "Invoice", "Other"];
 const FACTORY_TYPES = ["Management system certificate", "Certificate", "Audit report", "Other"];
 const FACTORY_NAMES = ["ISO 9001 quality management", "ISO 14001 environmental management", "ISO 45001 health and safety", "FSC chain of custody", "PEFC chain of custody", "OEKO-TEX STeP", "BSCI or amfori audit", "SMETA audit"];
-
-function DropZone({ onFile }: { onFile: (name: string, dataUrl: string) => void }) {
-  const [over, setOver] = useState(false);
-  const read = (f?: File) => {
-    if (!f) return; if (f.size > 4_000_000) return void toast.error("File is too large. Keep it under 4 MB.");
-    const fr = new FileReader(); fr.onload = () => onFile(f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "), String(fr.result)); fr.readAsDataURL(f);
-  };
-  return (
-    <label onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); read(e.dataTransfer.files[0]); }}
-      className={`mb-6 flex cursor-pointer flex-col items-center rounded-2xl border border-dashed px-6 py-6 text-center transition-colors ${over ? "border-foreground bg-muted" : "border-border hover:bg-muted/50"}`}>
-      <span className="flex size-10 items-center justify-center rounded-full bg-muted"><Upload className="size-4 text-muted-foreground" /></span>
-      <span className="mt-2 text-[15px] font-medium">Drag and drop a file, or browse</span><span className="mt-1 text-sm text-muted-foreground">PDF or image, up to 4 MB. You choose what it applies to next.</span>
-      <input type="file" accept=".pdf,image/*,.doc,.docx" className="sr-only" onChange={(e) => { read(e.target.files?.[0]); e.target.value = ""; }} />
-    </label>);
-}
 
 export function EvidencePage() {
   const w = useWs(); const [edit, setEdit] = useState<Evidence | null>(null); const [file, setFile] = useState<string | undefined>(); const dirty = useDirty(edit, file); const [arch, setArch] = useState(false); const [showArch, setShowArch] = useState(false);
@@ -47,7 +31,6 @@ export function EvidencePage() {
   return (
     <>
       <PageHeader title="Evidence" subtitle="Documents that back your claims. AEhsas does not verify evidence." actions={<Button disabled={!w.canWrite} onClick={() => { setFile(undefined); setEdit(blank()); }}><Plus className="size-4" />Upload evidence</Button>} />
-      {w.canWrite && <DropZone onFile={(name, data) => { setFile(data); setEdit({ ...blank(), name }); }} />}
       <DataTable ariaLabel="Evidence" toolbarExtra={<Checkbox checked={showArch} onChange={setShowArch} label="Archived" />} search={(x) => [x.name, x.issuer, x.reportNo, x.type].filter(Boolean).join(" ")} searchPlaceholder="Search evidence" filters={[{ key: "t", label: "All types", options: optionsOf(rows, (x) => x.type), get: (x) => x.type }, { key: "a", label: "All assurance levels", options: (Object.keys(ASSURANCE_LABEL) as (keyof typeof ASSURANCE_LABEL)[]).map((k) => ({ value: k, label: ASSURANCE_LABEL[k] })), get: (x) => x.assurance }, { key: "s", label: "All statuses", options: [{ value: "valid", label: "Valid" }, { value: "expiring", label: "Expiring soon" }, { value: "expired", label: "Expired" }], get: (x) => evidenceStatus(x) }]} rows={rows} onRowClick={(e) => { setFile(undefined); setEdit(e); }} empty={<Empty title="No evidence yet" body="Upload certificates, reports and supplier letters, then link them to claims." action={w.canWrite ? <Button onClick={() => setEdit(blank())}>Upload evidence</Button> : undefined} />}
         cols={[{ key: "n", sort: (x) => x.name, header: "Document", className: "whitespace-normal", render: (e) => <span><b>{e.name}</b>{!e.file && <span className="block text-xs text-warning">No file attached</span>}</span> }, { key: "t", hide: "xl", sort: (x) => x.type, header: "Type", render: (e) => e.type }, { key: "a", sort: (x) => x.assurance, header: "Assurance level", render: (e) => <Chip tone={e.assurance === "independent" ? "blue" : e.assurance === "reviewed" ? "green" : "grey"}>{ASSURANCE_LABEL[e.assurance]}</Chip> },
           { key: "i", hide: "xxl", sort: (x) => x.issuer, header: "Issuer", render: (e) => e.issuer || "None" }, { key: "v", sort: (x) => x.validUntil || "9999", header: "Valid until", render: (e) => e.validUntil ? <span>{fmtDate(e.validUntil)}</span> : "No expiry" },
@@ -103,9 +86,8 @@ export function ClaimsPage() {
   const toggle = (key: "productIds" | "materialIds" | "evidenceIds", id: string, on: boolean) => edit && setEdit({ ...edit, [key]: on ? [...(edit[key] ?? []), id] : (edit[key] ?? []).filter((x) => x !== id) });
   return (
     <>
-      <PageHeader title="Claims" subtitle="Optional statements on your passports. A claim shows publicly only while valid evidence backs it." actions={<Button disabled={!w.canWrite} onClick={() => setEdit(blank())}><Plus className="size-4" />Add claim</Button>} />
-      <StatTiles items={[{ label: "Backed", value: w.claims.filter((c) => !c.archived && claimStatus(c, db) === "backed").length, tone: "good" }, { label: "No evidence", value: w.claims.filter((c) => !c.archived && claimStatus(c, db) === "none").length, tone: "warn" }, { label: "Evidence expired", value: w.claims.filter((c) => !c.archived && claimStatus(c, db) === "expired").length, tone: "bad" }, { label: "Total", value: w.claims.filter((c) => !c.archived).length }]} />
-      <DataTable ariaLabel="Claims" toolbarExtra={<Checkbox checked={showArch} onChange={setShowArch} label="Archived" />} search={(x) => x.statement} searchPlaceholder="Search claims" filters={[{ key: "s", label: "All statuses", options: [{ value: "backed", label: "Backed" }, { value: "expired", label: "Evidence expired" }, { value: "none", label: "No evidence" }], get: (x) => claimStatus(x, db) }]} rows={rows} onRowClick={setEdit} empty={<Empty title="Claims are optional" body="Add a claim such as FSC certified, then back it with evidence." action={w.canWrite ? <Button onClick={() => setEdit(blank())}>Add claim</Button> : undefined} />}
+      <PageHeader title="Claims" subtitle="A claim is a statement you choose to make, such as Made from FSC certified oak. You write it and attach your evidence. AEhsas never creates or checks claims." actions={<Button disabled={!w.canWrite} onClick={() => setEdit(blank())}><Plus className="size-4" />Add claim</Button>} />
+      <DataTable ariaLabel="Claims" toolbarExtra={<Checkbox checked={showArch} onChange={setShowArch} label="Archived" />} search={(x) => x.statement} searchPlaceholder="Search claims" filters={[{ key: "s", label: "All statuses", options: [{ value: "backed", label: "Backed" }, { value: "expired", label: "Evidence expired" }, { value: "none", label: "No evidence" }], get: (x) => claimStatus(x, db) }]} rows={rows} onRowClick={setEdit} empty={<Empty title="No claims yet" body="Claims are optional. Add one only if you want to state something on a passport, then attach the evidence behind it. It shows publicly only while that evidence is valid." action={w.canWrite ? <Button onClick={() => setEdit(blank())}>Add claim</Button> : undefined} />}
         cols={[{ key: "s", sort: (x) => x.statement, header: "Statement", className: "whitespace-normal min-w-[220px]", render: (c) => <b>{c.statement}</b> }, { key: "a", hide: "xl", sort: (x) => x.productIds.length + (x.materialIds ?? []).length, header: "Applies to", className: "whitespace-normal", render: (c) => (c.materialIds ?? []).length ? `${(c.materialIds ?? []).map((id) => db.materials.find((m) => m.id === id)?.name).filter(Boolean).join(", ")} (and products using it)` : c.productIds.length ? c.productIds.map((id) => db.records.find((r) => r.id === id)?.name).filter(Boolean).slice(0, 2).join(", ") + (c.productIds.length > 2 ? ` +${c.productIds.length - 2}` : "") : "None" },
           { key: "b", sort: (x) => x.evidenceIds.length, header: "Backed by", render: (c) => `${c.evidenceIds.length} ${c.evidenceIds.length === 1 ? "document" : "documents"}` },
           { key: "st", sort: (x) => claimStatus(x, db), header: "Status", render: (c) => { const s = claimStatus(c, db); return <Chip tone={s === "backed" ? "green" : s === "expired" ? "red" : "amber"}>{s === "backed" ? "Backed" : s === "expired" ? "Evidence expired" : "No evidence"}</Chip>; } },
