@@ -68,7 +68,7 @@ export function Dashboard() {
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div><p className="mono mb-3 text-[13px] text-muted-foreground">1.1 · Overview</p><h1 className="text-[32px] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[40px]">Dashboard</h1>
           <p className="mt-2 text-[15px] text-muted-foreground">{me.ws?.name}. The health of your product data at a glance.</p></div>
-        <div className="flex gap-2"><Button variant="secondary" onClick={() => navigate("/passports")}>View passports</Button><Button disabled={!w.canWrite} onClick={() => navigate("/products?new=1")}>New product</Button></div>
+        <div className="flex gap-2"><Button variant="outline" onClick={() => navigate("/passports")}>View passports</Button><Button disabled={!w.canWrite} onClick={() => navigate("/products?new=1")}>New product</Button></div>
       </div>
 
       {!complete && (

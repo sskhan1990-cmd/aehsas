@@ -12,7 +12,7 @@ export function MaterialPicker({ open, onClose, selected, onDone }: { open: bool
   useEffect(() => { if (open) { setSel(selected); setAdding(false); } }, [open]); // eslint-disable-line
   const addNew = () => { if (!name.trim()) return; const id = newId("m"); if (save("materials", { id, wsId: w.me.wsId!, name: name.trim(), type, origin: origin.trim(), composition: comp.trim(), kind: kd.kind, kindOther: kd.kindOther, facts: kd.facts, updatedAt: nowIso() }, type)) { commitDraft("material", id, w.me.wsId!, ev); setEv(emptyDraft()); setSel((s) => [...s, id]); setAdding(false); setName(""); setOrigin(""); setComp(""); setKd({}); } };
   return (
-    <Modal open={open} onClose={onClose} dirty={adding ? !!name.trim() || ev.docs.length > 0 || ev.linkIds.length > 0 : [...sel].sort().join() !== [...selected].sort().join()} title="Choose materials and components" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={() => { onDone(sel); onClose(); }}>Use {sel.length} selected</Button></>}>
+    <Modal open={open} onClose={onClose} dirty={adding ? !!name.trim() || ev.docs.length > 0 || ev.linkIds.length > 0 : [...sel].sort().join() !== [...selected].sort().join()} title="Choose materials and components" footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={() => { onDone(sel); onClose(); }}>Use {sel.length} selected</Button></>}>
       <div className="space-y-3">
         {adding ? (
           <div className="space-y-3 rounded-2xl border border-primary/30 bg-primary-soft/40 p-4">
@@ -25,7 +25,7 @@ export function MaterialPicker({ open, onClose, selected, onDone }: { open: bool
             <EvidenceDraftEditor kind="material" value={ev} onChange={setEv} />
             <div className="flex gap-2"><Button size="sm" disabled={!!draftError(ev)} onClick={addNew}>Add and select</Button><Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
           </div>
-        ) : <Button variant="secondary" className="w-full" onClick={() => setAdding(true)}><Plus className="size-4" />Add new</Button>}
+        ) : <Button variant="outline" className="w-full" onClick={() => setAdding(true)}><Plus className="size-4" />Add new</Button>}
         <div className="divide-y divide-border">
           {w.materials.filter((m) => !m.archived).map((m) => (
             <div key={m.id} className="flex items-center justify-between py-2.5"><Checkbox checked={sel.includes(m.id)} onChange={(v) => setSel((s) => (v ? [...s, m.id] : s.filter((x) => x !== m.id)))} label={<span className="font-semibold">{m.name} <span className="font-normal text-muted-foreground">{m.origin}</span>{m.composition && <span className="block text-xs font-normal text-muted-foreground">{m.composition}</span>}</span>} /><Chip tone={m.type === "material" ? "grey" : "blue"}>{m.type}</Chip></div>
@@ -40,7 +40,7 @@ export function ArtisanPicker({ open, onClose, selected, onDone }: { open: boole
   const w = useWs(); const [sel, setSel] = useState<string[]>(selected);
   useEffect(() => { if (open) setSel(selected); }, [open]); // eslint-disable-line
   return (
-    <Modal open={open} onClose={onClose} dirty={[...sel].sort().join() !== [...selected].sort().join()} title="Choose artisans" description="Only artisans with recorded consent appear publicly." footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={() => { onDone(sel); onClose(); }}>Use {sel.length} selected</Button></>}>
+    <Modal open={open} onClose={onClose} dirty={[...sel].sort().join() !== [...selected].sort().join()} title="Choose artisans" description="Only artisans with recorded consent appear publicly." footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={() => { onDone(sel); onClose(); }}>Use {sel.length} selected</Button></>}>
       <div className="divide-y divide-border">
         {w.artisans.filter((a) => !a.archived).map((a) => (
           <div key={a.id} className="flex items-center justify-between py-2.5"><Checkbox checked={sel.includes(a.id)} onChange={(v) => setSel((s) => (v ? [...s, a.id] : s.filter((x) => x !== a.id)))} label={<span className="font-semibold">{a.publicName} <span className="font-normal text-muted-foreground">{a.role}</span></span>} />

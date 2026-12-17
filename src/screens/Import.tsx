@@ -59,7 +59,7 @@ export function ImportPage() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-start gap-3"><span className="mt-0.5 grid size-9 place-items-center rounded-xl bg-primary-soft text-primary"><FileSpreadsheet className="size-5" /></span>
               <div><p className="text-sm font-bold">1. Download the template</p><p className="text-sm text-muted-foreground">One workbook with a tab each for Products, Materials, Components and Artisans, dropdowns, and a Read me tab. Always start from this file so every upload has the same shape.</p></div></div>
-            <Button variant="secondary" onClick={template} disabled={busy === "template"}><Download className="size-4" />{busy === "template" ? "Preparing" : "Download template"}</Button>
+            <Button variant="outline" onClick={template} disabled={busy === "template"}><Download className="size-4" />{busy === "template" ? "Preparing" : "Download template"}</Button>
           </div>
         </Card>
 
@@ -85,7 +85,7 @@ export function ImportPage() {
               {sheetsPresent.length > 1 && <Select aria-label="Filter by tab" className="ml-auto h-9 w-44" value={tab} onChange={(e) => setTab(e.target.value as any)}><option value="all">All tabs</option>{SHEETS.filter((s) => sheetsPresent.includes(s)).map((s) => <option key={s} value={s}>{s}</option>)}</Select>}
             </div>
             {counts.duplicate > 0 && <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-warning-soft px-4 py-3 text-sm"><span className="font-semibold">{counts.duplicate} row{counts.duplicate === 1 ? " already exists" : "s already exist"}.</span><span className="text-muted-foreground">Choose skip or overwrite for each one. Empty cells never erase existing data.</span>
-              <span className="ml-auto flex gap-2"><Button size="sm" variant="secondary" onClick={() => setDec(Object.fromEntries(Object.keys(dec).map((k) => [k, "skip"])))}>Skip all</Button><Button size="sm" variant="secondary" onClick={() => setDec(Object.fromEntries(Object.keys(dec).map((k) => [k, "overwrite"])))}>Overwrite all</Button></span></div>}
+              <span className="ml-auto flex gap-2"><Button size="sm" variant="outline" onClick={() => setDec(Object.fromEntries(Object.keys(dec).map((k) => [k, "skip"])))}>Skip all</Button><Button size="sm" variant="outline" onClick={() => setDec(Object.fromEntries(Object.keys(dec).map((k) => [k, "overwrite"])))}>Overwrite all</Button></span></div>}
             {counts.error > 0 && <p className="mt-3 text-sm text-muted-foreground">Rows with errors will not be imported. Fix them in your file and upload again, or import the rest now and use the report to fix the others.</p>}
             <div className="mt-4 overflow-x-auto rounded-2xl border border-border">
               <table className="w-full min-w-[760px] text-left text-sm">
@@ -117,9 +117,9 @@ export function ImportPage() {
             <div className="flex items-start gap-3"><CheckCircle2 className="mt-0.5 size-6 text-success" /><div><p className="text-lg font-semibold">Import finished</p>
               <p className="mt-1 text-sm text-muted-foreground">{done.created} created as draft, {done.overwritten} overwritten, {done.skipped} skipped as duplicates, {done.failed} not imported because of errors.</p></div></div>
             <div className="mt-5 flex flex-wrap gap-2"><Button onClick={report}><Download className="size-4" />Download report</Button>
-              {rows.some((r) => r.sheet === "Products") && <Button variant="secondary" onClick={() => navigate("/products")}>Go to Products</Button>}
-              {rows.some((r) => r.sheet === "Materials" || r.sheet === "Components") && <Button variant="secondary" onClick={() => navigate("/materials")}>Go to Materials</Button>}
-              {rows.some((r) => r.sheet === "Artisans") && <Button variant="secondary" onClick={() => navigate("/artisans")}>Go to Artisans</Button>}
+              {rows.some((r) => r.sheet === "Products") && <Button variant="outline" onClick={() => navigate("/products")}>Go to Products</Button>}
+              {rows.some((r) => r.sheet === "Materials" || r.sheet === "Components") && <Button variant="outline" onClick={() => navigate("/materials")}>Go to Materials</Button>}
+              {rows.some((r) => r.sheet === "Artisans") && <Button variant="outline" onClick={() => navigate("/artisans")}>Go to Artisans</Button>}
               <Button variant="ghost" onClick={reset}>Import another file</Button></div>
           </Card>
         )}

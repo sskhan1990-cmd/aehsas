@@ -24,7 +24,7 @@ export function Packs() {
             {published.map((p) => (
               <div key={p.id} className="flex items-center justify-between rounded-xl border border-border px-4 py-3"><Checkbox checked={sel.includes(p.id)} disabled={!w.canWrite} onChange={(v) => setSel((s) => (v ? [...s, p.id] : s.filter((x) => x !== p.id)))} label={<span><b>{w.db.records.find((r) => r.id === p.recordId)?.name}</b> <span className="mono text-xs text-muted-foreground">{p.id}</span></span>} /><Chip>Version {latest(p).n}</Chip></div>
             ))}
-            {err && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-destructive-soft px-4 py-3 text-sm font-semibold text-destructive"><span>{err}</span><Button size="sm" variant="secondary" onClick={build}>Retry</Button></div>}
+            {err && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-destructive-soft px-4 py-3 text-sm font-semibold text-destructive"><span>{err}</span><Button size="sm" variant="outline" onClick={build}>Retry</Button></div>}
             <div className="pt-2"><Button disabled={!sel.length || busy || !w.canWrite} onClick={build}><PackageCheck className="size-4" />{busy ? "Building" : "Build pack"}</Button></div>
           </div>
         )}
@@ -33,7 +33,7 @@ export function Packs() {
       <DataTable ariaLabel="Compliance pack history" search={(x) => x.name} searchPlaceholder="Search packs" rows={w.packs} empty={<Empty title="No packs yet" body="Packs you build appear here for 30 days." />}
         cols={[{ key: "n", sort: (x) => x.name, header: "Pack", render: (p) => <b>{p.name}</b> }, { key: "p", sort: (x) => x.passports.length, header: "Passports", render: (p) => `${p.passports.length}` }, { key: "b", sort: (x) => x.createdBy, header: "Created by", render: (p) => p.createdBy }, { key: "c", sort: (x) => x.createdAt, header: "Created", render: (p) => fmtDate(p.createdAt) },
           { key: "e", sort: (x) => x.expiresAt, header: "Expires", render: (p) => daysFromNow(p.expiresAt) > 0 ? `In ${daysFromNow(p.expiresAt)} days` : <Chip tone="red">Expired</Chip> },
-          { key: "d", header: "", render: (p) => <Button size="sm" variant="secondary" disabled={daysFromNow(p.expiresAt) <= 0} onClick={() => download(p.file, p.name)}><Download className="size-4" />Download again</Button> }]} />
+          { key: "d", header: "", render: (p) => <Button size="sm" variant="outline" disabled={daysFromNow(p.expiresAt) <= 0} onClick={() => download(p.file, p.name)}><Download className="size-4" />Download again</Button> }]} />
     </>
   );
 }

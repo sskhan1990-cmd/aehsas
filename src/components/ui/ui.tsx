@@ -5,17 +5,20 @@ import { twMerge } from "tailwind-merge";
 
 export const cn = (...a: Parameters<typeof clsx>) => twMerge(clsx(a));
 
-type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger" | "navy"; size?: "sm" | "md" | "lg" };
+type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "outline" | "secondary" | "ghost" | "danger" | "link" | "navy"; size?: "sm" | "md" | "lg" | "icon" };
+/** Follows the design system: Primary, Outline, Secondary, Ghost, Destructive, Link. Sizes Small, Default, Large, Icon. */
 export const Button = forwardRef<HTMLButtonElement, BtnProps>(({ variant = "primary", size = "md", className, type = "button", ...p }, ref) => (
   <button ref={ref} type={type} {...p}
     className={cn(
-      "inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap transition-all active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45",
-      size === "sm" ? "h-8 px-3 text-[13px]" : size === "lg" ? "h-12 px-6 text-[15px]" : "h-10 px-4 text-sm",
-      variant === "primary" && "bg-primary text-white hover:bg-primary-hover",
+      "inline-flex items-center justify-center gap-2 rounded-xl font-medium whitespace-nowrap transition-colors active:scale-[0.99] disabled:pointer-events-none",
+      size === "sm" ? "h-9 px-4 text-sm" : size === "lg" ? "h-11 px-6 text-base" : size === "icon" ? "size-10 p-0 text-sm" : "h-10 px-5 text-sm",
+      variant === "primary" && "bg-primary text-white hover:bg-primary-hover disabled:bg-[#919191]",
       variant === "navy" && "bg-white text-foreground hover:bg-white/90",
-      variant === "secondary" && "border border-border bg-white text-foreground hover:bg-muted",
-      variant === "ghost" && "text-muted-foreground hover:bg-muted hover:text-foreground",
-      variant === "danger" && "bg-destructive text-white hover:opacity-90",
+      variant === "outline" && "border border-border bg-white text-foreground hover:bg-muted disabled:text-muted-foreground disabled:opacity-60",
+      variant === "secondary" && "bg-muted text-foreground hover:bg-[#ececec] disabled:text-muted-foreground disabled:opacity-60",
+      variant === "ghost" && "text-foreground hover:bg-muted disabled:text-muted-foreground disabled:opacity-60",
+      variant === "danger" && "bg-destructive text-white hover:opacity-90 disabled:bg-[#919191]",
+      variant === "link" && "h-auto px-1 text-foreground underline-offset-4 hover:underline disabled:text-muted-foreground",
       className,
     )} />
 ));

@@ -49,7 +49,7 @@ export function Reports() {
         <Card className="p-6">
           <h2 className="flex items-center gap-2 text-lg font-medium"><FileText className="size-4" />Audit log</h2>
           <ul className="mt-4 divide-y divide-border">{recent.length === 0 && <li className="py-3 text-sm text-muted-foreground">Nothing yet.</li>}{recent.map((x) => <li key={x.id} className="py-3 text-sm"><div className="flex justify-between gap-2"><b className="font-medium">{x.action}</b><span className="mono text-xs text-muted-foreground">{fmtDate(x.at)}</span></div><p className="mono mt-0.5 text-xs text-muted-foreground">{x.detail} · {x.actor}</p></li>)}</ul>
-          {["owner", "admin"].includes(w.me.role) && <Button variant="secondary" size="sm" className="mt-3" onClick={() => navigate("/settings?tab=audit")}>Open audit log</Button>}
+          {["owner", "admin"].includes(w.me.role) && <Button variant="outline" size="sm" className="mt-3" onClick={() => navigate("/settings?tab=audit")}>Open audit log</Button>}
         </Card>
       </div>
       <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

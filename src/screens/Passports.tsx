@@ -34,7 +34,7 @@ export function Passports() {
   return (
     <>
       <PageHeader title="Digital Product Passports" subtitle="Preview, publish and share a passport for every product and batch."
-        actions={p && <Button variant="secondary" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />View public page</Button>} />
+        actions={p && <Button variant="outline" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />View public page</Button>} />
       {w.passports.length === 0 ? <Card><Empty icon={<QrCode className="size-6" />} title="No passports yet" body="Publish a ready product to create its first passport." action={<Button onClick={() => navigate("/products")}>Go to products</Button>} /></Card> : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
           <div>
@@ -67,9 +67,9 @@ export function Passports() {
                 </div>
                 {needsReissue(db, p) && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-warning-soft px-7 py-4 text-sm text-warning"><span className="inline-flex items-center gap-2 font-medium"><RefreshCw className="size-4" />This passport has changes that are not public yet.</span><Button size="sm" onClick={() => navigate(`/passports/${p.id}`)}>Review changes</Button></div>}
                 <div className="flex flex-wrap gap-2 border-t border-border px-7 py-5">
-                  <Button variant="secondary" onClick={() => setQr(true)}><Download className="size-4" />QR and label</Button>
-                  <Button variant="secondary" onClick={() => { navigator.clipboard?.writeText(publicLink(p.id)); toast.success("Link copied"); }}><Copy className="size-4" />Copy link</Button>
-                  <Button variant="secondary" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />Public page</Button>
+                  <Button variant="outline" onClick={() => setQr(true)}><Download className="size-4" />QR and label</Button>
+                  <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(publicLink(p.id)); toast.success("Link copied"); }}><Copy className="size-4" />Copy link</Button>
+                  <Button variant="outline" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />Public page</Button>
                   <Button className="sm:ml-auto" onClick={() => navigate(`/passports/${p.id}`)}>Manage versions</Button>
                 </div>
               </Card>
@@ -104,8 +104,8 @@ export function PassportDetail({ id }: { id: string }) {
     <>
       <button onClick={() => navigate("/passports")} className="mb-3 inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Passports</button>
       <PageHeader title={r?.name ?? p.id} subtitle={p.id} actions={<>
-        <PassportChip p={p} /><Button variant="secondary" onClick={() => setQr(true)}><QrCode className="size-4" />QR and label</Button>
-        <Button variant="secondary" onClick={() => dl(`${p.id}.json`, JSON.stringify({ id: p.id, status: p.status, version: latest(p).n, data: latest(p).snapshot }, null, 2))}><Download className="size-4" />Export passport</Button>
+        <PassportChip p={p} /><Button variant="outline" onClick={() => setQr(true)}><QrCode className="size-4" />QR and label</Button>
+        <Button variant="outline" onClick={() => dl(`${p.id}.json`, JSON.stringify({ id: p.id, status: p.status, version: latest(p).n, data: latest(p).snapshot }, null, 2))}><Download className="size-4" />Export passport</Button>
         {p.status === "published" && w.canWrite && canManage(me.role) && <Button variant="ghost" className="text-destructive" onClick={() => setRev(true)}><Ban className="size-4" />Revoke</Button>}</>} />
       <div className="space-y-4">
         {p.status === "revoked" && <Banner tone="red"><Ban className="size-4" />Revoked {fmtDate(p.revokedAt)}. Reason: {p.revokeReason}. The public page shows a withdrawn notice.</Banner>}
@@ -113,8 +113,8 @@ export function PassportDetail({ id }: { id: string }) {
         <Card className="p-6">
           <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Public link</p>
           <div className="mt-2 flex flex-wrap items-center gap-3"><span className="mono break-all rounded-xl bg-muted px-3 py-2 text-sm">{link}</span>
-            <Button size="sm" variant="secondary" onClick={() => { navigator.clipboard?.writeText(link); toast.success("Link copied"); }}><Copy className="size-4" />Copy</Button>
-            <Button size="sm" variant="secondary" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />Preview</Button></div>
+            <Button size="sm" variant="outline" onClick={() => { navigator.clipboard?.writeText(link); toast.success("Link copied"); }}><Copy className="size-4" />Copy</Button>
+            <Button size="sm" variant="outline" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />Preview</Button></div>
           <p className="mt-3 text-xs text-muted-foreground">The link never changes between versions. {p.views} views so far.</p>
         </Card>
         <Card className="p-6">
@@ -134,7 +134,7 @@ export function PassportDetail({ id }: { id: string }) {
       </div>
       <QrDialog open={qr} onClose={() => setQr(false)} id={p.id} name={r?.name ?? ""} />
       <Modal open={diff} onClose={() => setDiff(false)} wide title="Review changes" description={`Changes since version ${latest(p).n}`}
-        footer={<><Button variant="secondary" onClick={() => { setDiff(false); setDis(true); }} disabled={!w.canWrite}>Dismiss</Button><Button disabled={!w.canWrite} onClick={doReissue}>Reissue as version {latest(p).n + 1}</Button></>}>
+        footer={<><Button variant="outline" onClick={() => { setDiff(false); setDis(true); }} disabled={!w.canWrite}>Dismiss</Button><Button disabled={!w.canWrite} onClick={doReissue}>Reissue as version {latest(p).n + 1}</Button></>}>
         <div className="space-y-3">{d.map((x) => <div key={x.key} className="rounded-2xl border border-border p-3 text-sm"><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{x.label}</p><p className="mt-1 text-muted-foreground line-through">{x.from}</p><p className="font-semibold text-success">{x.to}</p></div>)}</div>
       </Modal>
       <Confirm open={dis} onClose={() => setDis(false)} title="Dismiss these changes?" confirmLabel="Dismiss" reason="Reason" body={<p>The public passport stays at version {latest(p).n}. The flag returns if the data changes again.</p>} onConfirm={(reason) => { dismissReissue(p.id, reason); toast.success("Changes dismissed"); }} />
@@ -157,7 +157,7 @@ function QrDialog({ open, onClose, id, name }: { open: boolean; onClose: () => v
   };
   const save = (b: Blob, n: string) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 500); };
   return (
-    <Modal open={open} onClose={onClose} title="Download QR and label" description="Print it on the product, the label or the box." footer={<><Button variant="secondary" onClick={onClose}>Close</Button><Button onClick={download}><Download className="size-4" />Download</Button></>}>
+    <Modal open={open} onClose={onClose} title="Download QR and label" description="Print it on the product, the label or the box." footer={<><Button variant="outline" onClick={onClose}>Close</Button><Button onClick={download}><Download className="size-4" />Download</Button></>}>
       <div className="space-y-4"><div className="mx-auto size-44 rounded-2xl border border-border bg-white p-3 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
         <p className="mono break-all text-center text-xs text-muted-foreground">{publicLink(id)}</p>
         <div className="grid grid-cols-2 gap-3"><Field label="Format">{(a) => <Select {...a} value={fmt} onChange={(e) => setFmt(e.target.value)}><option value="png">PNG</option><option value="svg">SVG</option><option value="pdf">PDF label</option></Select>}</Field>

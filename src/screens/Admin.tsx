@@ -125,11 +125,11 @@ function WorkspaceDetail({ id }: { id: string }) {
     <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
       <Card className="space-y-3 p-6"><h2 className="font-semibold">Open the workspace</h2>
         <Button className="w-full" onClick={() => { startViewAs(id, "read"); navigate("/"); }}><Eye className="size-4" />View as this workspace</Button>
-        <Button className="w-full" variant="secondary" onClick={() => setDlg("edit")}><Pencil className="size-4" />Edit as this workspace</Button><p className="text-xs text-muted-foreground">Read only by default. Editing needs a typed reason and every change is logged as AEhsas support.</p></Card>
+        <Button className="w-full" variant="outline" onClick={() => setDlg("edit")}><Pencil className="size-4" />Edit as this workspace</Button><p className="text-xs text-muted-foreground">Read only by default. Editing needs a typed reason and every change is logged as AEhsas support.</p></Card>
       <Card className="space-y-3 p-6"><h2 className="font-semibold">Plan and access</h2>
         <p className="text-sm text-muted-foreground">{ws.state === "trial" ? `Trial ends ${fmtDate(ws.trialEnds)} (${Math.max(0, daysFromNow(ws.trialEnds))} days)` : "Not on a trial"}</p>
-        <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setDlg("extend")}>Extend trial</Button><Button variant="secondary" onClick={() => { setSt(ws.state); setDlg("state"); }}>Change state</Button>
-          <Button variant="secondary" onClick={exportAll}>Export all data</Button><Button variant="ghost" className="text-destructive" onClick={() => setDlg("suspend")}>{ws.state === "suspended" ? "Unsuspend" : "Suspend"}</Button></div>
+        <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setDlg("extend")}>Extend trial</Button><Button variant="outline" onClick={() => { setSt(ws.state); setDlg("state"); }}>Change state</Button>
+          <Button variant="outline" onClick={exportAll}>Export all data</Button><Button variant="ghost" className="text-destructive" onClick={() => setDlg("suspend")}>{ws.state === "suspended" ? "Unsuspend" : "Suspend"}</Button></div>
         {ws.note && <p className="rounded-xl bg-muted p-3 text-xs">Last note: {ws.note}</p>}</Card>
     </div>
     <h2 className="mb-3 mt-8 text-lg font-semibold">Members</h2>
@@ -147,7 +147,7 @@ function Users() {
   return (<><PageHeader title="Users" /><FilterNote label={f === "disabled" ? "Disabled users" : null} base="/admin/users" /><DataTable ariaLabel="Users" search={(x) => `${x.name} ${x.email}`} searchPlaceholder="Search users" rows={rows} onRowClick={(u) => u.wsId && navigate(`/admin/workspaces/${u.wsId}`)} empty={<Empty title="No users" />}
     cols={[{ key: "n", sort: (x) => x.name, header: "Name", render: (u) => <div className="flex items-center gap-3"><Avatar name={u.name} size={32} /><b>{u.name}</b></div> }, { key: "e", sort: (x) => x.email, header: "Email", render: (u) => u.email }, { key: "w", sort: (x) => db.workspaces.find((w) => w.id === x.wsId)?.name ?? "Platform", header: "Workspace", render: (u) => db.workspaces.find((w) => w.id === u.wsId)?.name ?? "Platform" },
       { key: "r", sort: (x) => x.role, header: "Role", render: (u) => u.platformAdmin ? <Chip tone="navy">Platform admin</Chip> : ROLE_LABEL[u.role] }, { key: "l", sort: (x) => x.lastSignIn ?? "", header: "Last sign in", render: (u) => u.lastSignIn ? fmtDate(u.lastSignIn) : "Never" }, { key: "s", header: "Status", render: (u) => <Chip tone={u.disabled ? "red" : "green"}>{u.disabled ? "Disabled" : "Active"}</Chip> },
-      { key: "a", header: "", render: (u) => <div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => adminResetPassword(u.email)}>Reset password</Button>{!u.platformAdmin && <Button size="sm" variant="ghost" onClick={() => (u.disabled ? adminDisableUser(u.id, false) : setDis(u.id))}>{u.disabled ? "Enable" : "Disable"}</Button>}</div> }]} />
+      { key: "a", header: "", render: (u) => <div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => adminResetPassword(u.email)}>Reset password</Button>{!u.platformAdmin && <Button size="sm" variant="ghost" onClick={() => (u.disabled ? adminDisableUser(u.id, false) : setDis(u.id))}>{u.disabled ? "Enable" : "Disable"}</Button>}</div> }]} />
     <Confirm open={!!dis} onClose={() => setDis(null)} title="Disable this user?" danger confirmLabel="Disable" body={<p>They are signed out and cannot sign in until you enable them again.</p>} onConfirm={() => dis && adminDisableUser(dis, true)} /></>);
 }
 

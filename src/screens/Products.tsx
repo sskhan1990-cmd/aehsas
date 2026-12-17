@@ -44,7 +44,7 @@ export function Products() {
   return (
     <>
       <PageHeader title="Products" subtitle="Products and batches in one list. Each gets its own passport."
-        actions={<div className="flex gap-2"><Button variant="secondary" disabled={!w.canWrite} onClick={() => navigate("/import")}><Upload className="size-4" />Import</Button><Button disabled={!w.canWrite} onClick={() => setAdd(true)}><Plus className="size-4" />New product</Button></div>} />
+        actions={<div className="flex gap-2"><Button variant="outline" disabled={!w.canWrite} onClick={() => navigate("/import")}><Upload className="size-4" />Import</Button><Button disabled={!w.canWrite} onClick={() => setAdd(true)}><Plus className="size-4" />New product</Button></div>} />
       {w.records.length > 0 && <ListToolbar q={L.q} onQ={L.setQ} placeholder="Search products" filters={[{ key: "s", label: "All statuses", options: [{ value: "draft", label: "Draft" }, { value: "ready", label: "Ready to publish" }, { value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }] }, { key: "c", label: "All categories", options: optionsOf(base, (r) => r.category) }, { key: "k", label: "All types", options: [{ value: "product", label: "Products" }, { value: "batch", label: "Batches" }] }]}
         values={L.values} onValue={L.setValue} count={shown.length} total={base.length}
         extra={<>{sortSelect}{toggle}<Checkbox checked={showArchived} onChange={setShowArchived} label="Archived" /></>} />}
@@ -88,7 +88,7 @@ function AddRecord({ open, onClose }: { open: boolean; onClose: () => void }) {
   const go = () => { if (!name.trim()) return setErr("Give it a name."); const id = createRecord(kind, name.trim(), cat); if (id) { onClose(); navigate(`/products/${id}`); } };
   return (
     <Modal open={open} onClose={onClose} dirty={!!name.trim()} title="Add product or batch" description="This choice cannot be changed later."
-      footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={go}>Create and continue</Button></>}>
+      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={go}>Create and continue</Button></>}>
       <div className="space-y-5">
         <div className="grid grid-cols-2 gap-3">
           {(["product", "batch"] as const).map((k) => (
@@ -142,7 +142,7 @@ export function ProductEditor({ id }: { id: string }) {
     <>
       <button onClick={() => navigate("/products")} className="-ml-2 mb-1 inline-flex min-h-10 items-center gap-1.5 px-2 text-sm font-bold text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Products</button>
       <PageHeader title={form.name || "Untitled"} subtitle={`${form.kind === "batch" ? "Batch" : "Product"} · ${form.code}`}
-        actions={<><RecordChip r={rec} />{st.passport && <Button variant="secondary" onClick={() => navigate(`/passports/${st.passport!.id}`)}><ExternalLink className="size-4" />View passport</Button>}
+        actions={<><RecordChip r={rec} />{st.passport && <Button variant="outline" onClick={() => navigate(`/passports/${st.passport!.id}`)}><ExternalLink className="size-4" />View passport</Button>}
           {w.canWrite && !st.passport && <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>}</>} />
       {st.status === "revoked" && <div className="mb-4 rounded-2xl bg-destructive-soft px-4 py-3 text-sm font-semibold text-destructive">This passport was revoked. The record is read only.</div>}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -172,7 +172,7 @@ export function ProductEditor({ id }: { id: string }) {
               <F f="factoryId"><Field label="Factory" required hint={w.factories.length ? undefined : "Add a factory first."}>{(a) => <Select {...a} disabled={locked} value={form.factoryId} onChange={(e) => set("factoryId", e.target.value)}><option value="">Choose a factory</option>{factories.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>}</Field></F>
             </div>
             <F f="materialIds">
-              <div className="space-y-2"><div className="flex items-center justify-between"><span className="text-[13px] font-semibold">Materials and components <span className="text-destructive">*</span></span><Button size="sm" variant="secondary" disabled={locked} onClick={() => setMatOpen(true)}>Choose</Button></div>
+              <div className="space-y-2"><div className="flex items-center justify-between"><span className="text-[13px] font-semibold">Materials and components <span className="text-destructive">*</span></span><Button size="sm" variant="outline" disabled={locked} onClick={() => setMatOpen(true)}>Choose</Button></div>
                 <div className="flex flex-wrap gap-2">{mats.length ? mats.map((m) => <Chip key={m!.id} tone="blue" className="normal-case tracking-normal">{m!.name}</Chip>) : <p className="text-sm text-muted-foreground">None yet.</p>}</div></div>
             </F>
           </Card>
@@ -186,7 +186,7 @@ export function ProductEditor({ id }: { id: string }) {
             <Field label="Disassembly information">{(a) => <Textarea {...a} disabled={locked} value={form.disassembly} onChange={(e) => set("disassembly", e.target.value)} />}</Field>
           </Card>
           <Card className="space-y-4 p-6">
-            <div className="flex items-center justify-between"><h2 className="font-semibold">Artisans and notes</h2><Button size="sm" variant="secondary" disabled={locked} onClick={() => setArtOpen(true)}>Choose artisans</Button></div>
+            <div className="flex items-center justify-between"><h2 className="font-semibold">Artisans and notes</h2><Button size="sm" variant="outline" disabled={locked} onClick={() => setArtOpen(true)}>Choose artisans</Button></div>
             <div className="flex flex-wrap gap-2">{arts.length ? arts.map((a) => <Chip key={a!.id} tone={a!.consent === "given" ? "green" : "amber"} className="normal-case tracking-normal">{a!.publicName}{a!.consent !== "given" ? " (not shown)" : ""}</Chip>) : <p className="text-sm text-muted-foreground">Optional. Only artisans with recorded consent appear on the public passport.</p>}</div>
             <Field label="Internal notes" hint="Never public.">{(a) => <Textarea {...a} disabled={locked} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}</Field>
           </Card>
@@ -208,7 +208,7 @@ export function ProductEditor({ id }: { id: string }) {
                 <li key={k}><button onClick={() => i.field && jump(i.field)} className={cn("flex w-full gap-2 rounded-lg px-1.5 py-1 text-left text-[13px] leading-snug hover:bg-muted", i.level === "blocking" ? "text-destructive" : "text-warning")}><AlertCircle className="mt-0.5 size-4 shrink-0" /><span><b>{i.level === "blocking" ? "Fix before publishing. " : "Review. "}</b><span className="text-foreground/80">{i.text}</span></span></button></li>
               ))}</ul></div>}
             <div className="mt-5 space-y-2">
-              <Button className="w-full" variant="secondary" disabled={locked || !dirty} onClick={doSave}>{dirty ? "Save draft" : "Saved"}</Button>
+              <Button className="w-full" variant="outline" disabled={locked || !dirty} onClick={doSave}>{dirty ? "Save draft" : "Saved"}</Button>
               <Button className="w-full" disabled={locked || missing.length > 0 || stops.length > 0 || !!codeErr || (st.passport && st.passport.status === "published" && !st.reissue && !dirty)} title={missing.length ? `Missing: ${missing.map((m) => m.label).join(", ")}` : undefined}
                 onClick={() => { if (dirty && !doSave()) return; setPub(true); }}><Rocket className="size-4" />{st.passport ? "Reissue passport" : "Publish"}</Button>
               {missing.length > 0 && <p className="flex gap-1.5 text-xs text-muted-foreground"><AlertCircle className="mt-0.5 size-3.5 shrink-0" />{stops.length > 0 ? "Publish is blocked until the checks above are fixed." : "Publish unlocks when every required item is done."}</p>}
@@ -218,7 +218,7 @@ export function ProductEditor({ id }: { id: string }) {
         </aside>
       </div>
       <Modal open={leaveTo !== null} onClose={() => setLeaveTo(null)} title="Leave without saving?" description="You changed this product and have not saved yet."
-        footer={<><Button variant="secondary" onClick={() => setLeaveTo(null)}>Keep editing</Button><Button variant="danger" onClick={() => { const to = leaveTo!; setLeaveGuard(null); setLeaveTo(null); setTouched(false); try { sessionStorage.removeItem(draftKey); } catch { /* ignore */ } navigate(to); }}>Discard and leave</Button><Button onClick={() => { const to = leaveTo!; if (saveRef.current()) { setLeaveGuard(null); setLeaveTo(null); navigate(to); } }}>Save and leave</Button></>}><p className="text-sm text-muted-foreground">Save keeps everything you entered, including materials, artisans and the factory.</p></Modal>
+        footer={<><Button variant="outline" onClick={() => setLeaveTo(null)}>Keep editing</Button><Button variant="danger" onClick={() => { const to = leaveTo!; setLeaveGuard(null); setLeaveTo(null); setTouched(false); try { sessionStorage.removeItem(draftKey); } catch { /* ignore */ } navigate(to); }}>Discard and leave</Button><Button onClick={() => { const to = leaveTo!; if (saveRef.current()) { setLeaveGuard(null); setLeaveTo(null); navigate(to); } }}>Save and leave</Button></>}><p className="text-sm text-muted-foreground">Save keeps everything you entered, including materials, artisans and the factory.</p></Modal>
       <MaterialPicker open={matOpen} onClose={() => setMatOpen(false)} selected={form.materialIds} onDone={(ids) => set("materialIds", ids)} />
       <ArtisanPicker open={artOpen} onClose={() => setArtOpen(false)} selected={form.artisanIds} onDone={(ids) => set("artisanIds", ids)} />
       <PublishDialog open={pub} onClose={() => setPub(false)} recordId={form.id} name={form.name} reissue={!!st.passport} />
@@ -234,7 +234,7 @@ function PublishDialog({ open, onClose, recordId, name, reissue }: { open: boole
   const go = () => { setBusy(true); setErr(""); setTimeout(() => { const r = publish(recordId, ack); setBusy(false); if (r.ok) setDone(r.passportId!); else { setErr(r.error ?? "Publishing failed. Your live passport is unchanged."); toast.error("Publishing failed"); } }, 350); };
   return (
     <Modal open={open} onClose={onClose} title={done ? "Passport is live" : reissue ? "Reissue passport" : "Publish passport"} description={done ? undefined : name}
-      footer={done ? <><Button variant="secondary" onClick={() => { onClose(); navigate(`/passports/${done}`); }}>Open passport</Button><Button onClick={onClose}>Done</Button></> : <><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!ack || busy} onClick={go}>{busy ? "Publishing" : reissue ? "Reissue" : "Publish"}</Button></>}>
+      footer={done ? <><Button variant="outline" onClick={() => { onClose(); navigate(`/passports/${done}`); }}>Open passport</Button><Button onClick={onClose}>Done</Button></> : <><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!ack || busy} onClick={go}>{busy ? "Publishing" : reissue ? "Reissue" : "Publish"}</Button></>}>
       {done ? (
         <div className="space-y-3 text-sm"><div className="flex items-center gap-3 rounded-2xl bg-success-soft p-4 text-success"><Check className="size-5" strokeWidth={3} /><b>Version published</b></div>
           <p className="text-muted-foreground">Public link</p><p className="mono break-all rounded-xl bg-muted px-3 py-2">{(location.hostname === "passport.aehsas.io" ? "passport.aehsas.io" : location.host)}/p/{done}</p></div>
