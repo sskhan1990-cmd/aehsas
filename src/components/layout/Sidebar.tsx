@@ -96,13 +96,13 @@ export function Sidebar({ onNavigate, collapsed = false, onToggle }: { onNavigat
         {onToggle && <button onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} className="group relative hidden size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-white hover:text-foreground lg:flex">{collapsed ? <PanelLeftOpen className="size-[18px]" /> : <PanelLeftClose className="size-[18px]" />}<Tip show={collapsed}>Expand</Tip></button>}
       </div>
       <div className={d ? "mt-3" : "mt-5"}><AccountMenu collapsed={collapsed} onNavigate={onNavigate} /></div>
-      <nav aria-label="Main" className={cn("min-h-0 flex-1 overflow-y-auto overflow-x-visible [scrollbar-width:none]", d ? "mt-3" : "mt-5")}>
+      <nav aria-label="Main" className={cn("-mx-2 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-1 [scrollbar-width:none]", d ? "mt-3" : "mt-5")}>
         {NAV.map((g, i) => (
           <div key={i} className={cn("space-y-1", i > 0 && (d ? "mt-2" : "mt-4"), collapsed && i > 0 && "border-t border-border/70 pt-3")}>
             {g.label && !collapsed && d < 2 && <p className={cn("px-3.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground/70", d ? "pb-0" : "pb-1")}>{g.label}</p>}
             {g.items.filter((it) => !it.roles || it.roles.includes(me.role)).map((it) => (
               <a key={it.path} href={it.path} aria-current={active(it.path) ? "page" : undefined} aria-label={collapsed ? it.label : undefined} onClick={(e) => { e.preventDefault(); navigate(it.path); onNavigate?.(); }}
-                className={cn("group relative flex items-center rounded-2xl text-sm font-semibold transition-all", collapsed ? (d ? "size-10" : "size-12") + " mx-auto justify-center" : d ? "gap-3 px-3.5 py-2" : "gap-3 px-3.5 py-2.5", active(it.path) ? "bg-primary text-white shadow-[0_10px_22px_-8px_rgba(10,92,255,0.8)]" : "text-muted-foreground hover:bg-white hover:text-foreground")}>
+                className={cn("group relative flex items-center rounded-2xl text-sm font-semibold transition-all", collapsed ? (d ? "size-10" : "size-12") + " mx-auto justify-center" : d ? "gap-3 px-3.5 py-2" : "gap-3 px-3.5 py-2.5", active(it.path) ? "bg-primary text-white shadow-[0_4px_10px_-4px_rgba(10,92,255,0.55)]" : "text-muted-foreground hover:bg-white hover:text-foreground")}>
                 <it.icon className="size-[18px] shrink-0" strokeWidth={2.1} />{!collapsed && it.label}<Tip show={collapsed}>{it.label}</Tip>
               </a>
             ))}

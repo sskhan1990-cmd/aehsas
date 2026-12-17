@@ -27,7 +27,7 @@ export async function buildPackPdf(db: DB, passports: Passport[], org: string, b
     const rows: [string, string][] = [
       ["Product code", s.code], ["Category", s.category], ["Production date", fmtDate(s.productionDate)], ["Dimensions", s.dimensions], ["Weight", s.weight || "Not given"],
       ["Factory", `${s.factory}, ${s.factoryCountry}`], ["Materials", s.materials.map((m) => `${m.name} (${m.origin})`).join("; ")], ["Substances of concern", s.substances],
-      ["Care", s.care], ["Recycling", s.recycling], ["Repair", s.repair || "Not given"], ["Disassembly", s.disassembly || "Not given"],
+      ["Care", s.care || "Not given"], ["Recycling", s.recycling || "Not given"], ["Repair", s.repair || "Not given"], ["Disassembly", s.disassembly || "Not given"],
     ];
     if (s.kind === "batch") rows.push(["Batch", `${s.batchCode}, quantity ${s.quantity}`]);
     for (const [k, val] of rows) line(`${k}: ${val}`, 10);

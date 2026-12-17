@@ -24,6 +24,8 @@ export function writable(ws: Workspace | undefined, role: Role) {
   return ws.state === "trial" || ws.state === "active";
 }
 
+export const guidanceRequired = (r: Pick<ProductRecord, "substances">) => r.substances !== "none";
+
 export function readinessItems(r: ProductRecord, ws: { factoryCount: number }) {
   const items: { key: string; label: string; ok: boolean; field: string }[] = [
     { key: "name", label: "Name", ok: !!r.name.trim(), field: "name" },
@@ -34,9 +36,12 @@ export function readinessItems(r: ProductRecord, ws: { factoryCount: number }) {
     { key: "factory", label: "Factory", ok: !!r.factoryId, field: "factoryId" },
     { key: "mat", label: "At least one material or component", ok: r.materialIds.length > 0, field: "materialIds" },
     { key: "sub", label: "Substances of concern answer", ok: r.substances !== "" && (r.substances === "none" || !!r.substancesNote.trim()), field: "substances" },
+  ];
+  // With no substances of concern, care and recycling text is helpful but not required.
+  if (guidanceRequired(r)) items.push(
     { key: "care", label: "Care instructions", ok: !!r.care.trim(), field: "care" },
     { key: "rec", label: "Recycling guidance", ok: !!r.recycling.trim(), field: "recycling" },
-  ];
+  );
   if (r.kind === "batch") {
     items.push({ key: "qty", label: "Quantity", ok: !!r.quantity.trim(), field: "quantity" });
     items.push({ key: "bc", label: "Batch code", ok: !!r.batchCode.trim(), field: "batchCode" });
