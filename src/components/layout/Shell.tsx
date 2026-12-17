@@ -39,8 +39,8 @@ function GlobalSearch() {
     <div className="relative min-w-0 flex-1 sm:max-w-md sm:flex-none sm:basis-full">
       <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
       <input ref={ref} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
-        aria-label="Search" placeholder="Search products, passports, evidence" className="h-11 w-full rounded-2xl border border-transparent bg-white pl-10 pr-14 text-sm  placeholder:text-muted-foreground/80 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15" />
-      <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground sm:block">Ctrl K</kbd>
+        aria-label="Search" placeholder="Search AEhsas" className="h-10 w-full rounded-xl border border-border bg-white pl-10 pr-14 text-sm  placeholder:text-muted-foreground/80 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15" />
+      <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-border bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground sm:block">{typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘K" : "Ctrl K"}</kbd>
       {open && q.trim().length >= 2 && (
         <div className="absolute left-0 right-0 top-12 z-40 overflow-hidden rounded-2xl border border-border bg-white shadow-2xl">
           {results.length ? results.map((r, i) => (
@@ -67,11 +67,11 @@ function Notifications() {
   return (
     <div className="relative">
       <button aria-label={`Notifications, ${items.length} items`} aria-expanded={open} onClick={() => setOpen((o) => !o)} className="relative flex size-11 items-center justify-center rounded-2xl bg-white text-muted-foreground  hover:text-foreground">
-        <Bell className="size-5" />{items.length > 0 && <span className="absolute -right-0.5 -top-0.5 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">{items.length}</span>}
+        <Bell className="size-5" />{items.length > 0 && <span className="absolute -right-0.5 -top-0.5 flex size-5 items-center justify-center rounded-full bg-primary text-xs font-medium text-white">{items.length}</span>}
       </button>
       {open && (
         <div className="absolute right-0 top-13 z-40 w-80 overflow-hidden rounded-2xl border border-border bg-white shadow-2xl" onMouseLeave={() => setOpen(false)}>
-          <p className="border-b border-border px-4 py-3 text-sm font-semibold">Needs attention</p>
+          <p className="border-b border-border px-4 py-3 text-sm font-medium">Needs attention</p>
           {items.length ? items.map((it, i) => <button key={i} onClick={() => { navigate(it.to); setOpen(false); }} className="block w-full px-4 py-2.5 text-left text-sm hover:bg-primary-soft/60">{it.label}</button>) : <p className="px-4 py-4 text-sm text-muted-foreground">You are all caught up.</p>}
         </div>
       )}
@@ -87,18 +87,18 @@ export function Shell({ children }: { children: ReactNode }) {
   const ws = me.ws;
   return (
     <div className="flex min-h-screen">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:font-bold">Skip to content</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:font-semibold">Skip to content</a>
       <aside className={cn("sticky top-0 z-40 bg-white hidden h-screen shrink-0 border-r border-border transition-[width] duration-200 lg:block", collapsed ? "w-[84px]" : "w-[264px]")}><Sidebar collapsed={collapsed} onToggle={toggle} /></aside>
       {sheet && (
-        <div className="fixed inset-0 z-50 lg:hidden"><div className="absolute inset-0 bg-[#0a1230]/45 backdrop-blur-sm" onClick={() => setSheet(false)} />
+        <div className="fixed inset-0 z-50 lg:hidden"><div className="absolute inset-0 bg-black/40" onClick={() => setSheet(false)} />
           <div className="relative h-full w-[280px] bg-white shadow-2xl animate-in slide-in-from-left"><button aria-label="Close menu" onClick={() => setSheet(false)} className="absolute right-3 top-4 rounded-lg p-1.5 hover:bg-muted"><X className="size-5" /></button><Sidebar onNavigate={() => setSheet(false)} /></div>
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         {me.viewAs && ws && (
-          <div className="bg-warning-soft px-4 py-2.5 text-sm font-bold text-warning sm:px-8">
+          <div className="bg-warning-soft px-4 py-2.5 text-sm font-medium text-warning sm:px-8">
             <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-2"><span className="flex items-center gap-2"><Eye className="size-4" />Viewing {ws.name} as platform admin, {me.viewAs.mode === "read" ? "read only" : "editing, every change is logged"}.</span>
-              <button className="rounded-lg bg-white px-3 py-1 text-xs font-bold text-foreground" onClick={() => { exitViewAs(); navigate("/admin/workspaces"); }}>Exit</button></div>
+              <button className="rounded-lg bg-white px-3 py-1 text-xs font-medium text-foreground" onClick={() => { exitViewAs(); navigate("/admin/workspaces"); }}>Exit</button></div>
           </div>
         )}
         <header className="sticky top-0 z-30 flex items-center gap-3 bg-white/85 px-4 py-4 backdrop-blur-md sm:px-8">

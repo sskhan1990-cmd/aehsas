@@ -32,10 +32,10 @@ export function MaterialDetails({ type, value, onChange, disabled }: { type: Ite
   const groups = [...new Set(fields.map((f) => f.group))];
   return (
     <div className="space-y-5 rounded-2xl border border-border bg-muted/40 p-4" data-testid="kind-fields">
-      <div><p className="text-[13px] font-semibold">{def.label} <span className="font-normal text-muted-foreground">(all optional)</span></p>{def.intro && <p className="mt-1 text-xs text-muted-foreground">{def.intro}</p>}</div>
+      <div><p className="text-sm font-medium">{def.label} <span className="font-normal text-muted-foreground">(all optional)</span></p>{def.intro && <p className="mt-1 text-xs text-muted-foreground">{def.intro}</p>}</div>
       {groups.map((g) => (
         <div key={g} className="space-y-3">
-          {groups.length > 1 && <p className="text-[11px] font-bold uppercase tracking-wider text-primary">{g}</p>}
+          {groups.length > 1 && <p className="text-xs font-medium uppercase tracking-wider text-primary">{g}</p>}
           {fields.filter((f) => f.group === g).map((f) => (
             <Field key={`${def.value}-${f.key}`} label={f.label} hint={f.hint}>{(a) => f.options
               ? <Select {...a} disabled={disabled} value={value.facts?.[f.key] ?? ""} onChange={(e) => setFact(f.key, e.target.value)}><option value="">Not set</option>{f.options.map((o) => <option key={o} value={o}>{o}</option>)}</Select>

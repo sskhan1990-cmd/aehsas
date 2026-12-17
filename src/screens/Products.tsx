@@ -59,8 +59,8 @@ export function Products() {
                   {st.reissue && <span className="absolute left-4 top-4"><Chip tone="amber">Needs reissue</Chip></span>}
                 </div>
                 <div className="p-6">
-                  <div className="flex min-h-7 items-start justify-between gap-3"><h3 className="text-[19px] font-medium leading-snug tracking-[-0.02em]">{r.name}</h3><Chip tone={STATUS_TONE[st.status]} className="shrink-0">{st.status === "ready" ? "Ready" : st.status[0].toUpperCase() + st.status.slice(1)}</Chip></div>
-                  <p className="mono mt-1.5 text-[13px] text-muted-foreground">{r.code}{r.category ? ` · ${r.category}` : ""}{r.kind === "batch" ? " · Batch" : ""}</p>
+                  <div className="flex min-h-7 items-start justify-between gap-3"><h3 className="text-lg font-medium leading-snug tracking-[-0.01em]">{r.name}</h3><Chip tone={STATUS_TONE[st.status]} className="shrink-0">{st.status === "ready" ? "Ready" : st.status[0].toUpperCase() + st.status.slice(1)}</Chip></div>
+                  <p className="mono mt-1.5 text-sm text-muted-foreground">{r.code}{r.category ? ` · ${r.category}` : ""}{r.kind === "batch" ? " · Batch" : ""}</p>
                   <div className="mt-6 flex items-baseline justify-between text-sm"><span className="text-muted-foreground">Passport readiness</span><span className="tnum font-medium">{pct}%</span></div>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-foreground" style={{ width: `${pct}%` }} /></div>
                 </div></button></li>); })}
@@ -69,7 +69,7 @@ export function Products() {
           <DataTable ariaLabel="Products and batches" rows={shown} onRowClick={(r) => navigate(`/products/${r.id}`)} empty={<Empty title="No products" body="" />}
             cols={[
               { key: "n", sort: (x) => x.name, header: "Name", render: (r) => <div className="flex items-center gap-3"><Thumb src={r.image} category={r.category} /><span><span className="font-medium">{r.name}</span>{r.kind === "batch" && <span className="block text-xs text-muted-foreground">Batch{r.batchCode ? ` ${r.batchCode}` : ""}{r.quantity ? ` · ${r.quantity} units` : ""}</span>}</span></div> },
-              { key: "c", sort: (x) => x.code, header: "Code", render: (r) => <span className="mono text-[13px]">{r.code}</span> },
+              { key: "c", sort: (x) => x.code, header: "Code", render: (r) => <span className="mono text-sm">{r.code}</span> },
               { key: "cat", hide: "xl", sort: (x) => x.category, header: "Category", render: (r) => r.category || "None" },
               { key: "rd", sort: (x) => pctReady(x, w.factories.length), header: "Readiness", render: (r) => <span className="tnum">{pctReady(r, w.factories.length)}%</span> },
               { key: "s", sort: (x) => recordStatus(db, x).status, header: "Passport status", render: (r) => <RecordChip r={r} /> },
@@ -142,17 +142,17 @@ export function ProductEditor({ id }: { id: string }) {
 
   return (
     <>
-      <button onClick={() => navigate("/products")} className="-ml-2 mb-1 inline-flex min-h-10 items-center gap-1.5 px-2 text-sm font-bold text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Products</button>
+      <button onClick={() => navigate("/products")} className="-ml-2 mb-1 inline-flex min-h-10 items-center gap-1.5 px-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Products</button>
       <PageHeader title={form.name || "Untitled"} subtitle={`${form.kind === "batch" ? "Batch" : "Product"} · ${form.code}`}
         actions={<><RecordChip r={rec} />{st.passport && <Button variant="outline" onClick={() => navigate(`/passports/${st.passport!.id}`)}><ExternalLink className="size-4" />View passport</Button>}
           {w.canWrite && !st.passport && <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>}</>} />
-      {st.status === "revoked" && <div className="mb-4 rounded-2xl bg-destructive-soft px-4 py-3 text-sm font-semibold text-destructive">This passport was revoked. The record is read only.</div>}
+      {st.status === "revoked" && <div className="mb-4 rounded-2xl bg-destructive-soft px-4 py-3 text-sm font-medium text-destructive">This passport was revoked. The record is read only.</div>}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5">
           <Card className="space-y-4 p-6">
             <h2 className="font-semibold">Basics</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Type">{() => <div className="flex h-10 items-center gap-2 rounded-xl bg-muted px-3.5 text-sm font-semibold capitalize" title="Type cannot change after creation"><Lock className="size-3.5 text-muted-foreground" />{form.kind}</div>}</Field>
+              <Field label="Type">{() => <div className="flex h-10 items-center gap-2 rounded-xl bg-muted px-3.5 text-sm font-medium capitalize" title="Type cannot change after creation"><Lock className="size-3.5 text-muted-foreground" />{form.kind}</div>}</Field>
               <F f="name"><Field label="Name" required>{(a) => <Input {...a} disabled={locked} value={form.name} onChange={(e) => set("name", e.target.value)} />}</Field></F>
               <F f="category"><Field label="Category" required>{(a) => <Select {...a} disabled={locked} value={form.category} onChange={(e) => set("category", e.target.value)}><option value="">Choose</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select>}</Field></F>
               <F f="code"><Field label="Product code" required error={codeErr} hint="Public and unique. You can edit it.">{(a) => <Input {...a} className="mono" disabled={locked} value={form.code} onChange={(e) => set("code", e.target.value.toUpperCase())} />}</Field></F>
@@ -174,7 +174,7 @@ export function ProductEditor({ id }: { id: string }) {
               <F f="factoryId"><Field label="Factory" required hint={w.factories.length ? undefined : "Add a factory first."}>{(a) => <Select {...a} disabled={locked} value={form.factoryId} onChange={(e) => set("factoryId", e.target.value)}><option value="">Choose a factory</option>{factories.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>}</Field></F>
             </div>
             <F f="materialIds">
-              <div className="space-y-2"><div className="flex items-center justify-between"><span className="text-[13px] font-semibold">Materials and components <span className="text-destructive">*</span></span><Button size="sm" variant="outline" disabled={locked} onClick={() => setMatOpen(true)}>Choose</Button></div>
+              <div className="space-y-2"><div className="flex items-center justify-between"><span className="text-sm font-medium">Materials and components <span className="text-destructive">*</span></span><Button size="sm" variant="outline" disabled={locked} onClick={() => setMatOpen(true)}>Choose</Button></div>
                 <div className="flex flex-wrap gap-2">{mats.length ? mats.map((m) => <Chip key={m!.id} tone="blue" className="normal-case tracking-normal">{m!.name}</Chip>) : <p className="text-sm text-muted-foreground">None yet.</p>}</div></div>
             </F>
           </Card>
@@ -205,16 +205,16 @@ export function ProductEditor({ id }: { id: string }) {
               ))}
             </ul>
             {issues.length > 0 && <div className="mt-4 rounded-2xl border border-border p-3" data-testid="checks">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Checks</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Checks</p>
               <ul className="mt-2 space-y-2">{issues.map((i, k) => (
-                <li key={k}><button onClick={() => i.field && jump(i.field)} className={cn("flex w-full gap-2 rounded-lg px-1.5 py-1 text-left text-[13px] leading-snug hover:bg-muted", i.level === "blocking" ? "text-destructive" : "text-warning")}><AlertCircle className="mt-0.5 size-4 shrink-0" /><span><b>{i.level === "blocking" ? "Fix before publishing. " : "Review. "}</b><span className="text-foreground/80">{i.text}</span></span></button></li>
+                <li key={k}><button onClick={() => i.field && jump(i.field)} className={cn("flex w-full gap-2 rounded-lg px-1.5 py-1 text-left text-sm leading-snug hover:bg-muted", i.level === "blocking" ? "text-destructive" : "text-warning")}><AlertCircle className="mt-0.5 size-4 shrink-0" /><span><b>{i.level === "blocking" ? "Fix before publishing. " : "Review. "}</b><span className="text-foreground/80">{i.text}</span></span></button></li>
               ))}</ul></div>}
             <div className="mt-5 space-y-2">
               <Button className="w-full" variant="outline" disabled={locked || !dirty} onClick={doSave}>{dirty ? "Save draft" : "Saved"}</Button>
               <Button className="w-full" disabled={locked || missing.length > 0 || stops.length > 0 || !!codeErr || (st.passport && st.passport.status === "published" && !st.reissue && !dirty)} title={missing.length ? `Missing: ${missing.map((m) => m.label).join(", ")}` : undefined}
                 onClick={() => { if (dirty && !doSave()) return; setPub(true); }}><Rocket className="size-4" />{st.passport ? "Reissue passport" : "Publish"}</Button>
               {missing.length > 0 && <p className="flex gap-1.5 text-xs text-muted-foreground"><AlertCircle className="mt-0.5 size-3.5 shrink-0" />{stops.length > 0 ? "Publish is blocked until the checks above are fixed." : "Publish unlocks when every required item is done."}</p>}
-              {st.reissue && <p className="text-xs font-semibold text-warning">Public fields changed since the last version.</p>}
+              {st.reissue && <p className="text-xs font-medium text-warning">Public fields changed since the last version.</p>}
             </div>
           </Card>
         </aside>
@@ -244,7 +244,7 @@ function PublishDialog({ open, onClose, recordId, name, reissue }: { open: boole
         <div className="space-y-4 text-sm">
           <p className="rounded-xl bg-muted p-4 leading-relaxed text-muted-foreground">{db.settings.declaration || DECLARATION}</p>
           <Checkbox checked={ack} onChange={setAck} label="I have read and agree to this declaration." />
-          <div className="grid grid-cols-2 gap-3"><div><p className="text-xs text-muted-foreground">Signer</p><p className="font-bold">{me.user?.name}</p></div><div><p className="text-xs text-muted-foreground">Role</p><p className="font-bold">{ROLE_LABEL[me.role]}</p></div></div>
+          <div className="grid grid-cols-2 gap-3"><div><p className="text-xs text-muted-foreground">Signer</p><p className="font-semibold">{me.user?.name}</p></div><div><p className="text-xs text-muted-foreground">Role</p><p className="font-semibold">{ROLE_LABEL[me.role]}</p></div></div>
           {err && <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2 font-semibold text-destructive">{err}</p>}
         </div>
       )}

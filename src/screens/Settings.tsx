@@ -46,7 +46,7 @@ function Team() {
       <Card className="divide-y divide-border">
         {w.users.filter((u) => (!tr || u.role === tr) && `${u.name} ${u.email}`.toLowerCase().includes(tq.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name)).map((u) => (
           <div key={u.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
-            <Avatar name={u.name} /><div className="min-w-0 flex-1"><p className="font-bold">{u.name}{u.id === w.me.user?.id && <span className="ml-2 text-xs font-normal text-muted-foreground">You</span>}</p><p className="text-sm text-muted-foreground">{u.email}</p></div>
+            <Avatar name={u.name} /><div className="min-w-0 flex-1"><p className="font-semibold">{u.name}{u.id === w.me.user?.id && <span className="ml-2 text-xs font-normal text-muted-foreground">You</span>}</p><p className="text-sm text-muted-foreground">{u.email}</p></div>
             <Select aria-label={`Role for ${u.name}`} className="w-36" disabled={!w.canWrite || u.id === w.me.user?.id} value={u.role} onChange={(e) => setMemberRole(u.id, e.target.value as Role)}>{(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</Select>
             <Button size="sm" variant="ghost" aria-label={`Remove ${u.name}`} disabled={!w.canWrite || u.id === w.me.user?.id} onClick={() => removeMember(u.id)}><Trash2 className="size-4" /></Button>
           </div>
@@ -66,7 +66,7 @@ function Billing() {
   return (
     <div className="space-y-5">
       <Card className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-br from-navy to-primary p-6 text-white">
-        <div><p className="text-xs font-bold uppercase tracking-wider text-white/70">Current plan</p><p className="mt-1 text-2xl font-semibold">{stateLabel[ws.state]}</p>
+        <div><p className="text-xs font-medium uppercase tracking-wider text-white/70">Current plan</p><p className="mt-1 text-2xl font-semibold">{stateLabel[ws.state]}</p>
           <p className="mt-1 text-sm text-white/80">{ws.state === "trial" ? `${Math.max(0, daysFromNow(ws.trialEnds))} days left, ends ${fmtDate(ws.trialEnds)}` : ws.state === "lapsed" ? "Read only. Your QR codes and passports stay live." : ws.state === "cancelled" ? "Read only for 90 days, then export only." : "Thank you for being a customer."}</p></div>
         <Button variant="navy" onClick={() => setPick(true)}>Choose a plan</Button>
       </Card>

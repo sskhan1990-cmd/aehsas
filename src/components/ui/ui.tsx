@@ -33,7 +33,7 @@ export function Field({ label, hint, error, children, id, className, required }:
   const auto = useId(); const fid = id ?? auto;
   return (
     <div className={cn("space-y-1.5", className)} data-field={fid}>
-      <label htmlFor={fid} className="text-[13px] font-semibold text-foreground">{label}{required && <span className="text-destructive"> *</span>}</label>
+      <label htmlFor={fid} className="block text-sm font-medium text-foreground">{label}{required && <span className="text-destructive"> *</span>}</label>
       {children({ id: fid, "aria-invalid": error ? true : undefined, "aria-describedby": error || hint ? `${fid}-d` : undefined })}
       {(error || hint) && <p id={`${fid}-d`} className={cn("text-xs", error ? "text-destructive" : "text-muted-foreground")}>{error ?? hint}</p>}
     </div>
@@ -50,7 +50,7 @@ const tones = {
 };
 export type Tone = keyof typeof tones;
 export const Chip = ({ tone = "grey", children, className }: { tone?: Tone; children: ReactNode; className?: string }) => (
-  <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-medium whitespace-nowrap", tones[tone], className)}>{tone !== "outlineGreen" && <i aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />}{children}</span>
+  <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap", tones[tone], className)}>{tone !== "outlineGreen" && <i aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />}{children}</span>
 );
 
 export function Checkbox({ checked, onChange, label, disabled, id }: { checked: boolean; onChange: (v: boolean) => void; label?: ReactNode; disabled?: boolean; id?: string }) {
@@ -70,7 +70,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
     <div role="tablist" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-xl bg-muted p-1 [scrollbar-width:none]">
       {options.map((o) => (
         <button key={o.value} role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)}
-          className={cn("shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition-all", value === o.value ? "bg-white text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+          className={cn("shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all", value === o.value ? "bg-white text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
           {o.label}{o.count !== undefined && <span className="ml-1.5 text-muted-foreground">{o.count}</span>}
         </button>
       ))}
@@ -120,7 +120,7 @@ export function Modal({ open, onClose, title, description, children, footer, wid
   const tid = useId();
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0a1230]/45 p-0 backdrop-blur-sm animate-in fade-in sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && tryClose()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 animate-in fade-in sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && tryClose()}>
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} className={cn("relative flex max-h-[92vh] w-full flex-col rounded-t-3xl bg-white shadow-2xl animate-in slide-in-from-bottom-4 sm:rounded-3xl", wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
         <div className="flex items-start justify-between gap-4 px-6 pt-6">
           <div><h2 id={tid} className="text-lg font-semibold tracking-tight">{title}</h2>{description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}</div>
@@ -142,7 +142,7 @@ export function useDirty(value: { id: string } | null, extra?: unknown) {
   return !!value && !!snap.current && (snap.current.json !== json || snap.current.extra !== ex);
 }
 function DiscardBar({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {
-  return <div role="alertdialog" aria-label="Discard changes" className="absolute inset-x-0 bottom-0 z-10 border-t border-border bg-white p-4 shadow-[0_-12px_30px_rgba(10,18,48,.12)]"><p className="font-bold">Discard what you entered?</p><p className="mt-0.5 text-sm text-muted-foreground">You have changes that are not saved yet.</p>
+  return <div role="alertdialog" aria-label="Discard changes" className="absolute inset-x-0 bottom-0 z-10 border-t border-border bg-white p-4 shadow-[0_-12px_30px_rgba(10,18,48,.12)]"><p className="font-semibold">Discard what you entered?</p><p className="mt-0.5 text-sm text-muted-foreground">You have changes that are not saved yet.</p>
     <div className="mt-3 flex justify-end gap-2"><Button variant="secondary" autoFocus onClick={onKeep}>Keep editing</Button><Button variant="danger" onClick={onDiscard}>Discard</Button></div></div>;
 }
 export function Drawer({ open, onClose, title, children, footer, dirty }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; dirty?: boolean }) {
@@ -153,7 +153,7 @@ export function Drawer({ open, onClose, title, children, footer, dirty }: { open
   const tid = useId();
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-[#0a1230]/40 backdrop-blur-sm animate-in fade-in" onMouseDown={(e) => e.target === e.currentTarget && tryClose()}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/40 animate-in fade-in" onMouseDown={(e) => e.target === e.currentTarget && tryClose()}>
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} className="relative flex h-full w-full max-w-lg flex-col bg-white shadow-2xl animate-in slide-in-from-right">
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <h2 id={tid} className="text-lg font-semibold tracking-tight">{title}</h2>
@@ -193,7 +193,7 @@ export function Empty({ title, body, action, icon }: { title: string; body?: str
 
 export function Banner({ tone, children, action }: { tone: "blue" | "amber" | "red" | "navy"; children: ReactNode; action?: ReactNode }) {
   const c = { blue: "bg-primary-soft text-primary", amber: "bg-warning-soft text-warning", red: "bg-destructive-soft text-destructive", navy: "bg-navy text-white" }[tone];
-  return <div role="status" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-semibold", c)}><div className="flex items-center gap-2">{children}</div>{action}</div>;
+  return <div role="status" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-medium", c)}><div className="flex items-center gap-2">{children}</div>{action}</div>;
 }
 
 export function Avatar({ name, src, size = 36 }: { name: string; src?: string; size?: number }) {
@@ -203,8 +203,8 @@ export function Avatar({ name, src, size = 36 }: { name: string; src?: string; s
 }
 
 export const PageHeader = ({ title, subtitle, actions, eyebrow }: { title: string; subtitle?: string; actions?: ReactNode; eyebrow?: null }) => (
-  <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-    <div><h1 className="text-[32px] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[40px]">{title}</h1>{subtitle && <p className="mt-2 max-w-2xl text-[15px] text-muted-foreground">{subtitle}</p>}</div>
+  <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div><h1 className="text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{title}</h1>{subtitle && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{subtitle}</p>}</div>
     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
   </div>
 );
@@ -213,21 +213,21 @@ export type Col<T> = { key: string; header: string; render: (r: T) => ReactNode;
 export type ListFilter<T> = { key: string; label: string; options: { value: string; label: string }[]; get: (r: T) => string | string[] | undefined };
 
 /** Search box, filter dropdowns and a result count. Shared by tables and the product grid. */
-export function ListToolbar({ q, onQ, placeholder, filters, values, onValue, count, total, extra }: { q: string; onQ: (v: string) => void; placeholder: string; filters: { key: string; label: string; options: { value: string; label: string }[] }[]; values: Record<string, string>; onValue: (k: string, v: string) => void; count: number; total: number; extra?: ReactNode }) {
+export function ListToolbar({ q, onQ, placeholder, filters, values, onValue, count, total, extra, stacked }: { stacked?: boolean; q: string; onQ: (v: string) => void; placeholder: string; filters: { key: string; label: string; options: { value: string; label: string }[] }[]; values: Record<string, string>; onValue: (k: string, v: string) => void; count: number; total: number; extra?: ReactNode }) {
   const active = !!q || Object.values(values).some(Boolean);
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-3" role="search">
-      <div className="relative min-w-[220px] flex-[1_1_260px] sm:max-w-[360px]">
+    <div className={cn("mb-4", stacked ? "grid grid-cols-2 gap-2" : "flex flex-wrap items-center gap-x-2.5 gap-y-3")} role="search">
+      <div className={cn("relative", stacked ? "col-span-2" : "min-w-[220px] flex-[1_1_260px] sm:max-w-[360px]")}>
         <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <input type="search" aria-label={placeholder} value={q} onChange={(e) => onQ(e.target.value)} placeholder={placeholder} className={cn(fieldBase, "h-10 pl-10")} />
       </div>
       {filters.map((f) => (
-        <select key={f.key} aria-label={f.label} value={values[f.key] ?? ""} onChange={(e) => onValue(f.key, e.target.value)} className={cn(fieldBase, CHEVRON, "h-10 w-auto max-w-[200px] shrink-0 cursor-pointer", values[f.key] && "border-foreground")}>
+        <select key={f.key} aria-label={f.label} value={values[f.key] ?? ""} onChange={(e) => onValue(f.key, e.target.value)} className={cn(fieldBase, CHEVRON, stacked ? "h-10 min-w-0 cursor-pointer" : "h-10 w-auto max-w-[200px] shrink-0 cursor-pointer", values[f.key] && "border-foreground")}>
           <option value="">{f.label}</option>{f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       ))}
       {active && <button onClick={() => { onQ(""); filters.forEach((f) => onValue(f.key, "")); }} className="h-10 rounded-xl px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Clear</button>}
-      <div className="ml-auto flex items-center gap-5">{extra}<span className="text-sm text-muted-foreground tnum" aria-live="polite">{active ? `${count} of ${total}` : `${total} ${total === 1 ? "item" : "items"}`}</span></div>
+      <div className={cn(stacked ? "contents" : "ml-auto flex items-center gap-5")}>{extra}<span className={cn("text-sm text-muted-foreground tnum", stacked && "col-span-2")} aria-live="polite">{active ? `${count} of ${total}` : `${total} ${total === 1 ? "item" : "items"}`}</span></div>
     </div>
   );
 }
@@ -286,7 +286,7 @@ export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, se
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm" aria-label={ariaLabel}>
             <thead>
-              <tr className="border-b border-border text-[13px] font-medium text-muted-foreground">
+              <tr className="border-b border-border text-sm font-medium text-muted-foreground">
                 {selectable && <th className="w-12 px-5 py-4"><Checkbox checked={!!all} onChange={(v) => onSelect?.(v ? shown.map((r) => r.id) : [])} label={<span className="sr-only">Select all</span>} /></th>}
                 {cols.map((c) => {
                   const on = L.sort?.key === c.key;
@@ -335,7 +335,7 @@ export function FileDrop({ label, accept, value, onChange, hint }: { label: stri
   };
   return (
     <div className="space-y-1.5">
-      <span className="text-[13px] font-semibold">{label}</span>
+      <span className="text-sm font-medium">{label}</span>
       <label htmlFor={id} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); read(e.dataTransfer.files[0]); }}
         className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground transition-colors hover:border-primary hover:bg-primary-soft/40">
         {value && value.startsWith("data:image") ? <img src={value} alt="" className="size-10 rounded-lg object-cover" /> : null}
@@ -343,7 +343,7 @@ export function FileDrop({ label, accept, value, onChange, hint }: { label: stri
         <input id={id} type="file" accept={accept} className="sr-only" onChange={(e) => read(e.target.files?.[0])} />
       </label>
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-      {value && <button className="text-xs font-semibold text-destructive hover:underline" onClick={() => onChange(undefined)}>Remove</button>}
+      {value && <button className="text-xs font-medium text-destructive hover:underline" onClick={() => onChange(undefined)}>Remove</button>}
     </div>
   );
 }

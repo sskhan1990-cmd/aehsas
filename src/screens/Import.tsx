@@ -58,7 +58,7 @@ export function ImportPage() {
         <Card className="p-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-start gap-3"><span className="mt-0.5 grid size-9 place-items-center rounded-xl bg-primary-soft text-primary"><FileSpreadsheet className="size-5" /></span>
-              <div><p className="text-sm font-bold">1. Download the template</p><p className="text-sm text-muted-foreground">One workbook with a tab each for Products, Materials, Components and Artisans, dropdowns, and a Read me tab. Always start from this file so every upload has the same shape.</p></div></div>
+              <div><p className="text-sm font-medium">1. Download the template</p><p className="text-sm text-muted-foreground">One workbook with a tab each for Products, Materials, Components and Artisans, dropdowns, and a Read me tab. Always start from this file so every upload has the same shape.</p></div></div>
             <Button variant="outline" onClick={template} disabled={busy === "template"}><Download className="size-4" />{busy === "template" ? "Preparing" : "Download template"}</Button>
           </div>
         </Card>
@@ -66,7 +66,7 @@ export function ImportPage() {
         {!done && <Card className="p-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-start gap-3"><span className="mt-0.5 grid size-9 place-items-center rounded-xl bg-primary-soft text-primary"><Upload className="size-5" /></span>
-              <div><p className="text-sm font-bold">2. Upload your filled file</p><p className="text-sm text-muted-foreground">.xlsx up to 5 MB. Everything arrives as a draft and nothing is published.</p>{fileName && <p className="mt-1 text-xs font-semibold">{fileName}</p>}</div></div>
+              <div><p className="text-sm font-medium">2. Upload your filled file</p><p className="text-sm text-muted-foreground">.xlsx up to 5 MB. Everything arrives as a draft and nothing is published.</p>{fileName && <p className="mt-1 text-xs font-medium">{fileName}</p>}</div></div>
             <div className="flex gap-2">{parsed && <Button variant="ghost" onClick={reset}>Start over</Button>}<Button onClick={() => input.current?.click()} disabled={busy === "read"}>{busy === "read" ? "Reading" : parsed ? "Choose another file" : "Choose file"}</Button></div>
             <input ref={input} type="file" accept=".xlsx" className="sr-only" aria-label="Upload filled template" onChange={(e) => onFile(e.target.files?.[0])} />
           </div>
@@ -77,10 +77,10 @@ export function ImportPage() {
 
         {parsed && rows.length > 0 && !done && (
           <Card className="p-5">
-            <p className="text-sm font-bold">3. Check the preview</p>
+            <p className="text-sm font-medium">3. Check the preview</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {([["all", `All ${rows.length}`], ["new", `New ${counts.new}`], ["duplicate", `Duplicates ${counts.duplicate}`], ["error", `Errors ${counts.error}`]] as const).map(([k, l]) => (
-                <button key={k} onClick={() => setFilter(k as any)} aria-pressed={filter === k} className={`rounded-full px-3.5 py-1.5 text-[13px] font-semibold ${filter === k ? "bg-navy text-white" : "bg-muted text-muted-foreground hover:text-foreground"}`}>{l}</button>
+                <button key={k} onClick={() => setFilter(k as any)} aria-pressed={filter === k} className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${filter === k ? "bg-navy text-white" : "bg-muted text-muted-foreground hover:text-foreground"}`}>{l}</button>
               ))}
               {sheetsPresent.length > 1 && <Select aria-label="Filter by tab" className="ml-auto h-9 w-44" value={tab} onChange={(e) => setTab(e.target.value as any)}><option value="all">All tabs</option>{SHEETS.filter((s) => sheetsPresent.includes(s)).map((s) => <option key={s} value={s}>{s}</option>)}</Select>}
             </div>
@@ -89,13 +89,13 @@ export function ImportPage() {
             {counts.error > 0 && <p className="mt-3 text-sm text-muted-foreground">Rows with errors will not be imported. Fix them in your file and upload again, or import the rest now and use the report to fix the others.</p>}
             <div className="mt-4 overflow-x-auto rounded-2xl border border-border">
               <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="bg-muted/60 text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="px-3 py-2.5">Tab</th><th className="px-3 py-2.5">Row</th><th className="px-3 py-2.5">Name</th><th className="px-3 py-2.5">Status</th><th className="px-3 py-2.5">Details</th><th className="px-3 py-2.5">Action</th></tr></thead>
+                <thead className="bg-muted/60 text-xs uppercase tracking-wider text-muted-foreground"><tr><th className="px-3 py-2.5">Tab</th><th className="px-3 py-2.5">Row</th><th className="px-3 py-2.5">Name</th><th className="px-3 py-2.5">Status</th><th className="px-3 py-2.5">Details</th><th className="px-3 py-2.5">Action</th></tr></thead>
                 <tbody className="divide-y divide-border">
                   {shown.slice(0, 500).map((r) => (
                     <tr key={r.key} className="align-top">
                       <td className="px-3 py-2.5 text-muted-foreground">{r.sheet}</td><td className="px-3 py-2.5 mono">{r.row}</td><td className="px-3 py-2.5 font-semibold">{r.label}</td>
                       <td className="px-3 py-2.5"><Chip tone={tone(r.status)}>{word(r.status)}</Chip></td>
-                      <td className="px-3 py-2.5 text-[13px]">
+                      <td className="px-3 py-2.5 text-sm">
                         {r.errors.map((e, i) => <p key={i} className="text-destructive">{e}</p>)}{r.note && <p className="text-warning">{r.note}</p>}{r.warnings.map((e, i) => <p key={i} className="text-muted-foreground">{e}</p>)}{!r.errors.length && !r.note && !r.warnings.length && <span className="text-muted-foreground">Ready</span>}
                       </td>
                       <td className="px-3 py-2.5">{r.status === "duplicate" ? <Select aria-label={`Action for row ${r.row}`} className="h-9 w-32" value={dec[r.key] ?? "skip"} onChange={(e) => setDec({ ...dec, [r.key]: e.target.value as any })}><option value="skip">Skip</option><option value="overwrite">Overwrite</option></Select> : <span className="text-muted-foreground">{r.status === "new" ? "Create draft" : "Not imported"}</span>}</td>

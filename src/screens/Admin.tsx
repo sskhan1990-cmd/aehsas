@@ -26,16 +26,16 @@ export function Admin() {
         <nav aria-label="Admin" className="mt-8 flex-1 space-y-1">
           {TABS.map(([k, l, I]) => { const on = (seg[0] ?? "") === k; return (
             <a key={k} href={link(k)} aria-current={on ? "page" : undefined} onClick={(e) => { e.preventDefault(); navigate(link(k)); }}
-              className={cn("flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition-all", on ? "bg-primary text-white shadow-[0_10px_22px_-8px_rgba(10,92,255,0.8)]" : "text-muted-foreground hover:bg-white hover:text-foreground")}><I className="size-[18px]" strokeWidth={2.1} />{l}</a>); })}
+              className={cn("flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-all", on ? "bg-primary text-white shadow-[0_10px_22px_-8px_rgba(10,92,255,0.8)]" : "text-muted-foreground hover:bg-white hover:text-foreground")}><I className="size-[18px]" strokeWidth={2.1} />{l}</a>); })}
         </nav>
         <div className="space-y-1">
-          <button onClick={() => { exitViewAs(); navigate("/"); }} className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-white hover:text-foreground"><Eye className="size-[18px]" />Open my app</button>
-          <button onClick={() => { logout(); navigate("/login"); }} className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-white hover:text-foreground"><LogOut className="size-[18px]" />Sign out</button>
+          <button onClick={() => { exitViewAs(); navigate("/"); }} className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-muted-foreground hover:bg-white hover:text-foreground"><Eye className="size-[18px]" />Open my app</button>
+          <button onClick={() => { logout(); navigate("/login"); }} className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-muted-foreground hover:bg-white hover:text-foreground"><LogOut className="size-[18px]" />Sign out</button>
         </div>
       </aside>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-3 bg-navy-deep px-4 py-3 text-white lg:hidden"><Logo light /><Chip className="bg-white text-primary">Admin</Chip><div className="flex-1" /><button onClick={() => { logout(); navigate("/login"); }} aria-label="Sign out"><LogOut className="size-5" /></button></div>
-        <nav aria-label="Admin sections" className="flex gap-1 overflow-x-auto px-4 pt-4 lg:hidden">{TABS.map(([k, l]) => { const on = (seg[0] ?? "") === k; return <a key={k} href={link(k)} onClick={(e) => { e.preventDefault(); navigate(link(k)); }} className={cn("shrink-0 rounded-xl px-3.5 py-2 text-sm font-bold", on ? "bg-primary text-white" : "bg-white text-muted-foreground")}>{l}</a>; })}</nav>
+        <nav aria-label="Admin sections" className="flex gap-1 overflow-x-auto px-4 pt-4 lg:hidden">{TABS.map(([k, l]) => { const on = (seg[0] ?? "") === k; return <a key={k} href={link(k)} onClick={(e) => { e.preventDefault(); navigate(link(k)); }} className={cn("shrink-0 rounded-xl px-3.5 py-2 text-sm font-medium", on ? "bg-primary text-white" : "bg-white text-muted-foreground")}>{l}</a>; })}</nav>
         <main className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 sm:px-8">{view}</main>
       </div>
     </div>
@@ -46,7 +46,7 @@ export function NotFound() { return <div className="flex min-h-screen items-cent
 function Kpi({ label, value, hint, to, tone: t }: { label: string; value: number; hint?: string; to: string; tone?: "red" | "amber" | "green" | "blue" }) {
   const c = t === "red" ? "text-destructive" : t === "amber" ? "text-amber-600" : t === "green" ? "text-emerald-600" : "text-foreground";
   return (<button onClick={() => navigate(to)} className="group rounded-2xl border border-border bg-white p-5 text-left shadow-card transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-primary">
-    <div className="flex items-start justify-between"><p className="text-sm font-semibold text-muted-foreground">{label}</p><ArrowRight className="size-4 text-muted-foreground opacity-0 transition group-hover:opacity-100" /></div>
+    <div className="flex items-start justify-between"><p className="text-sm font-medium text-muted-foreground">{label}</p><ArrowRight className="size-4 text-muted-foreground opacity-0 transition group-hover:opacity-100" /></div>
     <p className={cn("mt-2 text-4xl font-semibold", c)}>{value}</p>{hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}</button>);
 }
 function Overview() {
@@ -63,7 +63,7 @@ function Overview() {
     ...expiring.map((e) => ({ key: "e" + e.id, text: `Evidence ${evidenceStatus(e)}: ${e.name}`, sub: db.workspaces.find((w) => w.id === e.wsId)?.name ?? "", to: `/admin/workspaces/${e.wsId}`, tone: "amber" as const })),
   ];
   const recent = db.audit.slice(0, 6), people = [...db.users].filter((u) => !u.platformAdmin).sort((a, b) => (b.lastSignIn ?? "").localeCompare(a.lastSignIn ?? "")).slice(0, 5);
-  const group = (t: string) => <h2 className="mb-3 mt-7 text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t}</h2>;
+  const group = (t: string) => <h2 className="mb-3 mt-7 text-sm font-medium uppercase tracking-wider text-muted-foreground">{t}</h2>;
   const row = "flex w-full items-center gap-3 px-5 py-3 text-left text-sm transition hover:bg-muted/60";
   return (<><PageHeader title="Platform overview" subtitle="Everything across every customer. Click any card or row to open it." />
     {group("Customers")}
@@ -91,18 +91,18 @@ function Overview() {
     <div className="mt-7 grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
       <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-semibold">Needs attention</h2><Chip tone={attention.length ? "amber" : "green"}>{attention.length}</Chip></div>
         <div className="mt-3 divide-y divide-border border-t border-border">{attention.length === 0 ? <p className="px-5 py-6 text-sm text-muted-foreground">Nothing needs attention.</p> : attention.slice(0, 8).map((a) => <button key={a.key} className={row} onClick={() => navigate(a.to)}><span className={cn("size-2 shrink-0 rounded-full", a.tone === "red" ? "bg-destructive" : "bg-amber-500")} /><span className="flex-1"><b className="block">{a.text}</b><span className="text-xs text-muted-foreground">{a.sub}</span></span><ArrowRight className="size-4 text-muted-foreground" /></button>)}</div></Card>
-      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-semibold">Workspaces</h2><button className="text-sm font-bold text-primary" onClick={() => navigate("/admin/workspaces")}>View all</button></div>
+      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-semibold">Workspaces</h2><button className="text-sm font-medium text-primary" onClick={() => navigate("/admin/workspaces")}>View all</button></div>
         <div className="mt-3 divide-y divide-border border-t border-border">{live.map((w) => <button key={w.id} className={row} onClick={() => navigate(`/admin/workspaces/${w.id}`)}><span className="flex-1"><b className="block">{w.name}</b><span className="text-xs text-muted-foreground">{(() => { const m = db.users.filter((u) => u.wsId === w.id).length, n = db.passports.filter((p) => p.wsId === w.id).length; return `${m} ${m === 1 ? "member" : "members"} · ${n} ${n === 1 ? "passport" : "passports"}`; })()}</span></span><Chip tone={tone(w.state)}>{stateLabel[w.state]}</Chip></button>)}</div></Card>
-      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-semibold">Recent activity</h2><button className="text-sm font-bold text-primary" onClick={() => navigate("/admin/audit")}>Audit log</button></div>
+      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-semibold">Recent activity</h2><button className="text-sm font-medium text-primary" onClick={() => navigate("/admin/audit")}>Audit log</button></div>
         <div className="mt-3 divide-y divide-border border-t border-border">{recent.map((a) => <button key={a.id} className={row} onClick={() => navigate("/admin/audit")}><span className="flex-1"><b>{a.actor}</b> {a.action.toLowerCase()}{a.detail ? `, ${a.detail}` : ""}</span><span className="text-xs text-muted-foreground">{fmtDate(a.at)}</span></button>)}</div></Card>
-      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-semibold">Recent sign ins</h2><button className="text-sm font-bold text-primary" onClick={() => navigate("/admin/users")}>All users</button></div>
+      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-semibold">Recent sign ins</h2><button className="text-sm font-medium text-primary" onClick={() => navigate("/admin/users")}>All users</button></div>
         <div className="mt-3 divide-y divide-border border-t border-border">{people.map((u) => <button key={u.id} className={row} onClick={() => navigate(`/admin/workspaces/${u.wsId}`)}><Avatar name={u.name} size={32} /><span className="flex-1"><b className="block">{u.name}</b><span className="text-xs text-muted-foreground">{db.workspaces.find((w) => w.id === u.wsId)?.name} · {ROLE_LABEL[u.role]}</span></span><span className="text-xs text-muted-foreground">{u.lastSignIn ? fmtDate(u.lastSignIn) : "Never"}</span></button>)}</div></Card>
     </div></>);
 }
 
 function FilterNote({ label, base }: { label: string | null; base: string }) {
   if (!label) return null;
-  return <div className="mb-4 flex items-center gap-3 rounded-xl bg-accent px-4 py-2.5 text-sm"><span>Showing: <b>{label}</b></span><button className="font-bold text-primary" onClick={() => navigate(base)}>Show all</button></div>;
+  return <div className="mb-4 flex items-center gap-3 rounded-xl bg-accent px-4 py-2.5 text-sm"><span>Showing: <b>{label}</b></span><button className="font-semibold text-primary" onClick={() => navigate(base)}>Show all</button></div>;
 }
 
 function Workspaces() {
@@ -120,7 +120,7 @@ function WorkspaceDetail({ id }: { id: string }) {
   if (!ws) return <Empty title="Workspace not found" />;
   const exportAll = () => { const data = { workspace: ws, records: db.records.filter((r) => r.wsId === id), passports: db.passports.filter((p) => p.wsId === id), evidence: db.evidence.filter((e) => e.wsId === id), claims: db.claims.filter((c) => c.wsId === id), factories: db.factories.filter((f) => f.wsId === id), artisans: db.artisans.filter((a) => a.wsId === id), materials: db.materials.filter((m) => m.wsId === id) }; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })); a.download = `${ws.name}-export.json`; a.click(); };
   return (<>
-    <button onClick={() => navigate("/admin/workspaces")} className="mb-3 inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground"><ArrowLeft className="size-4" />Workspaces</button>
+    <button onClick={() => navigate("/admin/workspaces")} className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground"><ArrowLeft className="size-4" />Workspaces</button>
     <PageHeader title={ws.name} subtitle={`${ws.country} · created ${fmtDate(ws.createdAt)}`} actions={<Chip tone={tone(ws.state)}>{stateLabel[ws.state]}</Chip>} />
     <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
       <Card className="space-y-3 p-6"><h2 className="font-semibold">Open the workspace</h2>
@@ -133,7 +133,7 @@ function WorkspaceDetail({ id }: { id: string }) {
         {ws.note && <p className="rounded-xl bg-muted p-3 text-xs">Last note: {ws.note}</p>}</Card>
     </div>
     <h2 className="mb-3 mt-8 text-lg font-semibold">Members</h2>
-    <Card className="divide-y divide-border">{db.users.filter((u) => u.wsId === id).map((u) => <div key={u.id} className="flex items-center gap-3 px-5 py-3"><Avatar name={u.name} size={32} /><div className="flex-1"><p className="text-sm font-bold">{u.name}</p><p className="text-xs text-muted-foreground">{u.email}</p></div><Chip>{ROLE_LABEL[u.role]}</Chip></div>)}</Card>
+    <Card className="divide-y divide-border">{db.users.filter((u) => u.wsId === id).map((u) => <div key={u.id} className="flex items-center gap-3 px-5 py-3"><Avatar name={u.name} size={32} /><div className="flex-1"><p className="text-sm font-medium">{u.name}</p><p className="text-xs text-muted-foreground">{u.email}</p></div><Chip>{ROLE_LABEL[u.role]}</Chip></div>)}</Card>
     <Confirm open={dlg === "edit"} onClose={() => setDlg(null)} title="Edit as this workspace" confirmLabel="Start editing" reason="Reason (logged and shown to the workspace Owner)" body={<p>You will act as an Admin of {ws.name}. A banner stays visible until you exit.</p>} onConfirm={(r) => { startViewAs(id, "edit", r); navigate("/"); }} />
     <Confirm open={dlg === "suspend"} onClose={() => setDlg(null)} danger title={ws.state === "suspended" ? "Unsuspend workspace" : "Suspend workspace"} confirmLabel={ws.state === "suspended" ? "Unsuspend" : "Suspend"} reason="Reason" body={<p>{ws.state === "suspended" ? "Members can sign in again." : "Members cannot sign in. Published passports stay live."}</p>} onConfirm={(r) => setWsState(id, ws.state === "suspended" ? "active" : "suspended", r)} />
     <Confirm open={dlg === "extend"} onClose={() => setDlg(null)} title="Extend trial" confirmLabel="Extend" reason="Reason" body={<Field label="Days to add">{(a) => <Input {...a} type="number" min="1" max="90" value={days} onChange={(e) => setDays(e.target.value)} />}</Field>} onConfirm={(r) => { extendTrial(id, Math.max(1, Math.min(90, Number(days) || 14)), r); toast.success("Trial extended"); }} />
@@ -156,7 +156,7 @@ function AllPassports() {
   const rows = db.passports.filter((p) => !f || (f === "reissue" ? p.status === "published" && needsReissue(db, p) : p.status === f));
   const names: Record<string, string> = { published: "Published", reissue: "Need reissue", revoked: "Revoked" };
   return (<><PageHeader title="All passports" /><FilterNote label={f ? names[f] ?? f : null} base="/admin/passports" /><DataTable ariaLabel="All passports" search={(x) => `${x.id} ${db.records.find((r) => r.id === x.recordId)?.name ?? ""}`} searchPlaceholder="Search passports" rows={rows} empty={<Empty title="No passports" />}
-    cols={[{ key: "n", sort: (x) => db.records.find((r) => r.id === x.recordId)?.name, header: "Product", render: (p) => <b>{db.records.find((r) => r.id === p.recordId)?.name}</b> }, { key: "w", sort: (x) => db.workspaces.find((w) => w.id === x.wsId)?.name, header: "Workspace", render: (p) => db.workspaces.find((w) => w.id === p.wsId)?.name }, { key: "id", sort: (x) => x.id, header: "ID", render: (p) => <span className="mono text-[13px]">{p.id}</span> },
+    cols={[{ key: "n", sort: (x) => db.records.find((r) => r.id === x.recordId)?.name, header: "Product", render: (p) => <b>{db.records.find((r) => r.id === p.recordId)?.name}</b> }, { key: "w", sort: (x) => db.workspaces.find((w) => w.id === x.wsId)?.name, header: "Workspace", render: (p) => db.workspaces.find((w) => w.id === p.wsId)?.name }, { key: "id", sort: (x) => x.id, header: "ID", render: (p) => <span className="mono text-sm">{p.id}</span> },
       { key: "s", sort: (x) => x.status, header: "Status", render: (p) => <span className="flex gap-1.5"><Chip tone={p.status === "published" ? "green" : "red"}>{p.status}</Chip>{needsReissue(db, p) && <Chip tone="amber">Needs reissue</Chip>}</span> }, { key: "v", sort: (x) => latest(x).n, header: "Version", render: (p) => `v${latest(p).n}` },
       { key: "a", header: "", render: (p) => p.status === "published" ? <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setRev(p.id)}>Revoke</Button> : null }]} />
     <Confirm open={!!rev} onClose={() => setRev(null)} danger title="Revoke passport" confirmLabel="Revoke" reason="Reason" body={<p>The public page will show it was withdrawn. The workspace Owner sees this as AEhsas support.</p>} onConfirm={(r) => rev && adminRevoke(rev, r)} /></>);

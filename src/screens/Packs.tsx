@@ -24,7 +24,7 @@ export function Packs() {
             {published.map((p) => (
               <div key={p.id} className="flex items-center justify-between rounded-xl border border-border px-4 py-3"><Checkbox checked={sel.includes(p.id)} disabled={!w.canWrite} onChange={(v) => setSel((s) => (v ? [...s, p.id] : s.filter((x) => x !== p.id)))} label={<span><b>{w.db.records.find((r) => r.id === p.recordId)?.name}</b> <span className="mono text-xs text-muted-foreground">{p.id}</span></span>} /><Chip>Version {latest(p).n}</Chip></div>
             ))}
-            {err && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-destructive-soft px-4 py-3 text-sm font-semibold text-destructive"><span>{err}</span><Button size="sm" variant="outline" onClick={build}>Retry</Button></div>}
+            {err && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-destructive-soft px-4 py-3 text-sm font-medium text-destructive"><span>{err}</span><Button size="sm" variant="outline" onClick={build}>Retry</Button></div>}
             <div className="pt-2"><Button disabled={!sel.length || busy || !w.canWrite} onClick={build}><PackageCheck className="size-4" />{busy ? "Building" : "Build pack"}</Button></div>
           </div>
         )}

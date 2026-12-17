@@ -39,15 +39,15 @@ export function Passports() {
       {w.passports.length === 0 ? <Card><Empty icon={<QrCode className="size-6" />} title="No passports yet" body="Publish a ready product to create its first passport." action={<Button onClick={() => navigate("/products")}>Go to products</Button>} /></Card> : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
           <div>
-            <ListToolbar q={L.q} onQ={L.setQ} placeholder="Search name or ID" filters={[{ key: "s", label: "All statuses", options: [{ value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }, { value: "revoked", label: "Revoked" }] }]} values={L.values} onValue={L.setValue} count={shown.length} total={w.passports.length}
-              extra={<select aria-label="Sort passports" value={`${cur.key}:${cur.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }} className={filterSelect}><option value="updated:desc">Recently published</option><option value="name:asc">Name A to Z</option><option value="views:desc">Most viewed</option></select>} />
-            <p className="mb-2 px-1 text-sm text-muted-foreground">Passports</p>
+            <ListToolbar stacked q={L.q} onQ={L.setQ} placeholder="Search name or ID" filters={[{ key: "s", label: "All statuses", options: [{ value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }, { value: "revoked", label: "Revoked" }] }]} values={L.values} onValue={L.setValue} count={shown.length} total={w.passports.length}
+              extra={<select aria-label="Sort passports" value={`${cur.key}:${cur.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }} className={cn(filterSelect, "w-full")}><option value="updated:desc">Recently published</option><option value="name:asc">Name A to Z</option><option value="views:desc">Most viewed</option></select>} />
+            
             <ul className="space-y-3 lg:max-h-[calc(100vh-18rem)] lg:overflow-y-auto lg:pr-1" aria-label="Passports">
               {shown.length === 0 && <li className="rounded-2xl border border-border px-6 py-10 text-center text-sm text-muted-foreground">No passports match.</li>}
               {shown.map((x) => { const rr = rec(x.recordId); const on = x.id === p?.id; return (
                 <li key={x.id}><button aria-current={on} onClick={() => setSelId(x.id)} className={cn("block w-full rounded-2xl border p-4 text-left transition-colors", on ? "border-foreground bg-muted/50" : "border-border hover:bg-muted/40")}>
-                  <div className="flex items-center justify-between gap-2"><span className="mono truncate text-[13px] text-muted-foreground">{x.id}</span><Chip tone={x.status === "revoked" ? "red" : "navy"}>{x.status === "revoked" ? "Revoked" : "Published"}</Chip></div>
-                  <div className="mt-2.5 flex items-center gap-3">{rr?.image ? <img src={rr.image} alt="" className="size-11 shrink-0 rounded-xl object-cover" /> : <ProductVisual category={rr?.category} className="size-11 shrink-0 rounded-xl" iconClass="size-6" />}<div className="min-w-0"><p className="truncate text-[17px] font-medium tracking-[-0.02em]">{rr?.name}</p>{needsReissue(db, x) && <p className="mt-0.5 flex items-center gap-1.5 text-sm text-warning"><RefreshCw className="size-3.5" />Needs reissue</p>}</div></div>
+                  <div className="flex items-center justify-between gap-2"><span className="mono truncate text-sm text-muted-foreground">{x.id}</span><Chip tone={x.status === "revoked" ? "red" : "navy"}>{x.status === "revoked" ? "Revoked" : "Published"}</Chip></div>
+                  <div className="mt-2.5 flex items-center gap-3">{rr?.image ? <img src={rr.image} alt="" className="size-11 shrink-0 rounded-xl object-cover" /> : <ProductVisual category={rr?.category} className="size-11 shrink-0 rounded-xl" iconClass="size-6" />}<div className="min-w-0"><p className="truncate text-base font-medium tracking-[-0.01em]">{rr?.name}</p>{needsReissue(db, x) && <p className="mt-0.5 flex items-center gap-1.5 text-sm text-warning"><RefreshCw className="size-3.5" />Needs reissue</p>}</div></div>
                   <div className="mt-3 flex items-center gap-3"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-foreground" style={{ width: `${pct(rr)}%` }} /></div><span className="tnum text-xs text-muted-foreground">{pct(rr)}%</span></div>
                 </button></li>); })}
             </ul>
@@ -55,10 +55,10 @@ export function Passports() {
           {p && r && (
             <div className="min-w-0 space-y-5">
               <Card className="overflow-hidden">
-                <div className="flex items-center justify-between border-b border-border px-7 py-5"><h2 className="text-lg font-medium">Passport preview</h2><span className="mono text-[13px] text-muted-foreground">{p.id}</span></div>
+                <div className="flex items-center justify-between border-b border-border px-7 py-5"><h2 className="text-lg font-medium">Passport preview</h2><span className="mono text-sm text-muted-foreground">{p.id}</span></div>
                 <div className="grid gap-6 p-7 md:grid-cols-[1fr_200px]">
                   <div>
-                    <p className="text-sm text-muted-foreground">Product</p><h3 className="text-[28px] font-medium leading-tight tracking-[-0.03em]">{r.name}</h3>
+                    <p className="text-sm text-muted-foreground">Product</p><h3 className="text-2xl font-medium leading-tight tracking-[-0.01em]">{r.name}</h3>
                     <div className="mt-5 grid grid-cols-2 gap-3">
                       {[["Version", `v${latest(p).n}`], ["Last published", fmtDate(latest(p).publishedAt)], ["Readiness", `${pct(r)}%`], ["Public views", String(p.views)]].map(([k, v]) => <div key={k} className="rounded-2xl border border-border px-4 py-3"><p className="text-sm text-muted-foreground">{k}</p><p className="tnum mt-0.5 text-lg font-medium">{v}</p></div>)}
                     </div>
@@ -103,7 +103,7 @@ export function PassportDetail({ id }: { id: string }) {
   const doReissue = () => { if (!r) return; const x = publish(r.id, true); if (x.ok) { toast.success("New version published"); setDiff(false); } else toast.error(x.error ?? "Failed"); };
   return (
     <>
-      <button onClick={() => navigate("/passports")} className="mb-3 inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Passports</button>
+      <button onClick={() => navigate("/passports")} className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Passports</button>
       <PageHeader title={r?.name ?? p.id} subtitle={p.id} actions={<>
         <PassportChip p={p} /><Button variant="outline" onClick={() => setQr(true)}><QrCode className="size-4" />QR and label</Button>
         <Button variant="outline" onClick={() => dl(`${p.id}.json`, JSON.stringify({ id: p.id, status: p.status, version: latest(p).n, data: latest(p).snapshot }, null, 2))}><Download className="size-4" />Export passport</Button>
@@ -112,7 +112,7 @@ export function PassportDetail({ id }: { id: string }) {
         {p.status === "revoked" && <Banner tone="red"><Ban className="size-4" />Revoked {fmtDate(p.revokedAt)}. Reason: {p.revokeReason}. The public page shows a withdrawn notice.</Banner>}
         {reissue && <Banner tone="amber" action={<div className="flex gap-2"><Button size="sm" onClick={() => setDiff(true)}>Review changes</Button></div>}><RefreshCw className="size-4" />This passport has {d.length} unpublished change{d.length > 1 ? "s" : ""}. The public page still shows version {latest(p).n}.</Banner>}
         <Card className="p-6">
-          <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Public link</p>
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Public link</p>
           <div className="mt-2 flex flex-wrap items-center gap-3"><span className="mono break-all rounded-xl bg-muted px-3 py-2 text-sm">{link}</span>
             <Button size="sm" variant="outline" onClick={() => { navigator.clipboard?.writeText(link); toast.success("Link copied"); }}><Copy className="size-4" />Copy</Button>
             <Button size="sm" variant="outline" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />Preview</Button></div>
@@ -123,7 +123,7 @@ export function PassportDetail({ id }: { id: string }) {
           <div className="mt-3 divide-y divide-border">
             {[...p.versions].reverse().map((v) => (
               <div key={v.n} className="flex flex-wrap items-center gap-3 py-3">
-                <span className="mono w-10 font-bold">v{v.n}</span>
+                <span className="mono w-10 font-semibold">v{v.n}</span>
                 {v.n === latest(p).n ? <Chip tone={p.status === "revoked" ? "red" : "green"}>{p.status === "revoked" ? "Revoked" : "Current"}</Chip> : <Chip>Superseded</Chip>}
                 <div className="min-w-0 flex-1 text-sm"><p className="font-semibold">{fmtDateTime(v.publishedAt)}</p><p className="text-xs text-muted-foreground">Signed by {v.signerName}, {ROLE_LABEL[v.signerRole as keyof typeof ROLE_LABEL] ?? v.signerRole}</p></div>
                 <Button size="sm" variant="ghost" onClick={() => window.open(v.n === latest(p).n ? `/p/${p.id}` : `/p/${p.id}?version=${v.n}`, "_blank")}><ExternalLink className="size-4" />Preview</Button>
@@ -136,7 +136,7 @@ export function PassportDetail({ id }: { id: string }) {
       <QrDialog open={qr} onClose={() => setQr(false)} id={p.id} name={r?.name ?? ""} />
       <Modal open={diff} onClose={() => setDiff(false)} wide title="Review changes" description={`Changes since version ${latest(p).n}`}
         footer={<><Button variant="outline" onClick={() => { setDiff(false); setDis(true); }} disabled={!w.canWrite}>Dismiss</Button><Button disabled={!w.canWrite} onClick={doReissue}>Reissue as version {latest(p).n + 1}</Button></>}>
-        <div className="space-y-3">{d.map((x) => <div key={x.key} className="rounded-2xl border border-border p-3 text-sm"><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{x.label}</p><p className="mt-1 text-muted-foreground line-through">{x.from}</p><p className="font-semibold text-success">{x.to}</p></div>)}</div>
+        <div className="space-y-3">{d.map((x) => <div key={x.key} className="rounded-2xl border border-border p-3 text-sm"><p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{x.label}</p><p className="mt-1 text-muted-foreground line-through">{x.from}</p><p className="font-semibold text-success">{x.to}</p></div>)}</div>
       </Modal>
       <Confirm open={dis} onClose={() => setDis(false)} title="Dismiss these changes?" confirmLabel="Dismiss" reason="Reason" body={<p>The public passport stays at version {latest(p).n}. The flag returns if the data changes again.</p>} onConfirm={(reason) => { dismissReissue(p.id, reason); toast.success("Changes dismissed"); }} />
       <Confirm open={rev} onClose={() => setRev(false)} title="Revoke this passport?" confirmLabel="Revoke passport" danger reason="Reason for revoking" body={<p>The public page will show that the manufacturer withdrew this passport. This cannot be undone.</p>} onConfirm={(reason) => revoke(p.id, reason)} />

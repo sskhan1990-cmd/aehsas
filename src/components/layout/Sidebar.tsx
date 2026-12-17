@@ -17,7 +17,7 @@ function useDensity() {
 
 function Tip({ children, show }: { children: ReactNode; show: boolean }) {
   if (!show) return null;
-  return <span role="tooltip" className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-lg bg-[#0a1230] px-2.5 py-1.5 text-xs font-bold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{children}</span>;
+  return <span role="tooltip" className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{children}</span>;
 }
 
 function ProfileModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -31,7 +31,7 @@ function ProfileModal({ open, onClose }: { open: boolean; onClose: () => void })
       <div className="flex items-center gap-4"><Avatar name={name || u.name} size={56} /><div><p className="font-semibold">{u.name}</p><p className="text-sm text-muted-foreground">{u.email}</p></div></div>
       <div className="mt-5"><Field label="Full name">{(a) => <Input {...a} value={name} onChange={(e) => setName(e.target.value)} />}</Field></div>
       <dl className="mt-5 divide-y divide-border rounded-2xl border border-border">{rows.map(([k, v]) => <div key={k} className="flex items-center justify-between gap-4 px-4 py-2.5 text-sm"><dt className="text-muted-foreground">{k}</dt><dd className="truncate font-semibold">{v}</dd></div>)}</dl>
-      <button className="mt-4 text-sm font-bold text-primary hover:underline" onClick={() => toast.success(`Password reset link sent to ${u.email}`)}>Send me a password reset link</button>
+      <button className="mt-4 text-sm font-medium text-primary hover:underline" onClick={() => toast.success(`Password reset link sent to ${u.email}`)}>Send me a password reset link</button>
     </Modal>
   );
 }
@@ -50,19 +50,19 @@ function AccountMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
   const go = (to: string) => { setOpen(false); navigate(to); onNavigate?.(); };
   const days = ws ? Math.max(0, daysFromNow(ws.trialEnds)) : 0;
   const item = (icon: ReactNode, label: string, onClick: () => void, extra?: string) => (
-    <button role="menuitem" onClick={onClick} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-muted", extra)}>{icon}{label}</button>);
+    <button role="menuitem" onClick={onClick} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted", extra)}>{icon}{label}</button>);
   const wsName = ws?.name ?? "AEhsas platform";
   return (
     <div ref={box} className="relative">
       <button onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={`Workspace menu, ${wsName}`}
         className={cn("group relative flex w-full items-center gap-3 rounded-2xl bg-white p-2 text-left  transition hover:bg-white", collapsed && "justify-center")}>
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-foreground text-base font-semibold text-white">{wsName[0]}</span>
-        {!collapsed && <><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold leading-tight">{wsName}</span><span className="block truncate text-xs text-muted-foreground">{ws ? `${stateLabel[ws.state]}${ws.state === "trial" ? `, ${days} days left` : ""}` : "Platform"}</span></span><ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" /></>}
+        {!collapsed && <><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium leading-tight">{wsName}</span><span className="block truncate text-xs text-muted-foreground">{ws ? `${stateLabel[ws.state]}${ws.state === "trial" ? `, ${days} days left` : ""}` : "Platform"}</span></span><ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" /></>}
         {!open && <Tip show={collapsed}>{wsName}</Tip>}
       </button>
       {open && (
         <div role="menu" className={cn("absolute z-50 w-[min(300px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-white shadow-2xl", collapsed ? "left-full top-0 ml-3" : "left-0 top-full mt-2")}>
-          {ws && <div className="border-b border-border bg-muted/50 px-4 py-3"><p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Workspace</p><p className="font-bold">{ws.name}</p><p className="text-xs text-muted-foreground">{ws.country} · {stateLabel[ws.state]}{ws.state === "trial" ? `, ${days} days left` : ""}</p></div>}
+          {ws && <div className="border-b border-border bg-muted/50 px-4 py-3"><p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Workspace</p><p className="font-semibold">{ws.name}</p><p className="text-xs text-muted-foreground">{ws.country} · {stateLabel[ws.state]}{ws.state === "trial" ? `, ${days} days left` : ""}</p></div>}
           <div className="p-1.5">
             {item(<Building2 className="size-4" />, "Company settings", () => go("/settings?tab=company"))}
             {mgr && item(<UsersIcon className="size-4" />, "Team and roles", () => go("/settings?tab=team"))}
@@ -89,11 +89,11 @@ export function UserMenu() {
   const u = me.user, ws = me.ws; const mgr = me.role === "owner" || me.role === "admin";
   const go = (to: string) => { setOpen(false); navigate(to); };
   const item = (icon: ReactNode, label: string, onClick: () => void, extra?: string) => (
-    <button role="menuitem" onClick={onClick} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-muted", extra)}>{icon}{label}</button>);
+    <button role="menuitem" onClick={onClick} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted", extra)}>{icon}{label}</button>);
   return (
     <div ref={box} className="relative">
       <button onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={`Your account, ${u.name}`} className="flex items-center gap-2 rounded-2xl bg-white p-1.5 pr-3  transition hover:bg-white">
-        <Avatar name={u.name} size={36} /><span className="hidden min-w-0 text-left sm:block"><span className="block max-w-[140px] truncate text-sm font-bold leading-tight">{u.name}</span><span className="block text-[11px] text-muted-foreground">{u.platformAdmin && !me.viewAs ? "Platform admin" : ROLE_LABEL[me.role]}</span></span><ChevronsUpDown className="hidden size-4 text-muted-foreground sm:block" />
+        <Avatar name={u.name} size={36} /><span className="hidden min-w-0 text-left sm:block"><span className="block max-w-[140px] truncate text-sm font-medium leading-tight">{u.name}</span><span className="block text-xs text-muted-foreground">{u.platformAdmin && !me.viewAs ? "Platform admin" : ROLE_LABEL[me.role]}</span></span><ChevronsUpDown className="hidden size-4 text-muted-foreground sm:block" />
       </button>
       {open && (
         <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-[min(300px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-white shadow-2xl">
@@ -130,10 +130,10 @@ export function Sidebar({ onNavigate, collapsed = false, onToggle }: { onNavigat
       <nav aria-label="Main" className={cn("-mx-2 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-1 [scrollbar-width:none]", d >= 2 ? "mt-2" : d ? "mt-3" : "mt-5")}>
         {NAV.map((g, i) => (
           <div key={i} className={cn("space-y-1", i > 0 && "border-t border-border", i > 0 && (d >= 2 ? "mt-1 pt-1" : d ? "mt-1.5 pt-1.5" : "mt-2 pt-2"))}>
-            {g.label && !collapsed && <p className={cn("px-3.5 mono text-[11px] font-normal text-muted-foreground", "pb-0.5 pt-0.5")}>{g.label}</p>}
+            {g.label && !collapsed && <p className={cn("px-3.5 pb-0.5 pt-0.5 text-xs font-medium text-muted-foreground")}>{g.label}</p>}
             {g.items.filter((it) => !it.roles || it.roles.includes(me.role)).map((it) => (
               <a key={it.path} href={it.path} aria-current={active(it.path) ? "page" : undefined} aria-label={collapsed ? it.label : undefined} onClick={(e) => { e.preventDefault(); navigate(it.path); onNavigate?.(); }}
-                className={cn("group relative flex items-center rounded-2xl text-sm font-semibold transition-all", collapsed ? (d ? "size-10" : "size-12") + " mx-auto justify-center" : d >= 1 ? "gap-3 px-3.5 py-1.5" : "gap-3 px-3.5 py-2.5", active(it.path) ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+                className={cn("group relative flex items-center rounded-2xl text-sm font-medium transition-all", collapsed ? (d ? "size-10" : "size-12") + " mx-auto justify-center" : d >= 1 ? "gap-3 px-3.5 py-1.5" : "gap-3 px-3.5 py-2.5", active(it.path) ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
                 <it.icon className={cn("size-[18px] shrink-0", active(it.path) && "text-coral")} strokeWidth={2.1} />{!collapsed && it.label}<Tip show={collapsed}>{it.label}</Tip>
               </a>
             ))}
@@ -142,19 +142,19 @@ export function Sidebar({ onNavigate, collapsed = false, onToggle }: { onNavigat
       </nav>
       {ws && (() => { const it = SETTINGS_ITEM; const on = active(it.path); return (
         <a href={it.path} aria-current={on ? "page" : undefined} aria-label={collapsed ? it.label : undefined} onClick={(e) => { e.preventDefault(); navigate("/settings?tab=company"); onNavigate?.(); }}
-          className={cn("group relative mt-2 flex items-center rounded-2xl text-sm font-semibold transition-all", collapsed ? "mx-auto size-11 justify-center" : d >= 2 ? "gap-3 px-3.5 py-1.5" : "gap-3 px-3.5 py-2.5", on ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+          className={cn("group relative mt-2 flex items-center rounded-2xl text-sm font-medium transition-all", collapsed ? "mx-auto size-11 justify-center" : d >= 2 ? "gap-3 px-3.5 py-1.5" : "gap-3 px-3.5 py-2.5", on ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
           <it.icon className={cn("size-[18px] shrink-0", on && "text-coral")} strokeWidth={2.1} />{!collapsed && it.label}<Tip show={collapsed}>{it.label}</Tip>
         </a>); })()}
       {ws && (collapsed ? (
         <button onClick={() => mgr && (navigate("/settings?tab=billing"), onNavigate?.())} aria-label={`Plan: ${planLine}`} className={cn("group relative mx-auto mt-3 flex flex-col items-center justify-center rounded-2xl bg-foreground text-white", d ? "size-10" : "size-12")}>
-          <span className="text-base font-semibold leading-none">{ws.state === "trial" ? days : ws.state === "active" ? "OK" : "!"}</span><span className="text-[9px] font-bold uppercase text-white/70">{ws.state === "trial" ? "days" : "plan"}</span><Tip show>{planLine}</Tip>
+          <span className="text-base font-semibold leading-none">{ws.state === "trial" ? days : ws.state === "active" ? "OK" : "!"}</span><span className="text-xs font-medium uppercase text-white/70">{ws.state === "trial" ? "days" : "plan"}</span><Tip show>{planLine}</Tip>
         </button>
       ) : (
         <div {...(mgr && d >= 2 ? { role: "button", tabIndex: 0, onClick: () => { navigate("/settings?tab=billing"); onNavigate?.(); }, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter") { navigate("/settings?tab=billing"); onNavigate?.(); } } } : {})} className={cn("mt-2 rounded-2xl border border-border bg-muted/60", d ? "p-3" : "p-4", mgr && d >= 2 && "cursor-pointer hover:bg-muted")}>
-          {d < 2 && <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{ws.state === "trial" ? "Free trial" : "Plan"}</p>}
+          {d < 2 && <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{ws.state === "trial" ? "Free trial" : "Plan"}</p>}
           {ws.state === "trial" && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-coral" style={{ width: `${used}%` }} /></div>}
-          <p className="mt-2 text-sm font-semibold">{ws.state === "trial" ? `Your trial ends in ${days} ${days === 1 ? "day" : "days"}` : planLine}</p>
-          {mgr && d < 2 && <button onClick={() => { navigate("/settings?tab=billing"); onNavigate?.(); }} className="mt-2.5 w-full rounded-xl bg-foreground py-2 text-xs font-semibold text-white transition hover:bg-foreground/90">{ws.state === "active" ? "Manage plan" : "Choose a plan"}</button>}
+          <p className="mt-2 text-sm font-medium">{ws.state === "trial" ? `Your trial ends in ${days} ${days === 1 ? "day" : "days"}` : planLine}</p>
+          {mgr && d < 2 && <button onClick={() => { navigate("/settings?tab=billing"); onNavigate?.(); }} className="mt-2.5 w-full rounded-xl bg-foreground py-2 text-xs font-medium text-white transition hover:bg-foreground/90">{ws.state === "active" ? "Manage plan" : "Choose a plan"}</button>}
         </div>
       ))}
     </div>
