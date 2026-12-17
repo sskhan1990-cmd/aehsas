@@ -84,12 +84,15 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
 
 function useDialog(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null);
+  // Keep the latest onClose in a ref. Depending on it directly re-ran this effect on every parent render,
+  // which refocused the first field and dropped what the person was typing.
+  const closeRef = useRef(onClose); closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     document.body.style.overflow = "hidden";
     const h = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.stopPropagation(); onClose(); }
+      if (e.key === "Escape") { e.stopPropagation(); closeRef.current(); }
       if (e.key === "Tab" && ref.current) {
         const f = ref.current.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select,textarea,a[href],[tabindex]:not([tabindex="-1"])');
         if (!f.length) return;
@@ -101,7 +104,7 @@ function useDialog(open: boolean, onClose: () => void) {
     document.addEventListener("keydown", h);
     const t = setTimeout(() => ref.current?.querySelector<HTMLElement>("[data-autofocus],input,textarea,select")?.focus(), 30);
     return () => { document.removeEventListener("keydown", h); document.body.style.overflow = ""; clearTimeout(t); prev?.focus?.(); };
-  }, [open, onClose]);
+  }, [open]);
   return ref;
 }
 
