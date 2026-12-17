@@ -1,53 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Bell, ChevronDown, Eye, LogOut, Menu, Search, Shield, ShieldCheck, X } from "lucide-react";
-import { NAV, SETTINGS_ITEM } from "@/nav";
+import { Bell, Eye, Menu, Search, ShieldCheck, X } from "lucide-react";
+import { Sidebar } from "./Sidebar";
 import { navigate, usePath } from "@/lib/router";
 import { exitViewAs, logout, useDB, useMe } from "@/lib/store";
-import { claimStatus, daysFromNow, evidenceStatus, needsReissue, ROLE_LABEL } from "@/lib/rules";
-import { Avatar, Banner, Button, cn } from "../ui/ui";
+import { claimStatus, daysFromNow, evidenceStatus, needsReissue } from "@/lib/rules";
+import { Banner, Button, cn } from "../ui/ui";
 
 export function Logo({ light }: { light?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
       <div className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-cyan shadow-[0_8px_18px_-6px_rgba(10,92,255,0.8)]"><ShieldCheck className="size-5 text-white" strokeWidth={2.4} /></div>
       <span className={cn("text-xl font-extrabold tracking-tight", light && "text-white")}>AEhsas</span>
-    </div>
-  );
-}
-
-function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const path = usePath().split("?")[0];
-  const me = useMe();
-  const active = (p: string) => (p === "/" ? path === "/" : path === p || path.startsWith(p + "/"));
-  const ws = me.ws;
-  const trialDays = ws ? Math.max(0, daysFromNow(ws.trialEnds)) : 0;
-  const Item = ({ p, label, Icon }: { p: string; label: string; Icon: any }) => (
-    <a href={p} aria-current={active(p) ? "page" : undefined} onClick={(e) => { e.preventDefault(); navigate(p); onNavigate?.(); }}
-      className={cn("flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition-all", active(p) ? "bg-primary text-white shadow-[0_10px_22px_-8px_rgba(10,92,255,0.8)]" : "text-muted-foreground hover:bg-white hover:text-foreground")}>
-      <Icon className="size-[18px]" strokeWidth={2.1} />{label}
-    </a>
-  );
-  return (
-    <div className="flex h-full flex-col px-4 py-6">
-      <div className="px-2"><Logo /></div>
-      <nav aria-label="Main" className="mt-8 flex-1 space-y-5 overflow-y-auto">
-        {NAV.map((g, i) => (
-          <div key={i} className="space-y-1">
-            {g.label && <p className="px-3.5 pb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground/70">{g.label}</p>}
-            {g.items.filter((it) => !it.roles || it.roles.includes(me.role)).map((it) => <Item key={it.path} p={it.path} label={it.label} Icon={it.icon} />)}
-          </div>
-        ))}
-      </nav>
-      <div className="mt-4 space-y-3">
-        {ws && (
-          <div className="rounded-2xl bg-gradient-to-br from-navy to-primary p-4 text-white">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-white/70">Plan</p>
-            <p className="mt-1 text-sm font-extrabold">{ws.state === "trial" ? `Trial, ${trialDays} days left` : ws.state === "active" ? "Active" : ws.state === "lapsed" ? "Lapsed, read only" : ws.state === "cancelled" ? "Cancelled" : "Suspended"}</p>
-            {(me.role === "owner" || me.role === "admin") && <button onClick={() => { navigate("/settings?tab=billing"); onNavigate?.(); }} className="mt-2 text-xs font-bold text-white/90 underline-offset-2 hover:underline">{ws.state === "active" ? "Manage plan" : "Choose a plan"}</button>}
-          </div>
-        )}
-        <Item p={SETTINGS_ITEM.path} label={SETTINGS_ITEM.label} Icon={SETTINGS_ITEM.icon} />
-      </div>
     </div>
   );
 }
@@ -116,35 +79,16 @@ function Notifications() {
   );
 }
 
-function UserMenu() {
-  const me = useMe(); const [open, setOpen] = useState(false);
-  if (!me.user) return null;
-  return (
-    <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex items-center gap-3 rounded-2xl bg-white/80 py-1.5 pl-1.5 pr-3 shadow-sm hover:bg-white">
-        <Avatar name={me.user.name} size={36} />
-        <span className="hidden text-left sm:block"><span className="block text-sm font-bold leading-tight">{me.user.name}</span><span className="block text-xs text-muted-foreground">{me.user.platformAdmin ? "Platform admin" : ROLE_LABEL[me.user.role]}</span></span>
-        <ChevronDown className="size-4 text-muted-foreground" />
-      </button>
-      {open && (
-        <div className="absolute right-0 top-14 z-40 w-60 overflow-hidden rounded-2xl border border-border bg-white p-1.5 shadow-2xl" onMouseLeave={() => setOpen(false)}>
-          <p className="px-3 py-2 text-xs text-muted-foreground">{me.user.email}</p>
-          {me.user.platformAdmin && <button onClick={() => { navigate("/admin"); setOpen(false); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-primary hover:bg-primary-soft"><Shield className="size-4" />Platform admin</button>}
-          <button onClick={() => { logout(); navigate("/login"); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-muted"><LogOut className="size-4" />Sign out</button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function Shell({ children }: { children: ReactNode }) {
   const me = useMe(); const [sheet, setSheet] = useState(false); const path = usePath();
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem("aehsas.sidebar") === "1"; } catch { return false; } });
+  const toggle = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem("aehsas.sidebar", n ? "1" : "0"); } catch {} return n; });
   useEffect(() => setSheet(false), [path]);
   const ws = me.ws;
   return (
     <div className="flex min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:font-bold">Skip to content</a>
-      <aside className="glass sticky top-0 hidden h-screen w-[264px] shrink-0 border-r border-white/70 lg:block"><Sidebar /></aside>
+      <aside className={cn("glass sticky top-0 z-40 hidden h-screen shrink-0 border-r border-white/70 transition-[width] duration-200 lg:block", collapsed ? "w-[84px]" : "w-[264px]")}><Sidebar collapsed={collapsed} onToggle={toggle} /></aside>
       {sheet && (
         <div className="fixed inset-0 z-50 lg:hidden"><div className="absolute inset-0 bg-[#0a1230]/45 backdrop-blur-sm" onClick={() => setSheet(false)} />
           <div className="relative h-full w-[280px] bg-white shadow-2xl animate-in slide-in-from-left"><button aria-label="Close menu" onClick={() => setSheet(false)} className="absolute right-3 top-4 rounded-lg p-1.5 hover:bg-muted"><X className="size-5" /></button><Sidebar onNavigate={() => setSheet(false)} /></div>
@@ -159,7 +103,7 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
         <header className="sticky top-0 z-30 flex items-center gap-3 bg-background/70 px-4 py-4 backdrop-blur-xl sm:px-8">
           <button aria-label="Open menu" onClick={() => setSheet(true)} className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/80 shadow-sm lg:hidden"><Menu className="size-5" /></button>
-          <GlobalSearch /><div className="hidden flex-1 sm:block" /><Notifications /><UserMenu />
+          <GlobalSearch /><div className="hidden flex-1 sm:block" /><Notifications />
         </header>
         <main id="main" className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-16 pt-2 sm:px-8">
           <div className="space-y-4">

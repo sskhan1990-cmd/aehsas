@@ -280,6 +280,11 @@ export function adminRevoke(passportId: string, reason: string) {
   audit("Revoked passport", `${passportId}: ${reason}`, { wsId: p?.wsId ?? null, support: true }); emit();
 }
 export function setPlatformSettings(s: Partial<DB["settings"]>) { if (!isAdmin()) return; patch({ settings: { ...db.settings, ...s } }); audit("Changed platform settings", Object.keys(s).join(", "), { wsId: null, support: true }); emit(); }
+export function updateProfile(name: string): boolean {
+  const me = whoAmI(); const n = name.trim();
+  if (!me.user || !n || me.viewAs) return false;
+  patch({ users: db.users.map((u) => (u.id === me.user!.id ? { ...u, name: n } : u)) }); emit(); return true;
+}
 export function dismissChecklist() { const me = whoAmI(); session = { ...session, dismissedChecklist: { ...session.dismissedChecklist, [me.wsId!]: true } }; emit(); }
 
 export { diffSnapshots };
