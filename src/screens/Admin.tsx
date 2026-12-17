@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Eye, LogOut, Pencil, Shield } from "lucide-react";
+import { ArrowLeft, Building2, Eye, LayoutDashboard, LogOut, Pencil, QrCode, ScrollText, Settings as Cog, Shield, Users as UsersIcon } from "lucide-react";
 import { toast } from "sonner";
 import { navigate, usePath, match } from "@/lib/router";
 import { adminDisableUser, adminResetPassword, adminRevoke, exitViewAs, extendTrial, logout, setPlatformSettings, setWsState, startViewAs, useDB, useMe } from "@/lib/store";
@@ -8,7 +8,7 @@ import type { WsState } from "@/lib/types";
 import { Avatar, Button, Card, Chip, Confirm, DataTable, Empty, Field, Input, PageHeader, Select, Textarea, cn } from "@/components/ui/ui";
 import { Logo } from "@/components/layout/Shell";
 
-const TABS = [["", "Overview"], ["workspaces", "Workspaces"], ["users", "Users"], ["passports", "Passports"], ["audit", "Audit log"], ["settings", "Platform settings"]] as const;
+const TABS = [["", "Overview", LayoutDashboard], ["workspaces", "Workspaces", Building2], ["users", "Users", UsersIcon], ["passports", "Passports", QrCode], ["audit", "Audit log", ScrollText], ["settings", "Platform settings", Cog]] as const;
 const tone = (s: WsState) => (s === "active" ? "green" : s === "trial" ? "blue" : s === "lapsed" ? "amber" : "red") as any;
 
 export function Admin() {
@@ -16,15 +16,27 @@ export function Admin() {
   if (!me.user?.platformAdmin) return <NotFound />;
   const seg = path.replace(/^\/admin\/?/, "").split("/");
   const wsDetail = match(path, "/admin/workspaces/:id");
+  const view = wsDetail ? <WorkspaceDetail id={wsDetail.id} /> : seg[0] === "workspaces" ? <Workspaces /> : seg[0] === "users" ? <Users /> : seg[0] === "passports" ? <AllPassports /> : seg[0] === "audit" ? <AuditAll /> : seg[0] === "settings" ? <PlatformSettings /> : <Overview />;
+  const link = (k: string) => `/admin${k ? "/" + k : ""}`;
   return (
-    <div className="min-h-screen">
-      <div className="bg-navy-deep text-white"><div className="mx-auto flex max-w-[1200px] items-center gap-4 px-5 py-3">
-        <Logo light /><Chip className="bg-white text-primary"><Shield className="size-3" />Platform admin</Chip><div className="flex-1" />
-        <button onClick={() => { exitViewAs(); navigate("/"); }} className="text-sm font-bold text-white/80 hover:text-white">Open my app</button>
-        <button onClick={() => { logout(); navigate("/login"); }} className="flex items-center gap-1.5 text-sm font-bold text-white/80 hover:text-white"><LogOut className="size-4" />Sign out</button></div></div>
-      <div className="mx-auto max-w-[1200px] px-5 pb-16 pt-6">
-        <nav aria-label="Admin" className="mb-6 flex flex-wrap gap-1 rounded-2xl bg-white/80 p-1.5 shadow-sm">{TABS.map(([k, l]) => { const on = (seg[0] ?? "") === k; return <a key={k} href={`/admin${k ? "/" + k : ""}`} onClick={(e) => { e.preventDefault(); navigate(`/admin${k ? "/" + k : ""}`); }} className={cn("rounded-xl px-4 py-2 text-sm font-bold", on ? "bg-primary text-white" : "text-muted-foreground hover:bg-muted")}>{l}</a>; })}</nav>
-        {wsDetail ? <WorkspaceDetail id={wsDetail.id} /> : seg[0] === "workspaces" ? <Workspaces /> : seg[0] === "users" ? <Users /> : seg[0] === "passports" ? <AllPassports /> : seg[0] === "audit" ? <AuditAll /> : seg[0] === "settings" ? <PlatformSettings /> : <Overview />}
+    <div className="flex min-h-screen">
+      <aside className="glass sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-white/70 px-4 py-6 lg:flex">
+        <div className="px-2"><Logo /></div>
+        <div className="mt-4 px-2"><Chip tone="navy"><Shield className="size-3" />Platform admin</Chip></div>
+        <nav aria-label="Admin" className="mt-8 flex-1 space-y-1">
+          {TABS.map(([k, l, I]) => { const on = (seg[0] ?? "") === k; return (
+            <a key={k} href={link(k)} aria-current={on ? "page" : undefined} onClick={(e) => { e.preventDefault(); navigate(link(k)); }}
+              className={cn("flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition-all", on ? "bg-primary text-white shadow-[0_10px_22px_-8px_rgba(10,92,255,0.8)]" : "text-muted-foreground hover:bg-white hover:text-foreground")}><I className="size-[18px]" strokeWidth={2.1} />{l}</a>); })}
+        </nav>
+        <div className="space-y-1">
+          <button onClick={() => { exitViewAs(); navigate("/"); }} className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-white hover:text-foreground"><Eye className="size-[18px]" />Open my app</button>
+          <button onClick={() => { logout(); navigate("/login"); }} className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-white hover:text-foreground"><LogOut className="size-[18px]" />Sign out</button>
+        </div>
+      </aside>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-3 bg-navy-deep px-4 py-3 text-white lg:hidden"><Logo light /><Chip className="bg-white text-primary">Admin</Chip><div className="flex-1" /><button onClick={() => { logout(); navigate("/login"); }} aria-label="Sign out"><LogOut className="size-5" /></button></div>
+        <nav aria-label="Admin sections" className="flex gap-1 overflow-x-auto px-4 pt-4 lg:hidden">{TABS.map(([k, l]) => { const on = (seg[0] ?? "") === k; return <a key={k} href={link(k)} onClick={(e) => { e.preventDefault(); navigate(link(k)); }} className={cn("shrink-0 rounded-xl px-3.5 py-2 text-sm font-bold", on ? "bg-primary text-white" : "bg-white text-muted-foreground")}>{l}</a>; })}</nav>
+        <main className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 sm:px-8">{view}</main>
       </div>
     </div>
   );
