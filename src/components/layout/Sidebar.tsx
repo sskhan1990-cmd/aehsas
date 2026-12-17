@@ -130,7 +130,7 @@ export function Sidebar({ onNavigate, collapsed = false, onToggle }: { onNavigat
       <nav aria-label="Main" className={cn("-mx-2 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-1 [scrollbar-width:none]", d >= 2 ? "mt-2" : d ? "mt-3" : "mt-5")}>
         {NAV.map((g, i) => (
           <div key={i} className={cn("space-y-1", i > 0 && "border-t border-border", i > 0 && (d >= 2 ? "mt-1 pt-1" : d ? "mt-1.5 pt-1.5" : "mt-2 pt-2"))}>
-            {g.label && !collapsed && d < 3 && <p className={cn("px-3.5 mono text-[11px] font-normal text-muted-foreground", "pb-0.5 pt-0.5")}>{g.label}</p>}
+            {g.label && !collapsed && <p className={cn("px-3.5 mono text-[11px] font-normal text-muted-foreground", "pb-0.5 pt-0.5")}>{g.label}</p>}
             {g.items.filter((it) => !it.roles || it.roles.includes(me.role)).map((it) => (
               <a key={it.path} href={it.path} aria-current={active(it.path) ? "page" : undefined} aria-label={collapsed ? it.label : undefined} onClick={(e) => { e.preventDefault(); navigate(it.path); onNavigate?.(); }}
                 className={cn("group relative flex items-center rounded-2xl text-sm font-semibold transition-all", collapsed ? (d ? "size-10" : "size-12") + " mx-auto justify-center" : d >= 1 ? "gap-3 px-3.5 py-1.5" : "gap-3 px-3.5 py-2.5", active(it.path) ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
