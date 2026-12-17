@@ -6,9 +6,9 @@ import { nowIso } from "@/lib/rules";
 import { Button, Checkbox, Chip, Field, Input, Modal, Segmented } from "@/components/ui/ui";
 
 export function MaterialPicker({ open, onClose, selected, onDone }: { open: boolean; onClose: () => void; selected: string[]; onDone: (ids: string[]) => void }) {
-  const w = useWs(); const [sel, setSel] = useState<string[]>(selected); const [adding, setAdding] = useState(false); const [name, setName] = useState(""); const [origin, setOrigin] = useState(""); const [type, setType] = useState<"material" | "component">("material");
+  const w = useWs(); const [sel, setSel] = useState<string[]>(selected); const [adding, setAdding] = useState(false); const [name, setName] = useState(""); const [origin, setOrigin] = useState(""); const [comp, setComp] = useState(""); const [type, setType] = useState<"material" | "component">("material");
   useEffect(() => { if (open) { setSel(selected); setAdding(false); } }, [open]); // eslint-disable-line
-  const addNew = () => { if (!name.trim()) return; const id = newId("m"); if (save("materials", { id, wsId: w.me.wsId!, name: name.trim(), type, origin: origin.trim(), updatedAt: nowIso() }, type)) { setSel((s) => [...s, id]); setAdding(false); setName(""); setOrigin(""); } };
+  const addNew = () => { if (!name.trim()) return; const id = newId("m"); if (save("materials", { id, wsId: w.me.wsId!, name: name.trim(), type, origin: origin.trim(), composition: comp.trim(), updatedAt: nowIso() }, type)) { setSel((s) => [...s, id]); setAdding(false); setName(""); setOrigin(""); } };
   return (
     <Modal open={open} onClose={onClose} title="Choose materials and components" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={() => { onDone(sel); onClose(); }}>Use {sel.length} selected</Button></>}>
       <div className="space-y-3">
@@ -17,12 +17,13 @@ export function MaterialPicker({ open, onClose, selected, onDone }: { open: bool
             <Segmented label="Type" value={type} onChange={setType} options={[{ value: "material", label: "Material" }, { value: "component", label: "Component" }]} />
             <Field label="Name" required>{(a) => <Input {...a} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
             <Field label="Origin">{(a) => <Input {...a} value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Country" />}</Field>
+            <Field label="Composition">{(a) => <Input {...a} value={comp} onChange={(e) => setComp(e.target.value)} placeholder="100% solid oak" />}</Field>
             <div className="flex gap-2"><Button size="sm" onClick={addNew}>Add and select</Button><Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
           </div>
         ) : <Button variant="secondary" className="w-full" onClick={() => setAdding(true)}><Plus className="size-4" />Add new</Button>}
         <div className="divide-y divide-border">
           {w.materials.filter((m) => !m.archived).map((m) => (
-            <div key={m.id} className="flex items-center justify-between py-2.5"><Checkbox checked={sel.includes(m.id)} onChange={(v) => setSel((s) => (v ? [...s, m.id] : s.filter((x) => x !== m.id)))} label={<span className="font-semibold">{m.name} <span className="font-normal text-muted-foreground">{m.origin}</span></span>} /><Chip tone={m.type === "material" ? "grey" : "blue"}>{m.type}</Chip></div>
+            <div key={m.id} className="flex items-center justify-between py-2.5"><Checkbox checked={sel.includes(m.id)} onChange={(v) => setSel((s) => (v ? [...s, m.id] : s.filter((x) => x !== m.id)))} label={<span className="font-semibold">{m.name} <span className="font-normal text-muted-foreground">{m.origin}</span>{m.composition && <span className="block text-xs font-normal text-muted-foreground">{m.composition}</span>}</span>} /><Chip tone={m.type === "material" ? "grey" : "blue"}>{m.type}</Chip></div>
           ))}
         </div>
       </div>

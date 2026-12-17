@@ -11,7 +11,7 @@ export interface Artisan {
   consent: "given" | "withdrawn" | "none"; visibility: "name" | "photo" | "all";
   archived?: boolean; archivedAt?: string;
 }
-export interface Material { id: string; wsId: string; name: string; type: "material" | "component"; origin: string; archived?: boolean; updatedAt: string }
+export interface Material { id: string; wsId: string; name: string; type: "material" | "component"; origin: string; composition?: string; archived?: boolean; updatedAt: string }
 export interface Evidence {
   id: string; wsId: string; name: string; type: string; assurance: Assurance; issuer: string; reportNo: string;
   validUntil: string; reviewedBy?: string; reviewedRole?: string; reviewedAt?: string; archived?: boolean; updatedAt: string;
@@ -25,7 +25,7 @@ export interface ProductRecord {
 }
 export interface Snapshot {
   org: string; name: string; category: string; code: string; kind: "product" | "batch"; productionDate: string; dimensions: string; weight: string;
-  factory: string; factoryCountry: string; materials: { name: string; type: string; origin: string }[]; substances: string;
+  factory: string; factoryCountry: string; materials: { name: string; type: string; origin: string; composition?: string }[]; substances: string;
   care: string; recycling: string; repair: string; disassembly: string; quantity: string; batchCode: string; image?: string;
 }
 export interface Version { n: number; publishedAt: string; signerName: string; signerRole: string; declaration: string; snapshot: Snapshot }
