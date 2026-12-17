@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Archive, Lock, Plus, RotateCcw, ShieldAlert } from "lucide-react";
+import { Archive, Lock, Plus, RotateCcw, ShieldAlert, Upload } from "lucide-react";
+import { navigate } from "@/lib/router";
 import { useWs } from "./common";
 import { archive, artisanPassports, newId, removeArtisanMedia, restore, save, withdrawConsent } from "@/lib/store";
 import { canManage } from "@/lib/rules";
@@ -16,7 +17,7 @@ export function Artisans() {
   const affected = edit ? artisanPassports(edit) : [];
   return (
     <>
-      <PageHeader title="Artisans" subtitle="The people behind your products. Shown publicly only with recorded consent." actions={<Button disabled={!w.canWrite} onClick={() => setEdit(blank())}><Plus className="size-4" />Add artisan</Button>} />
+      <PageHeader title="Artisans" subtitle="The people behind your products. Shown publicly only with recorded consent." actions={<div className="flex gap-2"><Button variant="secondary" disabled={!w.canWrite} onClick={() => navigate("/import")}><Upload className="size-4" />Import</Button><Button disabled={!w.canWrite} onClick={() => setEdit(blank())}><Plus className="size-4" />Add artisan</Button></div>} />
       <div className="mb-4 flex justify-end"><Checkbox checked={showArch} onChange={setShowArch} label="Archived" /></div>
       <DataTable ariaLabel="Artisans" rows={rows} onRowClick={setEdit} empty={<Empty title="Artisans are optional" body="Add the makers behind your products to give every passport a human face." action={w.canWrite ? <Button onClick={() => setEdit(blank())}>Add artisan</Button> : undefined} />}
         cols={[{ key: "p", header: "Photo", render: (a) => <Avatar name={a.publicName} src={a.photo} /> }, { key: "n", header: "Public name", render: (a) => <b>{a.publicName}</b> }, { key: "c", header: "Internal code", render: (a) => <span className="mono">{a.code}</span> }, { key: "r", header: "Role", render: (a) => a.role || "None" },

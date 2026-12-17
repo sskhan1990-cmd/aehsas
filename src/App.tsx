@@ -1,3 +1,4 @@
+import { ImportPage } from "@/screens/Import";
 import { useEffect } from "react";
 import { Toaster } from "sonner";
 import { match, navigate, usePath } from "@/lib/router";
@@ -21,6 +22,7 @@ function Routes({ path }: { path: string }) {
   if (p === "/") return <Dashboard />;
   if (p === "/products") return <Products />;
   if ((m = match(p, "/products/:id"))) return <ProductEditor key={m.id} id={m.id} />;
+  if (p === "/import") return <ImportPage />;
   if (p === "/materials") return <Materials />;
   if (p === "/factories") return <Factories />;
   if (p === "/artisans") return <Artisans />;

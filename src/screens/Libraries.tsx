@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Archive, Plus, RotateCcw } from "lucide-react";
+import { Archive, Plus, RotateCcw, Upload } from "lucide-react";
 import { useWs } from "./common";
+import { navigate } from "@/lib/router";
 import { archive, newId, restore, save } from "@/lib/store";
 import { fmtDate, nowIso } from "@/lib/rules";
 import type { Factory, Material } from "@/lib/types";
@@ -17,7 +18,7 @@ export function Materials() {
   const blank = (t?: "material" | "component"): Material => ({ id: newId("m"), wsId: w.me.wsId!, name: "", type: t ?? (type === "component" ? "component" : "material"), origin: "", composition: "", updatedAt: nowIso() });
   return (
     <>
-      <PageHeader title="Materials" subtitle="Materials are what products are made from, like wood, fabric and leather. Components are bought in parts, like screws, hinges and slides." actions={<Button disabled={!w.canWrite} onClick={() => setEdit(blank())}><Plus className="size-4" />Add</Button>} />
+      <PageHeader title="Materials" subtitle="Materials are what products are made from, like wood, fabric and leather. Components are bought in parts, like screws, hinges and slides." actions={<div className="flex gap-2"><Button variant="secondary" disabled={!w.canWrite} onClick={() => navigate("/import")}><Upload className="size-4" />Import</Button><Button disabled={!w.canWrite} onClick={() => setEdit(blank())}><Plus className="size-4" />Add</Button></div>} />
       <div className="mb-4 flex items-center justify-between gap-3"><Segmented label="Type" value={type} onChange={setType} options={[{ value: "all", label: "All", count: w.materials.filter((m) => !m.archived).length }, { value: "material", label: "Materials", count: w.materials.filter((m) => !m.archived && m.type === "material").length }, { value: "component", label: "Components", count: w.materials.filter((m) => !m.archived && m.type === "component").length }]} /><Checkbox checked={showArch} onChange={setShowArch} label="Archived" /></div>
       <DataTable ariaLabel="Materials and components" rows={rows} onRowClick={setEdit} empty={<Empty title="No materials yet" body="Add the materials and components your products are made of." action={w.canWrite ? <Button onClick={() => setEdit(blank())}>Add material</Button> : undefined} />}
         cols={[{ key: "n", header: "Name", render: (m) => <><b>{m.name}</b>{m.type === "component" && (m.facts?.partNo || m.facts?.supplier) && <span className="block text-xs text-muted-foreground">{[m.facts?.supplier, m.facts?.partNo].filter(Boolean).join(" · ")}</span>}</> }, { key: "t", header: "Type", render: (m) => <Chip tone={m.type === "material" ? "grey" : "blue"}>{m.type}</Chip> }, { key: "k", header: "Class", render: (m) => kindLabel(m) ?? "None" }, { key: "o", header: "Origin", render: (m) => m.origin || "None" }, { key: "co", header: "Composition", render: (m) => <span className="block max-w-[240px] truncate" title={m.composition}>{m.composition || "None"}</span> },

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Artisan, AuditEntry, DB, Evidence, Pack, ProductRecord, Role, Session, User, WsState } from "./types";
+import type { Artisan, AuditEntry, DB, Evidence, Material, Pack, ProductRecord, Role, Session, User, WsState } from "./types";
 import { seed } from "./sample";
 import { addDays, buildSnapshot, canManage, diffSnapshots, hashDiff, isReady, latest, nextPassportId, nowIso, passportDiff, recordStatus, suggestCode, uid, writable } from "./rules";
 import { toast } from "sonner";
@@ -103,6 +103,14 @@ export function createRecord(kind: "product" | "batch", name: string, category: 
   patch({ records: [r, ...db.records] });
   audit(`Created ${kind}`, name); emit();
   return r.id;
+}
+
+export function importBatch(sets: { records: ProductRecord[]; materials: Material[]; artisans: Artisan[] }, detail: string): boolean {
+  if (!canWrite()) return false;
+  const merge = <T extends { id: string }>(cur: T[], items: T[]) => { const by = new Map(items.map((i) => [i.id, i])); return [...items.filter((i) => !cur.some((c) => c.id === i.id)), ...cur.map((c) => by.get(c.id) ?? c)]; };
+  patch({ records: merge(db.records, sets.records), materials: merge(db.materials, sets.materials), artisans: merge(db.artisans, sets.artisans) });
+  audit("Imported from Excel", detail); emit();
+  return true;
 }
 
 export function codeTaken(code: string, exceptId: string) {

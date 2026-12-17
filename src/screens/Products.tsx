@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, ExternalLink, Lock, Plus, Search, Rocket, AlertCircle, Circle, ArrowLeft, Archive } from "lucide-react";
+import { Check, ExternalLink, Lock, Plus, Search, Rocket, AlertCircle, Circle, ArrowLeft, Archive, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useWs, RecordChip } from "./common";
 import { navigate } from "@/lib/router";
@@ -26,7 +26,7 @@ export function Products() {
   return (
     <>
       <PageHeader title="Products" subtitle="Products and batches in one list. Each gets its own passport."
-        actions={<Button disabled={!w.canWrite} onClick={() => setAdd(true)}><Plus className="size-4" />Add product or batch</Button>} />
+        actions={<div className="flex gap-2"><Button variant="secondary" disabled={!w.canWrite} onClick={() => navigate("/import")}><Upload className="size-4" />Import</Button><Button disabled={!w.canWrite} onClick={() => setAdd(true)}><Plus className="size-4" />Add product or batch</Button></div>} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented label="Filter" value={f} onChange={setF} options={[
           { value: "all", label: "All", count: count(() => true) }, { value: "draft", label: "Draft", count: count((r) => recordStatus(db, r).status === "draft") },
