@@ -5,10 +5,10 @@ import { useWs } from "./common";
 import { archive, artisanPassports, newId, removeArtisanMedia, restore, save, withdrawConsent } from "@/lib/store";
 import { canManage } from "@/lib/rules";
 import type { Artisan } from "@/lib/types";
-import { Avatar, Button, Checkbox, Chip, Confirm, DataTable, Drawer, Empty, Field, FileDrop, Input, PageHeader, Select, Textarea } from "@/components/ui/ui";
+import { Avatar, Button, Checkbox, Chip, Confirm, DataTable, Drawer, Empty, Field, FileDrop, Input, PageHeader, Select, Textarea, useDirty } from "@/components/ui/ui";
 
 export function Artisans() {
-  const w = useWs(); const [edit, setEdit] = useState<Artisan | null>(null); const [arch, setArch] = useState(false); const [wd, setWd] = useState(false); const [mediaDel, setMediaDel] = useState<"photo" | "video" | null>(null); const [showArch, setShowArch] = useState(false);
+  const w = useWs(); const [edit, setEdit] = useState<Artisan | null>(null); const dirty = useDirty(edit); const [arch, setArch] = useState(false); const [wd, setWd] = useState(false); const [mediaDel, setMediaDel] = useState<"photo" | "video" | null>(null); const [showArch, setShowArch] = useState(false);
   const isNew = edit && !w.artisans.some((a) => a.id === edit.id);
   const err = edit && (!edit.publicName.trim() ? "Public name is required." : !edit.code.trim() ? "Internal code is required." : "");
   const blank = (): Artisan => ({ id: newId("a"), wsId: w.me.wsId!, publicName: "", code: `ART-${String(w.artisans.length + 1).padStart(4, "0")}`, role: "", factoryId: "", story: "", consent: "none", visibility: "name" });
@@ -24,8 +24,8 @@ export function Artisans() {
           { key: "f", header: "Factory", render: (a) => w.factories.find((f) => f.id === a.factoryId)?.name ?? "None" },
           { key: "s", header: "Consent", render: (a) => <Chip tone={a.consent === "given" ? "green" : a.consent === "withdrawn" ? "red" : "grey"}>{a.consent === "given" ? "Given" : a.consent === "withdrawn" ? "Withdrawn" : "Not recorded"}</Chip> },
           { key: "pp", header: "Passports", render: (a) => artisanPassports(a).length }]} />
-      <Drawer open={!!edit} onClose={() => setEdit(null)} title={isNew ? "Add artisan" : edit?.publicName || "Artisan"}
-        footer={edit && <>{!isNew && w.canWrite && (edit.archived ? <Button variant="secondary" onClick={() => { restore("artisans", edit.id, "artisan"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="secondary" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !!err} onClick={() => save("artisans", edit, "artisan") && setEdit(null)}>Save</Button></>}>
+      <Drawer open={!!edit} dirty={dirty} onClose={() => setEdit(null)} title={isNew ? "Add artisan" : edit?.publicName || "Artisan"}
+        footer={edit && <><span role="status" className="mr-auto self-center text-xs font-semibold text-destructive">{err}</span>{!isNew && w.canWrite && (edit.archived ? <Button variant="secondary" onClick={() => { restore("artisans", edit.id, "artisan"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="secondary" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !!err} onClick={() => save("artisans", edit, "artisan") && setEdit(null)}>Save</Button></>}>
         {edit && <>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Public name" required>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.publicName} onChange={(e) => setEdit({ ...edit, publicName: e.target.value })} />}</Field>

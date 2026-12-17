@@ -47,7 +47,7 @@ export function Dashboard() {
         <Tile icon={TimerReset} tone="bg-destructive-soft text-destructive" label="Evidence expiring" value={expiring.length} hint="Within 30 days or expired" to="/evidence" />
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[1.6fr_1fr]">
         <Card className="p-6">
           <div className="flex items-center justify-between"><h2 className="text-lg font-extrabold">Needs attention</h2><Chip tone={attention.length ? "amber" : "green"}>{attention.length ? `${attention.length} open` : "All clear"}</Chip></div>
           <div className="mt-4 divide-y divide-border">
@@ -83,7 +83,7 @@ export function Dashboard() {
         )}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_1.6fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[1fr_1.6fr]">
         <Card className="p-6">
           <h2 className="text-lg font-extrabold">Recent activity</h2>
           <ol className="mt-4 space-y-4">
@@ -92,7 +92,7 @@ export function Dashboard() {
           </ol>
         </Card>
         <Card className="p-6">
-          <div className="flex items-center justify-between"><h2 className="text-lg font-extrabold">Recent products</h2><button className="text-sm font-bold text-primary" onClick={() => navigate("/products")}>View all</button></div>
+          <div className="flex items-center justify-between"><h2 className="text-lg font-extrabold">Recent products</h2><button className="-my-2 px-1 py-2 text-sm font-bold text-primary" onClick={() => navigate("/products")}>View all</button></div>
           <div className="mt-3 divide-y divide-border">
             {w.records.filter((r) => !r.archived).slice(0, 5).map((r) => (
               <button key={r.id} onClick={() => navigate(`/products/${r.id}`)} className="flex w-full items-center gap-3 py-3 text-left hover:text-primary">

@@ -88,7 +88,7 @@ function Overview() {
       <Kpi label="Artisans" value={db.artisans.filter((a) => !a.archived).length} hint="Active profiles" to="/admin/workspaces" />
       <Kpi label="Audit events" value={db.audit.length} hint="All recorded actions" to="/admin/audit" />
     </div>
-    <div className="mt-7 grid gap-5 lg:grid-cols-2">
+    <div className="mt-7 grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
       <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-extrabold">Needs attention</h2><Chip tone={attention.length ? "amber" : "green"}>{attention.length}</Chip></div>
         <div className="mt-3 divide-y divide-border border-t border-border">{attention.length === 0 ? <p className="px-5 py-6 text-sm text-muted-foreground">Nothing needs attention.</p> : attention.slice(0, 8).map((a) => <button key={a.key} className={row} onClick={() => navigate(a.to)}><span className={cn("size-2 shrink-0 rounded-full", a.tone === "red" ? "bg-destructive" : "bg-amber-500")} /><span className="flex-1"><b className="block">{a.text}</b><span className="text-xs text-muted-foreground">{a.sub}</span></span><ArrowRight className="size-4 text-muted-foreground" /></button>)}</div></Card>
       <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-extrabold">Workspaces</h2><button className="text-sm font-bold text-primary" onClick={() => navigate("/admin/workspaces")}>View all</button></div>
@@ -122,7 +122,7 @@ function WorkspaceDetail({ id }: { id: string }) {
   return (<>
     <button onClick={() => navigate("/admin/workspaces")} className="mb-3 inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground"><ArrowLeft className="size-4" />Workspaces</button>
     <PageHeader title={ws.name} subtitle={`${ws.country} · created ${fmtDate(ws.createdAt)}`} actions={<Chip tone={tone(ws.state)}>{stateLabel[ws.state]}</Chip>} />
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
       <Card className="space-y-3 p-6"><h2 className="font-extrabold">Open the workspace</h2>
         <Button className="w-full" onClick={() => { startViewAs(id, "read"); navigate("/"); }}><Eye className="size-4" />View as this workspace</Button>
         <Button className="w-full" variant="secondary" onClick={() => setDlg("edit")}><Pencil className="size-4" />Edit as this workspace</Button><p className="text-xs text-muted-foreground">Read only by default. Editing needs a typed reason and every change is logged as AEhsas support.</p></Card>

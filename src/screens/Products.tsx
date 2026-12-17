@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ExternalLink, Lock, Plus, Search, Rocket, AlertCircle, Circle, ArrowLeft, Archive, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useWs, RecordChip } from "./common";
-import { navigate } from "@/lib/router";
+import { navigate, setLeaveGuard } from "@/lib/router";
 import { archive, codeTaken, createRecord, newId, publish, save } from "@/lib/store";
 import { checkRecord, CATEGORIES, DECLARATION, fmtDate, guidanceRequired, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
 import type { ProductRecord } from "@/lib/types";
@@ -46,7 +46,7 @@ export function Products() {
           { key: "c", header: "Product code", render: (r) => <span className="mono text-[13px]">{r.code}</span> },
           { key: "t", header: "Type", render: (r) => <Chip tone={r.kind === "batch" ? "blue" : "grey"}>{r.kind}</Chip> },
           { key: "cat", header: "Category", render: (r) => r.category || "None" },
-          { key: "s", header: "Passport status", render: (r) => <div className="flex items-center gap-2"><RecordChip r={r} />{recordStatus(db, r).passport && <a href={`/passports/${recordStatus(db, r).passport!.id}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(`/passports/${recordStatus(db, r).passport!.id}`); }} className="text-xs font-bold text-primary hover:underline">View passport</a>}</div> },
+          { key: "s", header: "Passport status", render: (r) => <div className="flex items-center gap-2"><RecordChip r={r} />{recordStatus(db, r).passport && <a href={`/passports/${recordStatus(db, r).passport!.id}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(`/passports/${recordStatus(db, r).passport!.id}`); }} className="-my-2 inline-block py-2 text-xs font-bold text-primary hover:underline">View passport</a>}</div> },
           { key: "u", header: "Updated", render: (r) => <span className="text-muted-foreground">{fmtDate(r.updatedAt)}</span> },
         ]} />
       <AddRecord open={add} onClose={() => setAdd(false)} />
@@ -59,7 +59,7 @@ function AddRecord({ open, onClose }: { open: boolean; onClose: () => void }) {
   useEffect(() => { if (open) { setName(""); setCat(""); setKind("product"); setErr(""); } }, [open]);
   const go = () => { if (!name.trim()) return setErr("Give it a name."); const id = createRecord(kind, name.trim(), cat); if (id) { onClose(); navigate(`/products/${id}`); } };
   return (
-    <Modal open={open} onClose={onClose} title="Add product or batch" description="This choice cannot be changed later."
+    <Modal open={open} onClose={onClose} dirty={!!name.trim()} title="Add product or batch" description="This choice cannot be changed later."
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={go}>Create and continue</Button></>}>
       <div className="space-y-5">
         <div className="grid grid-cols-2 gap-3">
@@ -87,6 +87,10 @@ export function ProductEditor({ id }: { id: string }) {
   const dirty = !!rec && !!form && JSON.stringify({ ...rec, updatedAt: "" }) !== JSON.stringify({ ...form, updatedAt: "" });
   useEffect(() => { if (rec && !touched) setForm(rec); }, [rec?.updatedAt]); // eslint-disable-line
   useEffect(() => { const h = (e: BeforeUnloadEvent) => { if (dirty) e.preventDefault(); }; window.addEventListener("beforeunload", h); return () => window.removeEventListener("beforeunload", h); }, [dirty]);
+  const [leaveTo, setLeaveTo] = useState<string | null>(null); const saveRef = useRef<() => boolean>(() => false);
+  useEffect(() => { // block in-app navigation and the browser back button while there are unsaved changes
+    if (!dirty) return; setLeaveGuard((to) => { setLeaveTo(to); return true; }); return () => setLeaveGuard(null);
+  }, [dirty]);
   if (!rec || !form) return <Empty title="Record not found" body="It may belong to another workspace or was removed." action={<Button onClick={() => navigate("/products")}>Back to products</Button>} />;
   const st = recordStatus(db, rec);
   const locked = st.status === "revoked" || !w.canWrite;
@@ -96,6 +100,7 @@ export function ProductEditor({ id }: { id: string }) {
   const issues = checkRecord(db, form); const stops = issues.filter((i) => i.level === "blocking");
   const codeErr = !form.code.trim() ? "Product code is required." : codeTaken(form.code, form.id) ? "That product code is already used." : "";
   const factories = w.factories.filter((f) => !f.archived || f.id === form.factoryId);
+  saveRef.current = () => doSave();
   const doSave = () => { if (codeErr) { toast.error(codeErr); return false; } if (save("records", form, form.kind)) { setTouched(false); toast.success("Saved"); return true; } return false; };
   const jump = (field: string) => { const el = document.querySelector<HTMLElement>(`[data-f="${field}"]`); el?.scrollIntoView({ behavior: "smooth", block: "center" }); (el?.querySelector("input,select,textarea,button") as HTMLElement | null)?.focus({ preventScroll: true }); };
   const mats = form.materialIds.map((m) => db.materials.find((x) => x.id === m)).filter(Boolean);
@@ -103,12 +108,12 @@ export function ProductEditor({ id }: { id: string }) {
 
   return (
     <>
-      <button onClick={() => navigate("/products")} className="mb-3 inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Products</button>
+      <button onClick={() => navigate("/products")} className="-ml-2 mb-1 inline-flex min-h-10 items-center gap-1.5 px-2 text-sm font-bold text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Products</button>
       <PageHeader title={form.name || "Untitled"} subtitle={`${form.kind === "batch" ? "Batch" : "Product"} · ${form.code}`}
         actions={<><RecordChip r={rec} />{st.passport && <Button variant="secondary" onClick={() => navigate(`/passports/${st.passport!.id}`)}><ExternalLink className="size-4" />View passport</Button>}
           {w.canWrite && !st.passport && <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>}</>} />
       {st.status === "revoked" && <div className="mb-4 rounded-2xl bg-destructive-soft px-4 py-3 text-sm font-semibold text-destructive">This passport was revoked. The record is read only.</div>}
-      <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5">
           <Card className="space-y-4 p-6">
             <h2 className="font-extrabold">Basics</h2>
@@ -180,6 +185,8 @@ export function ProductEditor({ id }: { id: string }) {
           </Card>
         </aside>
       </div>
+      <Modal open={leaveTo !== null} onClose={() => setLeaveTo(null)} title="Leave without saving?" description="You changed this product and have not saved yet."
+        footer={<><Button variant="secondary" onClick={() => setLeaveTo(null)}>Keep editing</Button><Button variant="danger" onClick={() => { const to = leaveTo!; setLeaveGuard(null); setLeaveTo(null); setTouched(false); navigate(to); }}>Discard and leave</Button><Button onClick={() => { const to = leaveTo!; if (saveRef.current()) { setLeaveGuard(null); setLeaveTo(null); navigate(to); } }}>Save and leave</Button></>}><p className="text-sm text-muted-foreground">Save keeps everything you entered, including materials, artisans and the factory.</p></Modal>
       <MaterialPicker open={matOpen} onClose={() => setMatOpen(false)} selected={form.materialIds} onDone={(ids) => set("materialIds", ids)} />
       <ArtisanPicker open={artOpen} onClose={() => setArtOpen(false)} selected={form.artisanIds} onDone={(ids) => set("artisanIds", ids)} />
       <PublishDialog open={pub} onClose={() => setPub(false)} recordId={form.id} name={form.name} reissue={!!st.passport} />

@@ -5,14 +5,14 @@ import { useWs } from "./common";
 import { archive, markReviewed, newId, restore, save } from "@/lib/store";
 import { ASSURANCE_LABEL, claimStatus, daysFromNow, evidenceStatus, fmtDate, nowIso, ROLE_LABEL } from "@/lib/rules";
 import type { Claim, Evidence } from "@/lib/types";
-import { Button, Checkbox, Chip, Confirm, DataTable, Drawer, Empty, Field, FileDrop, Input, PageHeader, Select } from "@/components/ui/ui";
+import { Button, Checkbox, Chip, Confirm, DataTable, Drawer, Empty, Field, FileDrop, Input, PageHeader, Select, useDirty } from "@/components/ui/ui";
 
 const TYPES = ["Certificate", "Management system certificate", "Test report", "Report", "Supplier letter", "Invoice", "Other"];
 const FACTORY_TYPES = ["Management system certificate", "Certificate", "Audit report", "Other"];
 const FACTORY_NAMES = ["ISO 9001 quality management", "ISO 14001 environmental management", "ISO 45001 health and safety", "FSC chain of custody", "PEFC chain of custody", "OEKO-TEX STeP", "BSCI or amfori audit", "SMETA audit"];
 
 export function EvidencePage() {
-  const w = useWs(); const [edit, setEdit] = useState<Evidence | null>(null); const [file, setFile] = useState<string | undefined>(); const [arch, setArch] = useState(false); const [showArch, setShowArch] = useState(false);
+  const w = useWs(); const [edit, setEdit] = useState<Evidence | null>(null); const [file, setFile] = useState<string | undefined>(); const dirty = useDirty(edit, file); const [arch, setArch] = useState(false); const [showArch, setShowArch] = useState(false);
   const isNew = edit && !w.evidence.some((e) => e.id === edit.id);
   const err = edit && (!edit.name.trim() ? "Document name is required." : edit.assurance === "independent" && (!edit.issuer.trim() || !edit.reportNo.trim()) ? "Independently assured evidence needs an issuer and report number." : isNew && !file ? "Attach the document. Evidence without a file cannot back a claim." : "");
   const used = (e: Evidence) => w.claims.filter((c) => !c.archived && c.evidenceIds.includes(e.id)).length;
@@ -36,8 +36,8 @@ export function EvidencePage() {
         cols={[{ key: "n", header: "Document", render: (e) => <span><b>{e.name}</b>{!e.file && <span className="block text-xs text-warning">No file attached</span>}</span> }, { key: "t", header: "Type", render: (e) => e.type }, { key: "a", header: "Assurance level", render: (e) => <Chip tone={e.assurance === "independent" ? "blue" : e.assurance === "reviewed" ? "green" : "grey"}>{ASSURANCE_LABEL[e.assurance]}</Chip> },
           { key: "i", header: "Issuer", render: (e) => e.issuer || "None" }, { key: "v", header: "Valid until", render: (e) => e.validUntil ? <span>{fmtDate(e.validUntil)}</span> : "No expiry" },
           { key: "l", header: "Linked to", render: (e) => { const l = links(e); return l.length ? <span className="text-sm">{l.slice(0, 2).join(", ")}{l.length > 2 ? ` +${l.length - 2}` : ""}</span> : <span className="text-muted-foreground">Not linked</span>; } }, { key: "c", header: "Used by", render: (e) => `${used(e)} ${used(e) === 1 ? "claim" : "claims"}` }, { key: "s", header: "Status", render: (e) => <Status e={e} /> }]} />
-      <Drawer open={!!edit} onClose={() => setEdit(null)} title={isNew ? "Upload evidence" : edit?.name || "Evidence"}
-        footer={edit && <>{!isNew && w.canWrite && (edit.archived ? <Button variant="secondary" onClick={() => { restore("evidence", edit.id, "evidence"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="secondary" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !!err} onClick={() => save("evidence", file ? { ...edit, file } : edit, "evidence") && setEdit(null)}>Save</Button></>}>
+      <Drawer open={!!edit} dirty={dirty} onClose={() => setEdit(null)} title={isNew ? "Upload evidence" : edit?.name || "Evidence"}
+        footer={edit && <><span role="status" className="mr-auto self-center text-xs font-semibold text-destructive">{err}</span>{!isNew && w.canWrite && (edit.archived ? <Button variant="secondary" onClick={() => { restore("evidence", edit.id, "evidence"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="secondary" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !!err} onClick={() => save("evidence", file ? { ...edit, file } : edit, "evidence") && setEdit(null)}>Save</Button></>}>
         {edit && <>
           {isNew && <FileDrop label="File" accept=".pdf,image/*,.doc,.docx" value={file} onChange={(v) => { setFile(v); }} hint="PDF or image, up to 4 MB." />}
           <Field label="Document name" required>{(a) => <Input {...a} list="ev-names" disabled={!w.canWrite} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />}</Field>
@@ -80,7 +80,7 @@ function ReviewButton({ id, onDone }: { id: string; onDone: () => void }) {
 }
 
 export function ClaimsPage() {
-  const w = useWs(); const { db } = w; const [edit, setEdit] = useState<Claim | null>(null); const [arch, setArch] = useState(false); const [showArch, setShowArch] = useState(false);
+  const w = useWs(); const { db } = w; const [edit, setEdit] = useState<Claim | null>(null); const dirty = useDirty(edit); const [arch, setArch] = useState(false); const [showArch, setShowArch] = useState(false);
   const isNew = edit && !w.claims.some((c) => c.id === edit.id);
   const blank = (): Claim => ({ id: newId("c"), wsId: w.me.wsId!, statement: "", productIds: [], evidenceIds: [], updatedAt: nowIso() });
   const rows = w.claims.filter((c) => !!c.archived === showArch);
@@ -94,8 +94,8 @@ export function ClaimsPage() {
           { key: "b", header: "Backed by", render: (c) => `${c.evidenceIds.length} ${c.evidenceIds.length === 1 ? "document" : "documents"}` },
           { key: "st", header: "Status", render: (c) => { const s = claimStatus(c, db); return <Chip tone={s === "backed" ? "green" : s === "expired" ? "red" : "amber"}>{s === "backed" ? "Backed" : s === "expired" ? "Evidence expired" : "No evidence"}</Chip>; } },
           { key: "u", header: "Updated", render: (c) => <span className="text-muted-foreground">{fmtDate(c.updatedAt)}</span> }]} />
-      <Drawer open={!!edit} onClose={() => setEdit(null)} title={isNew ? "Add claim" : "Claim"}
-        footer={edit && <>{!isNew && w.canWrite && (edit.archived ? <Button variant="secondary" onClick={() => { restore("claims", edit.id, "claim"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="secondary" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !edit.statement.trim()} onClick={() => save("claims", edit, "claim") && setEdit(null)}>Save</Button></>}>
+      <Drawer open={!!edit} dirty={dirty} onClose={() => setEdit(null)} title={isNew ? "Add claim" : "Claim"}
+        footer={edit && <>{!edit.statement.trim() && <span role="status" className="mr-auto self-center text-xs font-semibold text-destructive">Statement is required.</span>}{!isNew && w.canWrite && (edit.archived ? <Button variant="secondary" onClick={() => { restore("claims", edit.id, "claim"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="secondary" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !edit.statement.trim()} onClick={() => save("claims", edit, "claim") && setEdit(null)}>Save</Button></>}>
         {edit && <>
           <Field label="Statement" required>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.statement} onChange={(e) => setEdit({ ...edit, statement: e.target.value })} placeholder="Made from FSC certified oak" />}</Field>
           <div><p className="text-[13px] font-semibold">Evidence</p><div className="mt-2 space-y-2">{w.evidence.filter((e) => !e.archived).map((e) => <div key={e.id} className="flex items-center justify-between"><Checkbox disabled={!w.canWrite} checked={edit.evidenceIds.includes(e.id)} onChange={(v) => toggle("evidenceIds", e.id, v)} label={e.name} />{evidenceStatus(e) !== "valid" && <Chip tone={evidenceStatus(e) === "expired" ? "red" : "amber"}>{evidenceStatus(e)}</Chip>}</div>)}{!w.evidence.length && <p className="text-sm text-muted-foreground">Upload evidence first.</p>}</div></div>

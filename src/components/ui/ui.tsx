@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { Check, X, Inbox } from "lucide-react";
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
@@ -108,37 +108,56 @@ function useDialog(open: boolean, onClose: () => void) {
   return ref;
 }
 
-export function Modal({ open, onClose, title, description, children, footer, wide }: { open: boolean; onClose: () => void; title: string; description?: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
-  const ref = useDialog(open, onClose);
+export function Modal({ open, onClose, title, description, children, footer, wide, dirty }: { open: boolean; onClose: () => void; title: string; description?: string; children: ReactNode; footer?: ReactNode; wide?: boolean; dirty?: boolean }) {
+  const [ask, setAsk] = useState(false);
+  const tryClose = () => (dirty ? setAsk(true) : onClose());
+  useEffect(() => { if (!open) setAsk(false); }, [open]);
+  const ref = useDialog(open, tryClose);
   const tid = useId();
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0a1230]/45 p-0 backdrop-blur-sm animate-in fade-in sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} className={cn("flex max-h-[92vh] w-full flex-col rounded-t-3xl bg-white shadow-2xl animate-in slide-in-from-bottom-4 sm:rounded-3xl", wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0a1230]/45 p-0 backdrop-blur-sm animate-in fade-in sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && tryClose()}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} className={cn("relative flex max-h-[92vh] w-full flex-col rounded-t-3xl bg-white shadow-2xl animate-in slide-in-from-bottom-4 sm:rounded-3xl", wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
         <div className="flex items-start justify-between gap-4 px-6 pt-6">
           <div><h2 id={tid} className="text-lg font-extrabold tracking-tight">{title}</h2>{description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}</div>
-          <button aria-label="Close" onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><X className="size-5" /></button>
+          <button aria-label="Close" onClick={tryClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><X className="size-5" /></button>
         </div>
         <div className="overflow-y-auto px-6 py-5">{children}</div>
         {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-border px-6 py-4">{footer}</div>}
+        {ask && <DiscardBar onKeep={() => setAsk(false)} onDiscard={() => { setAsk(false); onClose(); }} />}
       </div>
     </div>
   );
 }
 
-export function Drawer({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
-  const ref = useDialog(open, onClose);
+/** Snapshot of an editable item when it opens. True once it differs, so closing can ask first. */
+export function useDirty(value: { id: string } | null, extra?: unknown) {
+  const snap = useRef<{ id: string; json: string; extra: string } | null>(null);
+  const json = value ? JSON.stringify({ ...value, updatedAt: "" }) : ""; const ex = JSON.stringify(extra ?? null);
+  if (!value) snap.current = null; else if (!snap.current || snap.current.id !== value.id) snap.current = { id: value.id, json, extra: ex };
+  return !!value && !!snap.current && (snap.current.json !== json || snap.current.extra !== ex);
+}
+function DiscardBar({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {
+  return <div role="alertdialog" aria-label="Discard changes" className="absolute inset-x-0 bottom-0 z-10 border-t border-border bg-white p-4 shadow-[0_-12px_30px_rgba(10,18,48,.12)]"><p className="font-bold">Discard what you entered?</p><p className="mt-0.5 text-sm text-muted-foreground">You have changes that are not saved yet.</p>
+    <div className="mt-3 flex justify-end gap-2"><Button variant="secondary" autoFocus onClick={onKeep}>Keep editing</Button><Button variant="danger" onClick={onDiscard}>Discard</Button></div></div>;
+}
+export function Drawer({ open, onClose, title, children, footer, dirty }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; dirty?: boolean }) {
+  const [ask, setAsk] = useState(false);
+  const tryClose = () => (dirty ? setAsk(true) : onClose());
+  useEffect(() => { if (!open) setAsk(false); }, [open]);
+  const ref = useDialog(open, tryClose);
   const tid = useId();
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-[#0a1230]/40 backdrop-blur-sm animate-in fade-in" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl animate-in slide-in-from-right">
+    <div className="fixed inset-0 z-50 flex justify-end bg-[#0a1230]/40 backdrop-blur-sm animate-in fade-in" onMouseDown={(e) => e.target === e.currentTarget && tryClose()}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} className="relative flex h-full w-full max-w-lg flex-col bg-white shadow-2xl animate-in slide-in-from-right">
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <h2 id={tid} className="text-lg font-extrabold tracking-tight">{title}</h2>
-          <button aria-label="Close" onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><X className="size-5" /></button>
+          <button aria-label="Close" onClick={tryClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><X className="size-5" /></button>
         </div>
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-border px-6 py-4">{footer}</div>}
+        {ask && <DiscardBar onKeep={() => setAsk(false)} onDiscard={() => { setAsk(false); onClose(); }} />}
       </div>
     </div>
   );

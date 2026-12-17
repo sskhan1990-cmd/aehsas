@@ -2,11 +2,21 @@ import { useSyncExternalStore } from "react";
 
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
-window.addEventListener("popstate", notify);
+/** While set and returning true, navigation is blocked. The guard keeps the target and can call navigate again once the person decides. */
+let guard: ((to: string) => boolean) | null = null;
+export const setLeaveGuard = (g: ((to: string) => boolean) | null) => { guard = g; };
+let current = location.pathname + location.search;
+window.addEventListener("popstate", () => {
+  const to = location.pathname + location.search;
+  if (guard && to !== current) { history.pushState({}, "", current); if (guard(to)) return; history.replaceState({}, "", to); }
+  current = location.pathname + location.search; notify();
+});
 
 export function navigate(to: string, replace = false) {
   if (to === location.pathname + location.search) return;
+  if (guard && guard(to)) return;
   history[replace ? "replaceState" : "pushState"]({}, "", to);
+  current = location.pathname + location.search;
   notify();
   window.scrollTo(0, 0);
 }
