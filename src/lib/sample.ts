@@ -28,11 +28,12 @@ export function seed(): DB {
     { id: "a4", wsId: W1, publicName: "Ines Duarte", code: "ART-0004", role: "Cork specialist", factoryId: "f2", story: "Ines selects each cork panel by grain.", consent: "none", visibility: "name", idCard: true },
   ];
   const evidence: Evidence[] = [
-    { id: "e1", wsId: W1, name: "FSC chain of custody", type: "Certificate", assurance: "independent", issuer: "FSC International", reportNo: "FSC-C123456", validUntil: day(220), updatedAt: ago(12) },
-    { id: "e2", wsId: W1, name: "Cork origin letter", type: "Supplier letter", assurance: "supplier", issuer: "Corticeira Sul", reportNo: "", validUntil: day(18), updatedAt: ago(40) },
-    { id: "e3", wsId: W1, name: "Wool traceability report", type: "Report", assurance: "reviewed", issuer: "Tessuti Vegni", reportNo: "TV-2026-88", validUntil: day(300), reviewedBy: "Sofia Almeida", reviewedRole: "Owner", reviewedAt: ago(8), updatedAt: ago(8) },
-    { id: "e4", wsId: W1, name: "Finish emissions test", type: "Test report", assurance: "independent", issuer: "Eurofins", reportNo: "EF-77120", validUntil: day(-12), updatedAt: ago(60) },
-    { id: "e5", wsId: W1, name: "Recycled steel declaration", type: "Supplier letter", assurance: "supplier", issuer: "Aceros Norte", reportNo: "", validUntil: day(400), updatedAt: ago(2) },
+    { id: "e1", materialIds: ["m1"], wsId: W1, name: "FSC chain of custody", type: "Certificate", assurance: "independent", issuer: "FSC International", reportNo: "FSC-C123456", validUntil: day(220), updatedAt: ago(12) },
+    { id: "e2", materialIds: ["m2"], wsId: W1, name: "Cork origin letter", type: "Supplier letter", assurance: "supplier", issuer: "Corticeira Sul", reportNo: "", validUntil: day(18), updatedAt: ago(40) },
+    { id: "e3", materialIds: ["m3"], wsId: W1, name: "Wool traceability report", type: "Report", assurance: "reviewed", issuer: "Tessuti Vegni", reportNo: "TV-2026-88", validUntil: day(300), reviewedBy: "Sofia Almeida", reviewedRole: "Owner", reviewedAt: ago(8), updatedAt: ago(8) },
+    { id: "e4", materialIds: ["m4"], wsId: W1, name: "Finish emissions test", type: "Test report", assurance: "independent", issuer: "Eurofins", reportNo: "EF-77120", validUntil: day(-12), updatedAt: ago(60) },
+    { id: "e6", factoryIds: ["f1"], wsId: W1, name: "ISO 9001 quality management", type: "Management system certificate", assurance: "independent", issuer: "Bureau Veritas", reportNo: "BV-9001-55120", validUntil: day(200), updatedAt: ago(30) },
+    { id: "e5", materialIds: ["m5"], wsId: W1, name: "Recycled steel declaration", type: "Supplier letter", assurance: "supplier", issuer: "Aceros Norte", reportNo: "", validUntil: day(400), updatedAt: ago(2) },
   ];
   const base = { weight: "", repair: "", disassembly: "", quantity: "", batchCode: "", artisanIds: [] as string[], notes: "", image: undefined };
   const records: ProductRecord[] = [
@@ -63,7 +64,7 @@ export function seed(): DB {
     ],
     factories, artisans, materials, evidence,
     claims: [
-      { id: "c1", wsId: W1, statement: "Made from FSC certified oak", productIds: ["r1", "r2", "r6"], evidenceIds: ["e1"], updatedAt: ago(12) },
+      { id: "c1", wsId: W1, statement: "Made from FSC certified oak", productIds: ["r1", "r2", "r6"], materialIds: ["m1"], evidenceIds: ["e1"], updatedAt: ago(12) },
       { id: "c2", wsId: W1, statement: "Cork sourced from Portuguese montado", productIds: ["r5"], evidenceIds: ["e2"], updatedAt: ago(40) },
       { id: "c3", wsId: W1, statement: "Low emission water based finish", productIds: ["r2"], evidenceIds: ["e4"], updatedAt: ago(60) },
       { id: "c4", wsId: W1, statement: "Hand finished in Evora", productIds: ["r1", "r3"], evidenceIds: [], updatedAt: ago(5) },

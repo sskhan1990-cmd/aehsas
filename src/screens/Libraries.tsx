@@ -1,3 +1,4 @@
+import { LinkedEvidence } from "./LinkedEvidence";
 import { useState } from "react";
 import { Archive, Plus, RotateCcw, Upload } from "lucide-react";
 import { useWs } from "./common";
@@ -34,6 +35,7 @@ export function Materials() {
           <Field label={edit.type === "component" ? "Made of" : "Composition"} error={compositionError(edit) || undefined} hint={edit.type === "component" ? "The base material, for example brass, or stainless steel A2." : "What it is made of, for example 100% solid oak, or 80% wool and 20% polyamide."}>{(a) => <Textarea {...a} rows={3} disabled={!w.canWrite} value={edit.composition ?? ""} onChange={(e) => setEdit({ ...edit, composition: e.target.value })} placeholder={edit.type === "component" ? "Zinc plated steel" : "100% solid oak"} />}</Field>
           <MaterialDetails type={edit.type} disabled={!w.canWrite} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
           {!isNew && <div><p className="text-[13px] font-semibold">Used in</p><div className="mt-2 flex flex-wrap gap-2">{usedIn(edit).length ? usedIn(edit).map((r) => <Chip key={r.id} tone="blue" className="normal-case tracking-normal">{r.name}</Chip>) : <p className="text-sm text-muted-foreground">Not used yet.</p>}</div></div>}
+          {!isNew && <LinkedEvidence kind="material" id={edit.id} bare />}
         </>}
       </Drawer>
       <Confirm open={arch} onClose={() => setArch(false)} title="Archive this item?" confirmLabel="Archive" danger body={<p>Products that use it keep it. It will not be offered for new products.</p>} onConfirm={() => { if (edit) archive("materials", edit.id, "material"); setEdit(null); }} />
@@ -62,6 +64,7 @@ export function Factories() {
           <Field label="Address">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.address} onChange={(e) => setEdit({ ...edit, address: e.target.value })} />}</Field>
           <Field label="Contact">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.contact} onChange={(e) => setEdit({ ...edit, contact: e.target.value })} />}</Field>
           <Field label="Role">{(a) => <Select {...a} disabled={!w.canWrite} value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value })}><option value="">Choose</option>{["Assembly", "Assembly and finishing", "Timber milling", "Upholstery", "Finishing", "Packaging"].map((r) => <option key={r}>{r}</option>)}</Select>}</Field>
+          {!isNew && <LinkedEvidence kind="factory" id={edit.id} bare />}
         </>}
       </Drawer>
       <Confirm open={arch} onClose={() => setArch(false)} title="Archive this factory?" confirmLabel="Archive" danger body={<p>Published passports keep the factory name. You cannot pick it for new products.</p>} onConfirm={() => { if (edit) archive("factories", edit.id, "factory"); setEdit(null); }} />

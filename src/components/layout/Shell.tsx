@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bell, Eye, Menu, Search, ShieldCheck, X } from "lucide-react";
-import { Sidebar } from "./Sidebar";
+import { Sidebar, UserMenu } from "./Sidebar";
 import { navigate, usePath } from "@/lib/router";
 import { exitViewAs, logout, useDB, useMe } from "@/lib/store";
 import { claimStatus, daysFromNow, evidenceStatus, needsReissue } from "@/lib/rules";
@@ -103,7 +103,7 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
         <header className="sticky top-0 z-30 flex items-center gap-3 bg-background/70 px-4 py-4 backdrop-blur-xl sm:px-8">
           <button aria-label="Open menu" onClick={() => setSheet(true)} className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/80 shadow-sm lg:hidden"><Menu className="size-5" /></button>
-          <GlobalSearch /><div className="hidden flex-1 sm:block" /><Notifications />
+          <GlobalSearch /><div className="hidden flex-1 sm:block" /><Notifications /><UserMenu />
         </header>
         <main id="main" className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-16 pt-2 sm:px-8">
           <div className="space-y-4">

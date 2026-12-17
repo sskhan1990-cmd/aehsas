@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronsUpDown, ClipboardList, CreditCard, LogOut, PanelLeftClose, PanelLeftOpen, Shield, Building2, UserCog, UserRound, Users as UsersIcon } from "lucide-react";
 import { toast } from "sonner";
-import { NAV } from "@/nav";
+import { NAV, SETTINGS_ITEM } from "@/nav";
 import { navigate, usePath } from "@/lib/router";
 import { logout, updateProfile, useDB, useMe } from "@/lib/store";
 import { daysFromNow, fmtDate, ROLE_LABEL, stateLabel } from "@/lib/rules";
@@ -37,7 +37,7 @@ function ProfileModal({ open, onClose }: { open: boolean; onClose: () => void })
 }
 
 function AccountMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
-  const me = useMe(); const db = useDB(); const [open, setOpen] = useState(false); const [profile, setProfile] = useState(false); const box = useRef<HTMLDivElement>(null);
+  const me = useMe(); const db = useDB(); const [open, setOpen] = useState(false); const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const down = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
@@ -54,22 +54,54 @@ function AccountMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
   const wsName = ws?.name ?? "AEhsas platform";
   return (
     <div ref={box} className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={`Account menu, ${wsName}, ${u.name}`}
+      <button onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={`Workspace menu, ${wsName}`}
         className={cn("group relative flex w-full items-center gap-3 rounded-2xl bg-white/80 p-2 text-left shadow-sm transition hover:bg-white", collapsed && "justify-center")}>
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-navy to-primary text-base font-extrabold text-white">{wsName[0]}</span>
-        {!collapsed && <><span className="min-w-0 flex-1"><span className="block truncate text-sm font-extrabold leading-tight">{wsName}</span><span className="block truncate text-xs text-muted-foreground">{u.name} · {u.platformAdmin && !me.viewAs ? "Platform admin" : ROLE_LABEL[me.role]}</span></span><ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" /></>}
+        {!collapsed && <><span className="min-w-0 flex-1"><span className="block truncate text-sm font-extrabold leading-tight">{wsName}</span><span className="block truncate text-xs text-muted-foreground">{ws ? `${stateLabel[ws.state]}${ws.state === "trial" ? `, ${days} days left` : ""}` : "Platform"}</span></span><ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" /></>}
         {!open && <Tip show={collapsed}>{wsName}</Tip>}
       </button>
       {open && (
         <div role="menu" className={cn("absolute z-50 w-[min(300px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-white shadow-2xl", collapsed ? "left-full top-0 ml-3" : "left-0 top-full mt-2")}>
-          <div className="flex items-center gap-3 border-b border-border p-4"><Avatar name={u.name} size={44} /><div className="min-w-0"><p className="truncate font-extrabold">{u.name}</p><p className="truncate text-xs text-muted-foreground">{u.email}</p><Chip className="mt-1.5">{u.platformAdmin ? "Platform admin" : ROLE_LABEL[u.role]}</Chip></div></div>
           {ws && <div className="border-b border-border bg-muted/50 px-4 py-3"><p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Workspace</p><p className="font-bold">{ws.name}</p><p className="text-xs text-muted-foreground">{ws.country} · {stateLabel[ws.state]}{ws.state === "trial" ? `, ${days} days left` : ""}</p></div>}
           <div className="p-1.5">
-            {item(<UserRound className="size-4" />, "Profile details", () => { setOpen(false); setProfile(true); })}
             {item(<Building2 className="size-4" />, "Company settings", () => go("/settings?tab=company"))}
             {mgr && item(<UsersIcon className="size-4" />, "Team and roles", () => go("/settings?tab=team"))}
             {mgr && item(<CreditCard className="size-4" />, "Plan and billing", () => go("/settings?tab=billing"))}
-            {mgr && item(<ClipboardList className="size-4" />, "Audit log", () => go("/settings?tab=audit"))}
+          </div>
+        </div>
+      )}
+      {void db}{void UserCog}
+    </div>
+  );
+}
+
+/** Account menu at the top right, the usual place for profile, settings and sign out. */
+export function UserMenu() {
+  const me = useMe(); const [open, setOpen] = useState(false); const [profile, setProfile] = useState(false); const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", down); document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
+  }, [open]);
+  if (!me.user) return null;
+  const u = me.user, ws = me.ws; const mgr = me.role === "owner" || me.role === "admin";
+  const go = (to: string) => { setOpen(false); navigate(to); };
+  const item = (icon: ReactNode, label: string, onClick: () => void, extra?: string) => (
+    <button role="menuitem" onClick={onClick} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-muted", extra)}>{icon}{label}</button>);
+  return (
+    <div ref={box} className="relative">
+      <button onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={`Your account, ${u.name}`} className="flex items-center gap-2 rounded-2xl bg-white/80 p-1.5 pr-3 shadow-sm transition hover:bg-white">
+        <Avatar name={u.name} size={36} /><span className="hidden min-w-0 text-left sm:block"><span className="block max-w-[140px] truncate text-sm font-bold leading-tight">{u.name}</span><span className="block text-[11px] text-muted-foreground">{u.platformAdmin && !me.viewAs ? "Platform admin" : ROLE_LABEL[me.role]}</span></span><ChevronsUpDown className="hidden size-4 text-muted-foreground sm:block" />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-[min(300px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-white shadow-2xl">
+          <div className="flex items-center gap-3 border-b border-border p-4"><Avatar name={u.name} size={44} /><div className="min-w-0"><p className="truncate font-extrabold">{u.name}</p><p className="truncate text-xs text-muted-foreground">{u.email}</p><Chip className="mt-1.5">{u.platformAdmin ? "Platform admin" : ROLE_LABEL[u.role]}</Chip></div></div>
+          <div className="p-1.5">
+            {item(<UserRound className="size-4" />, "Profile details", () => { setOpen(false); setProfile(true); })}
+            {ws && item(<Building2 className="size-4" />, "Settings", () => go("/settings?tab=company"))}
+            {ws && mgr && item(<ClipboardList className="size-4" />, "Audit log", () => go("/settings?tab=audit"))}
             {u.platformAdmin && item(<Shield className="size-4" />, "Platform admin", () => go("/admin"), "text-primary hover:bg-primary-soft")}
             <div className="my-1 border-t border-border" />
             {item(<LogOut className="size-4" />, "Sign out", () => { setOpen(false); logout(); navigate("/login"); })}
@@ -77,7 +109,6 @@ function AccountMenu({ collapsed, onNavigate }: { collapsed: boolean; onNavigate
         </div>
       )}
       <ProfileModal open={profile} onClose={() => setProfile(false)} />
-      {void db}{void UserCog}
     </div>
   );
 }
@@ -109,6 +140,11 @@ export function Sidebar({ onNavigate, collapsed = false, onToggle }: { onNavigat
           </div>
         ))}
       </nav>
+      {ws && (() => { const it = SETTINGS_ITEM; const on = active(it.path); return (
+        <a href={it.path} aria-current={on ? "page" : undefined} aria-label={collapsed ? it.label : undefined} onClick={(e) => { e.preventDefault(); navigate("/settings?tab=company"); onNavigate?.(); }}
+          className={cn("group relative mt-2 flex items-center rounded-2xl text-sm font-semibold transition-all", collapsed ? "mx-auto size-11 justify-center" : "gap-3 px-3.5 py-2.5", on ? "bg-primary text-white" : "text-muted-foreground hover:bg-white/80 hover:text-foreground")}>
+          <it.icon className="size-[18px] shrink-0" strokeWidth={2.1} />{!collapsed && it.label}<Tip show={collapsed}>{it.label}</Tip>
+        </a>); })()}
       {ws && (collapsed ? (
         <button onClick={() => mgr && (navigate("/settings?tab=billing"), onNavigate?.())} aria-label={`Plan: ${planLine}`} className={cn("group relative mx-auto mt-3 flex flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-navy to-primary text-white", d ? "size-10" : "size-12")}>
           <span className="text-base font-extrabold leading-none">{ws.state === "trial" ? days : ws.state === "active" ? "OK" : "!"}</span><span className="text-[9px] font-bold uppercase text-white/70">{ws.state === "trial" ? "days" : "plan"}</span><Tip show>{planLine}</Tip>

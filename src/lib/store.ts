@@ -5,8 +5,8 @@ import { addDays, blocking, buildSnapshot, canManage, diffSnapshots, hashDiff, i
 import { toast } from "sonner";
 import { buildPackPdf } from "./pdf";
 
-const DB_KEY = "aehsas.v9.db";
-const SES_KEY = "aehsas.v9.session";
+const DB_KEY = "aehsas.v10.db";
+const SES_KEY = "aehsas.v10.session";
 /** Master password is stored only as a salted hash. Real protection arrives with the backend. */
 const MASTER_HASH = "f6f8dad949321927fd80fa7d02156c527f674f7795e25c9f58e14e9416742599";
 const DUMMY_PASSWORD = "Dummy-Check-2026";
@@ -111,6 +111,15 @@ export function importBatch(sets: { records: ProductRecord[]; materials: Materia
   patch({ records: merge(db.records, sets.records), materials: merge(db.materials, sets.materials), artisans: merge(db.artisans, sets.artisans) });
   audit("Imported from Excel", detail); emit();
   return true;
+}
+
+export function linkEvidence(evidenceId: string, kind: "factory" | "record" | "material", targetId: string, on: boolean): boolean {
+  if (!canWrite()) return false;
+  const key = (kind === "factory" ? "factoryIds" : kind === "record" ? "recordIds" : "materialIds") as "factoryIds" | "recordIds" | "materialIds";
+  const e = db.evidence.find((x) => x.id === evidenceId); if (!e) return false;
+  const cur = e[key] ?? []; const next = on ? (cur.includes(targetId) ? cur : [...cur, targetId]) : cur.filter((x) => x !== targetId);
+  patch({ evidence: db.evidence.map((x) => (x.id === evidenceId ? { ...x, [key]: next, updatedAt: nowIso() } : x)) });
+  audit(on ? "Linked evidence" : "Unlinked evidence", e.name); emit(); return true;
 }
 
 export function codeTaken(code: string, exceptId: string) {

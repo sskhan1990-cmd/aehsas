@@ -6,6 +6,7 @@ import { navigate } from "@/lib/router";
 import { archive, codeTaken, createRecord, newId, publish, save } from "@/lib/store";
 import { checkRecord, CATEGORIES, DECLARATION, fmtDate, guidanceRequired, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
 import type { ProductRecord } from "@/lib/types";
+import { LinkedEvidence } from "./LinkedEvidence";
 import { Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, Modal, PageHeader, Segmented, Select, Textarea, Thumb, cn } from "@/components/ui/ui";
 import { MaterialPicker, ArtisanPicker } from "./pickers";
 
@@ -152,6 +153,7 @@ export function ProductEditor({ id }: { id: string }) {
             <div className="flex flex-wrap gap-2">{arts.length ? arts.map((a) => <Chip key={a!.id} tone={a!.consent === "given" ? "green" : "amber"} className="normal-case tracking-normal">{a!.publicName}{a!.consent !== "given" ? " (not shown)" : ""}</Chip>) : <p className="text-sm text-muted-foreground">Optional. Only artisans with recorded consent appear on the public passport.</p>}</div>
             <Field label="Internal notes" hint="Never public.">{(a) => <Textarea {...a} disabled={locked} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}</Field>
           </Card>
+          <LinkedEvidence kind="record" id={rec!.id} />
         </div>
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <Card className="p-5">

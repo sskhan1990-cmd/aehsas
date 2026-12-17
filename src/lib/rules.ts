@@ -75,7 +75,8 @@ export function checkRecord(db: DB, r: ProductRecord): Issue[] {
   const live = liveClaims(db, r.id);
   const claimy = linked.filter((m) => CLAIMY.test(`${m.name} ${m.composition ?? ""}`));
   if (claimy.length && !live.length) out.push({ level: "warning", field: "materialIds", text: `${claimy.map((m) => m.name).join(", ")} ${claimy.length === 1 ? "uses" : "use"} certification or environmental wording but no live claim with evidence backs this product.` });
-  for (const c of db.claims.filter((c) => !c.archived && c.productIds.includes(r.id) && claimStatus(c, db) === "expired")) out.push({ level: "warning", text: `Claim "${c.statement}" has only expired evidence and is hidden from the public passport.` });
+  for (const c of claimsFor(db, r.id).filter((c) => claimStatus(c, db) === "expired")) out.push({ level: "warning", text: `Claim "${c.statement}" has only expired evidence and is hidden from the public passport.` });
+  for (const { e, via } of evidenceForRecord(db, r)) { const st = evidenceStatus(e); if (st === "expired") out.push({ level: "warning", text: `${e.name} has expired (${via.join(", ")}).` }); else if (st === "expiring") out.push({ level: "warning", text: `${e.name} expires ${fmtDate(e.validUntil)} (${via.join(", ")}).` }); }
   const sorry = r.artisanIds.map((id) => db.artisans.find((a) => a.id === id)).filter((a) => a && a.consent !== "given");
   if (sorry.length) out.push({ level: "warning", field: "artisanIds", text: `${sorry.map((a) => a!.publicName).join(", ")} ${sorry.length === 1 ? "has" : "have"} no valid consent, so will not be shown publicly.` });
   return out;
@@ -162,8 +163,29 @@ export function claimStatus(c: Claim, db: DB): "backed" | "expired" | "none" {
   if (!ev.length) return "none";
   return ev.some((e) => evidenceStatus(e) !== "expired") ? "backed" : "expired";
 }
+/** Claims that apply to a product: set on the product itself, or carried in by a linked material or component. */
+export function claimsFor(db: DB, recordId: string) {
+  const r = db.records.find((x) => x.id === recordId);
+  return db.claims.filter((c) => !c.archived && (c.productIds.includes(recordId) || (!!r && (c.materialIds ?? []).some((m) => r.materialIds.includes(m)))));
+}
+export type EvSource = { e: Evidence; via: string[] };
+/** Every document that stands behind a product: linked directly, through its materials, its factory, or its claims. */
+export function evidenceForRecord(db: DB, r: ProductRecord): EvSource[] {
+  const map = new Map<string, EvSource>(); const add = (e: Evidence | undefined, via: string) => { if (!e || e.archived) return; const cur = map.get(e.id) ?? { e, via: [] }; if (!cur.via.includes(via)) cur.via.push(via); map.set(e.id, cur); };
+  for (const e of db.evidence) {
+    if ((e.recordIds ?? []).includes(r.id)) add(e, "This product");
+    for (const mid of e.materialIds ?? []) if (r.materialIds.includes(mid)) add(e, db.materials.find((m) => m.id === mid)?.name ?? "Material");
+    if (r.factoryId && (e.factoryIds ?? []).includes(r.factoryId)) add(e, `Factory: ${db.factories.find((f) => f.id === r.factoryId)?.name ?? ""}`);
+  }
+  for (const c of claimsFor(db, r.id)) for (const id of c.evidenceIds) add(db.evidence.find((e) => e.id === id), `Claim: ${c.statement}`);
+  return [...map.values()];
+}
+export type LinkKind = "factory" | "record" | "material";
+export const evidenceKey = (k: LinkKind) => (k === "factory" ? "factoryIds" : k === "record" ? "recordIds" : "materialIds") as "factoryIds" | "recordIds" | "materialIds";
+export const evidenceFor = (db: DB, k: LinkKind, id: string) => db.evidence.filter((e) => !e.archived && (e[evidenceKey(k)] ?? []).includes(id));
+export const liveClaimsOld = undefined;
 export function liveClaims(db: DB, recordId: string) {
-  return db.claims.filter((c) => !c.archived && c.productIds.includes(recordId) && claimStatus(c, db) === "backed");
+  return claimsFor(db, recordId).filter((c) => claimStatus(c, db) === "backed");
 }
 export function displayArtisans(db: DB, recordId: string) {
   const r = db.records.find((x) => x.id === recordId);
@@ -171,7 +193,7 @@ export function displayArtisans(db: DB, recordId: string) {
   return r.artisanIds.map((id) => db.artisans.find((a) => a.id === id)).filter((a): a is Artisan => !!a && a.consent === "given");
 }
 export function claimsTouchedByExpiry(db: DB, recordId: string) {
-  return db.claims.some((c) => !c.archived && c.productIds.includes(recordId) && claimStatus(c, db) === "expired");
+  return claimsFor(db, recordId).some((c) => claimStatus(c, db) === "expired");
 }
 
 export const stateLabel: Record<string, string> = { trial: "Trial", active: "Active", lapsed: "Lapsed", cancelled: "Cancelled", suspended: "Suspended" };
