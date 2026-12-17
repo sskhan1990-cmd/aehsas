@@ -1,5 +1,6 @@
-import { useEffect } from "react";
-import { Ban, ShieldCheck, Package, Factory, Recycle, Wrench, Heart, Layers } from "lucide-react";
+import { useEffect, useState } from "react";
+import QRCode from "qrcode";
+import { Ban, ShieldCheck, Package, Factory, Recycle, Wrench, Heart, Layers, QrCode, PlayCircle, Image as ImageIcon, X } from "lucide-react";
 import { bumpView, useDB } from "@/lib/store";
 import { displayArtisans, fmtDate, latest, liveClaims } from "@/lib/rules";
 import { query } from "@/lib/router";
@@ -10,8 +11,39 @@ function Page({ children }: { children: React.ReactNode }) {
 }
 const Notice = ({ title, body, icon }: { title: string; body: string; icon: React.ReactNode }) => <Page><div className="mx-auto mt-16 max-w-md rounded-3xl bg-white p-10 text-center shadow-card"><div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">{icon}</div><h1 className="text-xl font-extrabold">{title}</h1><p className="mt-2 text-sm text-muted-foreground">{body}</p></div></Page>;
 
+const Row = ({ k, val }: { k: string; val?: string }) => (val ? <div className="flex justify-between gap-6 border-b border-border/70 py-3 text-sm last:border-0"><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-semibold">{val}</dd></div> : null);
+const Sec = ({ icon: I, title, children }: { icon: any; title: string; children: React.ReactNode }) => <section className="rounded-3xl bg-white p-6 shadow-card"><h2 className="mb-3 flex items-center gap-2 text-base font-extrabold"><I className="size-4.5 text-primary" />{title}</h2>{children}</section>;
+
+/** Scannable code for this passport. Uses the live page address so a scan always opens the page the reader is on. */
+function PassportQr({ id }: { id: string }) {
+  const [svg, setSvg] = useState(""); const link = location.hostname === "passport.aehsas.io" ? `https://passport.aehsas.io/p/${id}` : `${location.origin}/p/${id}`;
+  useEffect(() => { QRCode.toString(link, { type: "svg", margin: 1, color: { dark: "#121828", light: "#ffffff" } }).then(setSvg); }, [link]);
+  return (
+    <Sec icon={QrCode} title="Scan or share this passport">
+      <div className="flex flex-col items-center gap-4 sm:flex-row">
+        <div role="img" aria-label={`QR code for passport ${id}`} className="size-40 shrink-0 rounded-2xl border border-border bg-white p-2 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
+        <div className="min-w-0 text-center sm:text-left"><p className="text-sm text-muted-foreground">Scan with a phone camera to open this passport. The code always opens the latest published version.</p><p className="mono mt-2 break-all text-xs font-semibold">{link}</p>
+          <button className="mt-3 rounded-xl bg-primary-soft px-4 py-2 text-sm font-bold text-primary" onClick={() => navigator.clipboard?.writeText(link).catch(() => {})}>Copy link</button></div>
+      </div>
+    </Sec>
+  );
+}
+
+function MediaViewer({ m, onClose }: { m: { kind: "video" | "image"; src: string; title: string }; onClose: () => void }) {
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [onClose]);
+  return (
+    <div role="dialog" aria-modal="true" aria-label={m.title} className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1230]/80 p-4" onClick={onClose}>
+      <div className="relative max-h-full w-full max-w-2xl" onClick={(e) => e.stopPropagation()}>
+        <button aria-label="Close" onClick={onClose} className="absolute -top-11 right-0 flex size-9 items-center justify-center rounded-full bg-white text-foreground"><X className="size-5" /></button>
+        {m.kind === "video" ? <video src={m.src} controls autoPlay className="max-h-[80vh] w-full rounded-2xl bg-black" /> : <img src={m.src} alt={m.title} className="max-h-[80vh] w-full rounded-2xl bg-white object-contain" />}
+        <p className="mt-2 text-center text-sm font-semibold text-white">{m.title}</p>
+      </div>
+    </div>
+  );
+}
+
 export function PublicPassport({ id, search }: { id: string; search: string }) {
-  const db = useDB();
+  const db = useDB(); const [media, setMedia] = useState<{ kind: "video" | "image"; src: string; title: string } | null>(null);
   const p = db.passports.find((x) => x.id === id);
   useEffect(() => { if (p && p.status === "published" && !query(search).get("version")) bumpView(p.id); }, [p?.id]); // eslint-disable-line
   if (!p) return <Notice title="Passport not available" body="We could not find a passport with this ID. Check the link or the QR code." icon={<Package className="size-6" />} />;
@@ -20,8 +52,6 @@ export function PublicPassport({ id, search }: { id: string; search: string }) {
   const v = p.versions.find((x) => x.n === want) ?? latest(p);
   const old = v.n !== latest(p).n; const s = v.snapshot;
   const live = old ? [] : liveClaims(db, p.recordId); const arts = old ? [] : displayArtisans(db, p.recordId);
-  const Row = ({ k, val }: { k: string; val?: string }) => (val ? <div className="flex justify-between gap-6 border-b border-border/70 py-3 text-sm last:border-0"><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-semibold">{val}</dd></div> : null);
-  const Sec = ({ icon: I, title, children }: { icon: any; title: string; children: React.ReactNode }) => <section className="rounded-3xl bg-white p-6 shadow-card"><h2 className="mb-3 flex items-center gap-2 text-base font-extrabold"><I className="size-4.5 text-primary" />{title}</h2>{children}</section>;
   return (
     <Page>
       <main className="mx-auto max-w-3xl space-y-4 px-5 pb-16">
@@ -33,13 +63,15 @@ export function PublicPassport({ id, search }: { id: string; search: string }) {
         <Sec icon={Package} title="Key facts"><dl><Row k="Product code" val={s.code} /><Row k="Production date" val={fmtDate(s.productionDate)} /><Row k="Dimensions" val={s.dimensions} /><Row k="Weight" val={s.weight} />{s.kind === "batch" && <><Row k="Batch" val={s.batchCode} /><Row k="Quantity" val={s.quantity} /></>}<Row k="Substances of concern" val={s.substances} /></dl></Sec>
         <Sec icon={Layers} title="Materials and components"><ul className="space-y-2">{s.materials.map((m, i) => <li key={i} className="flex justify-between text-sm"><span className="font-semibold">{m.name}</span><span className="text-muted-foreground">{m.origin}</span></li>)}</ul></Sec>
         <Sec icon={Factory} title="Made at"><p className="text-sm font-semibold">{s.factory}</p><p className="text-sm text-muted-foreground">{s.factoryCountry}</p></Sec>
-        {arts.length > 0 && <Sec icon={Heart} title="The people behind it"><div className="grid gap-4 sm:grid-cols-2">{arts.map((a) => <div key={a.id} className="flex gap-3 rounded-2xl bg-muted/60 p-4"><Avatar name={a.publicName} src={a.visibility !== "name" ? a.photo : undefined} size={52} /><div><p className="font-bold">{a.publicName}</p><p className="text-xs text-muted-foreground">{a.role}</p>{a.story && <p className="mt-1 text-sm">{a.story}</p>}{a.visibility === "all" && a.video && <video src={a.video} controls className="mt-2 w-full rounded-xl" />}</div></div>)}</div></Sec>}
+        {arts.length > 0 && <Sec icon={Heart} title="The people behind it"><div className="grid gap-4 sm:grid-cols-2">{arts.map((a) => <div key={a.id} className="flex gap-3 rounded-2xl bg-muted/60 p-4"><Avatar name={a.publicName} src={a.visibility !== "name" ? a.photo : undefined} size={52} /><div><p className="font-bold">{a.publicName}</p><p className="text-xs text-muted-foreground">{a.role}</p>{a.story && <p className="mt-1 text-sm">{a.story}</p>}<div className="mt-2 flex flex-wrap gap-2">{a.visibility !== "name" && a.photo && <button onClick={() => setMedia({ kind: "image", src: a.photo!, title: `${a.publicName}, photo` })} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-primary shadow-sm hover:bg-primary-soft"><ImageIcon className="size-3.5" />View photo</button>}{a.visibility === "all" && a.video && <button onClick={() => setMedia({ kind: "video", src: a.video!, title: `${a.publicName}, video` })} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-primary shadow-sm hover:bg-primary-soft"><PlayCircle className="size-3.5" />Watch video</button>}</div></div></div>)}</div></Sec>}
         {live.length > 0 && <Sec icon={ShieldCheck} title="Claims"><ul className="space-y-2">{live.map((c) => <li key={c.id} className="rounded-xl bg-success-soft px-4 py-2.5 text-sm font-semibold text-success">{c.statement}</li>)}</ul><p className="mt-3 text-xs text-muted-foreground">Declared by the manufacturer and backed by current evidence. AEhsas does not verify evidence.</p></Sec>}
         <Sec icon={Heart} title="Care"><p className="text-sm">{s.care}</p></Sec>
         {s.repair && <Sec icon={Wrench} title="Repair"><p className="text-sm">{s.repair}</p>{s.disassembly && <p className="mt-2 text-sm text-muted-foreground">{s.disassembly}</p>}</Sec>}
         <Sec icon={Recycle} title="Recycling"><p className="text-sm">{s.recycling}</p></Sec>
+        {!old && <PassportQr id={p.id} />}
         <p className="pt-2 text-center text-xs text-muted-foreground">Version {v.n}, published {fmtDate(v.publishedAt)}. Information is declared by the manufacturer.</p>
       </main>
+    {media && <MediaViewer m={media} onClose={() => setMedia(null)} />}
     </Page>
   );
 }

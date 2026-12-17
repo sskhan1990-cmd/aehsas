@@ -75,6 +75,9 @@ function AddRecord({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
+// Must live at module scope. Defined inside the editor it became a new component type on every keystroke, remounting the inputs and dropping focus.
+const F = ({ f, children }: { f: string; children: React.ReactNode }) => <div data-f={f}>{children}</div>;
+
 export function ProductEditor({ id }: { id: string }) {
   const w = useWs(); const { db, me } = w;
   const rec = db.records.find((r) => r.id === id && r.wsId === me.wsId);
@@ -95,7 +98,6 @@ export function ProductEditor({ id }: { id: string }) {
   const jump = (field: string) => { const el = document.querySelector<HTMLElement>(`[data-f="${field}"]`); el?.scrollIntoView({ behavior: "smooth", block: "center" }); (el?.querySelector("input,select,textarea,button") as HTMLElement | null)?.focus({ preventScroll: true }); };
   const mats = form.materialIds.map((m) => db.materials.find((x) => x.id === m)).filter(Boolean);
   const arts = form.artisanIds.map((a) => db.artisans.find((x) => x.id === a)).filter(Boolean);
-  const F = ({ f, children }: { f: string; children: React.ReactNode }) => <div data-f={f}>{children}</div>;
 
   return (
     <>
