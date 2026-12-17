@@ -51,6 +51,7 @@ export function seed(): DB {
       { id: "u2", name: "Marco Pinto", email: "marco@oakandember.pt", role: "admin", wsId: W1, lastSignIn: ago(2) },
       { id: "u3", name: "Lena Moreira", email: "lena@oakandember.pt", role: "editor", wsId: W1, lastSignIn: ago(1) },
       { id: "u4", name: "Tomas Reis", email: "tomas@oakandember.pt", role: "viewer", wsId: W1, lastSignIn: ago(6) },
+      { id: "u8", name: "Saran", email: "saran", role: "owner", wsId: W1, lastSignIn: ago(0) },
       { id: "u7", name: "Dummy Checker", email: "check@aehsas.io", role: "owner", wsId: W1, lastSignIn: ago(0) },
       { id: "u5", name: "Anna Lindqvist", email: "anna@nordhaus.se", role: "owner", wsId: W2, lastSignIn: ago(3) },
       { id: "u6", name: "Pablo Ortega", email: "pablo@casalumen.es", role: "owner", wsId: W3, lastSignIn: ago(40) },

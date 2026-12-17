@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { ArrowLeft, Building2, Eye, LayoutDashboard, LogOut, Pencil, QrCode, ScrollText, Settings as Cog, Shield, Users as UsersIcon } from "lucide-react";
+import { ArrowRight, ArrowLeft, Building2, Eye, LayoutDashboard, LogOut, Pencil, QrCode, ScrollText, Settings as Cog, Shield, Users as UsersIcon } from "lucide-react";
 import { toast } from "sonner";
-import { navigate, usePath, match } from "@/lib/router";
+import { navigate, usePath, match, query } from "@/lib/router";
 import { adminDisableUser, adminResetPassword, adminRevoke, exitViewAs, extendTrial, logout, setPlatformSettings, setWsState, startViewAs, useDB, useMe } from "@/lib/store";
 import { daysFromNow, evidenceStatus, fmtDate, fmtDateTime, latest, needsReissue, ROLE_LABEL, stateLabel } from "@/lib/rules";
 import type { WsState } from "@/lib/types";
@@ -43,16 +43,73 @@ export function Admin() {
 }
 export function NotFound() { return <div className="flex min-h-screen items-center justify-center p-6"><div className="max-w-sm rounded-3xl bg-white p-10 text-center shadow-card"><h1 className="text-xl font-extrabold">Page not found</h1><p className="mt-2 text-sm text-muted-foreground">This page does not exist or you do not have access.</p><Button className="mt-5" onClick={() => navigate("/")}>Go home</Button></div></div>; }
 
+function Kpi({ label, value, hint, to, tone: t }: { label: string; value: number; hint?: string; to: string; tone?: "red" | "amber" | "green" | "blue" }) {
+  const c = t === "red" ? "text-destructive" : t === "amber" ? "text-amber-600" : t === "green" ? "text-emerald-600" : "text-foreground";
+  return (<button onClick={() => navigate(to)} className="group rounded-2xl border border-border bg-white p-5 text-left shadow-card transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-primary">
+    <div className="flex items-start justify-between"><p className="text-sm font-semibold text-muted-foreground">{label}</p><ArrowRight className="size-4 text-muted-foreground opacity-0 transition group-hover:opacity-100" /></div>
+    <p className={cn("mt-2 text-4xl font-extrabold", c)}>{value}</p>{hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}</button>);
+}
 function Overview() {
   const db = useDB();
-  const stats = [["Workspaces", db.workspaces.length], ["Active trials", db.workspaces.filter((w) => w.state === "trial").length], ["Lapsed", db.workspaces.filter((w) => w.state === "lapsed").length], ["Published passports", db.passports.filter((p) => p.status === "published").length], ["Evidence expiring", db.evidence.filter((e) => !e.archived && evidenceStatus(e) !== "valid").length], ["Users", db.users.length]] as const;
-  return (<><PageHeader title="Platform overview" subtitle="Everything across every customer." />
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{stats.map(([l, v]) => <Card key={l} className="p-5"><p className="text-sm font-semibold text-muted-foreground">{l}</p><p className="mt-2 text-4xl font-extrabold">{v}</p></Card>)}</div></>);
+  const live = db.workspaces;
+  const trials = live.filter((w) => w.state === "trial"), ending = trials.filter((w) => daysFromNow(w.trialEnds) <= 7);
+  const pub = db.passports.filter((p) => p.status === "published"), reissue = pub.filter((p) => needsReissue(db, p));
+  const expiring = db.evidence.filter((e) => !e.archived && evidenceStatus(e) !== "valid");
+  const attention: { key: string; text: string; sub: string; to: string; tone: "red" | "amber" }[] = [
+    ...ending.map((w) => ({ key: "t" + w.id, text: `${w.name} trial ends in ${Math.max(0, daysFromNow(w.trialEnds))} days`, sub: "Follow up before it lapses", to: `/admin/workspaces/${w.id}`, tone: "amber" as const })),
+    ...live.filter((w) => w.state === "lapsed").map((w) => ({ key: "l" + w.id, text: `${w.name} has lapsed`, sub: "Read only, passports stay live", to: `/admin/workspaces/${w.id}`, tone: "red" as const })),
+    ...live.filter((w) => w.state === "suspended").map((w) => ({ key: "s" + w.id, text: `${w.name} is suspended`, sub: "Members cannot sign in", to: `/admin/workspaces/${w.id}`, tone: "red" as const })),
+    ...reissue.map((p) => ({ key: "r" + p.id, text: `${db.records.find((r) => r.id === p.recordId)?.name ?? p.id} needs reissue`, sub: db.workspaces.find((w) => w.id === p.wsId)?.name ?? "", to: "/admin/passports?f=reissue", tone: "amber" as const })),
+    ...expiring.map((e) => ({ key: "e" + e.id, text: `Evidence ${evidenceStatus(e)}: ${e.name}`, sub: db.workspaces.find((w) => w.id === e.wsId)?.name ?? "", to: `/admin/workspaces/${e.wsId}`, tone: "amber" as const })),
+  ];
+  const recent = db.audit.slice(0, 6), people = [...db.users].filter((u) => !u.platformAdmin).sort((a, b) => (b.lastSignIn ?? "").localeCompare(a.lastSignIn ?? "")).slice(0, 5);
+  const group = (t: string) => <h2 className="mb-3 mt-7 text-sm font-extrabold uppercase tracking-wider text-muted-foreground">{t}</h2>;
+  const row = "flex w-full items-center gap-3 px-5 py-3 text-left text-sm transition hover:bg-muted/60";
+  return (<><PageHeader title="Platform overview" subtitle="Everything across every customer. Click any card or row to open it." />
+    {group("Customers")}
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Kpi label="Workspaces" value={live.length} hint="All customers" to="/admin/workspaces" />
+      <Kpi label="Active trials" value={trials.length} hint="Within 30 day trial" to="/admin/workspaces?f=trial" tone="blue" />
+      <Kpi label="Trials ending in 7 days" value={ending.length} hint="Needs a follow up" to="/admin/workspaces?f=ending" tone={ending.length ? "amber" : undefined} />
+      <Kpi label="Paying" value={live.filter((w) => w.state === "active").length} hint="Active plans" to="/admin/workspaces?f=active" tone="green" />
+      <Kpi label="Lapsed" value={live.filter((w) => w.state === "lapsed").length} hint="Read only" to="/admin/workspaces?f=lapsed" tone="amber" />
+      <Kpi label="Suspended" value={live.filter((w) => w.state === "suspended").length} hint="Blocked by admin" to="/admin/workspaces?f=suspended" tone="red" />
+      <Kpi label="Users" value={db.users.length} hint="Across all workspaces" to="/admin/users" />
+      <Kpi label="Disabled users" value={db.users.filter((u) => u.disabled).length} hint="Cannot sign in" to="/admin/users?f=disabled" tone="red" />
+    </div>
+    {group("Product usage")}
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Kpi label="Product records" value={db.records.length} hint="Drafts and published" to="/admin/workspaces" />
+      <Kpi label="Published passports" value={pub.length} hint="Live public pages" to="/admin/passports?f=published" tone="green" />
+      <Kpi label="Need reissue" value={reissue.length} hint="Public data changed" to="/admin/passports?f=reissue" tone={reissue.length ? "amber" : undefined} />
+      <Kpi label="Revoked passports" value={db.passports.filter((p) => p.status === "revoked").length} hint="Withdrawn" to="/admin/passports?f=revoked" tone="red" />
+      <Kpi label="Evidence expiring" value={expiring.length} hint="Expiring or expired" to="/admin/workspaces" tone={expiring.length ? "amber" : undefined} />
+      <Kpi label="Compliance packs" value={db.packs.length} hint="Built from passports" to="/admin/workspaces" />
+      <Kpi label="Artisans" value={db.artisans.filter((a) => !a.archived).length} hint="Active profiles" to="/admin/workspaces" />
+      <Kpi label="Audit events" value={db.audit.length} hint="All recorded actions" to="/admin/audit" />
+    </div>
+    <div className="mt-7 grid gap-5 lg:grid-cols-2">
+      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-extrabold">Needs attention</h2><Chip tone={attention.length ? "amber" : "green"}>{attention.length}</Chip></div>
+        <div className="mt-3 divide-y divide-border border-t border-border">{attention.length === 0 ? <p className="px-5 py-6 text-sm text-muted-foreground">Nothing needs attention.</p> : attention.slice(0, 8).map((a) => <button key={a.key} className={row} onClick={() => navigate(a.to)}><span className={cn("size-2 shrink-0 rounded-full", a.tone === "red" ? "bg-destructive" : "bg-amber-500")} /><span className="flex-1"><b className="block">{a.text}</b><span className="text-xs text-muted-foreground">{a.sub}</span></span><ArrowRight className="size-4 text-muted-foreground" /></button>)}</div></Card>
+      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-extrabold">Workspaces</h2><button className="text-sm font-bold text-primary" onClick={() => navigate("/admin/workspaces")}>View all</button></div>
+        <div className="mt-3 divide-y divide-border border-t border-border">{live.map((w) => <button key={w.id} className={row} onClick={() => navigate(`/admin/workspaces/${w.id}`)}><span className="flex-1"><b className="block">{w.name}</b><span className="text-xs text-muted-foreground">{(() => { const m = db.users.filter((u) => u.wsId === w.id).length, n = db.passports.filter((p) => p.wsId === w.id).length; return `${m} ${m === 1 ? "member" : "members"} · ${n} ${n === 1 ? "passport" : "passports"}`; })()}</span></span><Chip tone={tone(w.state)}>{stateLabel[w.state]}</Chip></button>)}</div></Card>
+      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-extrabold">Recent activity</h2><button className="text-sm font-bold text-primary" onClick={() => navigate("/admin/audit")}>Audit log</button></div>
+        <div className="mt-3 divide-y divide-border border-t border-border">{recent.map((a) => <button key={a.id} className={row} onClick={() => navigate("/admin/audit")}><span className="flex-1"><b>{a.actor}</b> {a.action.toLowerCase()}{a.detail ? `, ${a.detail}` : ""}</span><span className="text-xs text-muted-foreground">{fmtDate(a.at)}</span></button>)}</div></Card>
+      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-extrabold">Recent sign ins</h2><button className="text-sm font-bold text-primary" onClick={() => navigate("/admin/users")}>All users</button></div>
+        <div className="mt-3 divide-y divide-border border-t border-border">{people.map((u) => <button key={u.id} className={row} onClick={() => navigate(`/admin/workspaces/${u.wsId}`)}><Avatar name={u.name} size={32} /><span className="flex-1"><b className="block">{u.name}</b><span className="text-xs text-muted-foreground">{db.workspaces.find((w) => w.id === u.wsId)?.name} · {ROLE_LABEL[u.role]}</span></span><span className="text-xs text-muted-foreground">{u.lastSignIn ? fmtDate(u.lastSignIn) : "Never"}</span></button>)}</div></Card>
+    </div></>);
+}
+
+function FilterNote({ label, base }: { label: string | null; base: string }) {
+  if (!label) return null;
+  return <div className="mb-4 flex items-center gap-3 rounded-xl bg-accent px-4 py-2.5 text-sm"><span>Showing: <b>{label}</b></span><button className="font-bold text-primary" onClick={() => navigate(base)}>Show all</button></div>;
 }
 
 function Workspaces() {
-  const db = useDB();
-  return (<><PageHeader title="Workspaces" /><DataTable ariaLabel="Workspaces" rows={db.workspaces} onRowClick={(w) => navigate(`/admin/workspaces/${w.id}`)} empty={<Empty title="No workspaces" />}
+  const db = useDB(); const f = query(usePath()).get("f");
+  const rows = db.workspaces.filter((w) => !f || (f === "ending" ? w.state === "trial" && daysFromNow(w.trialEnds) <= 7 : w.state === f));
+  const names: Record<string, string> = { trial: "Active trials", ending: "Trials ending in 7 days", active: "Paying", lapsed: "Lapsed", suspended: "Suspended", cancelled: "Cancelled" };
+  return (<><PageHeader title="Workspaces" /><FilterNote label={f ? names[f] ?? f : null} base="/admin/workspaces" /><DataTable ariaLabel="Workspaces" rows={rows} onRowClick={(w) => navigate(`/admin/workspaces/${w.id}`)} empty={<Empty title="No workspaces" />}
     cols={[{ key: "n", header: "Name", render: (w) => <b>{w.name}</b> }, { key: "c", header: "Country", render: (w) => w.country }, { key: "s", header: "Plan state", render: (w) => <Chip tone={tone(w.state)}>{stateLabel[w.state]}</Chip> }, { key: "t", header: "Trial end", render: (w) => fmtDate(w.trialEnds) },
       { key: "m", header: "Members", render: (w) => db.users.filter((u) => u.wsId === w.id).length }, { key: "p", header: "Passports", render: (w) => db.passports.filter((p) => p.wsId === w.id).length }, { key: "cr", header: "Created", render: (w) => fmtDate(w.createdAt) }, { key: "la", header: "Last active", render: (w) => fmtDate(w.lastActive) }]} /></>);
 }
@@ -85,8 +142,9 @@ function WorkspaceDetail({ id }: { id: string }) {
 }
 
 function Users() {
-  const db = useDB(); const [dis, setDis] = useState<string | null>(null);
-  return (<><PageHeader title="Users" /><DataTable ariaLabel="Users" rows={db.users} empty={<Empty title="No users" />}
+  const db = useDB(); const [dis, setDis] = useState<string | null>(null); const f = query(usePath()).get("f");
+  const rows = db.users.filter((u) => f !== "disabled" || u.disabled);
+  return (<><PageHeader title="Users" /><FilterNote label={f === "disabled" ? "Disabled users" : null} base="/admin/users" /><DataTable ariaLabel="Users" rows={rows} onRowClick={(u) => u.wsId && navigate(`/admin/workspaces/${u.wsId}`)} empty={<Empty title="No users" />}
     cols={[{ key: "n", header: "Name", render: (u) => <div className="flex items-center gap-3"><Avatar name={u.name} size={32} /><b>{u.name}</b></div> }, { key: "e", header: "Email", render: (u) => u.email }, { key: "w", header: "Workspace", render: (u) => db.workspaces.find((w) => w.id === u.wsId)?.name ?? "Platform" },
       { key: "r", header: "Role", render: (u) => u.platformAdmin ? <Chip tone="navy">Platform admin</Chip> : ROLE_LABEL[u.role] }, { key: "l", header: "Last sign in", render: (u) => u.lastSignIn ? fmtDate(u.lastSignIn) : "Never" }, { key: "s", header: "Status", render: (u) => <Chip tone={u.disabled ? "red" : "green"}>{u.disabled ? "Disabled" : "Active"}</Chip> },
       { key: "a", header: "", render: (u) => <div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => adminResetPassword(u.email)}>Reset password</Button>{!u.platformAdmin && <Button size="sm" variant="ghost" onClick={() => (u.disabled ? adminDisableUser(u.id, false) : setDis(u.id))}>{u.disabled ? "Enable" : "Disable"}</Button>}</div> }]} />
@@ -94,8 +152,10 @@ function Users() {
 }
 
 function AllPassports() {
-  const db = useDB(); const [rev, setRev] = useState<string | null>(null);
-  return (<><PageHeader title="All passports" /><DataTable ariaLabel="All passports" rows={db.passports} empty={<Empty title="No passports" />}
+  const db = useDB(); const [rev, setRev] = useState<string | null>(null); const f = query(usePath()).get("f");
+  const rows = db.passports.filter((p) => !f || (f === "reissue" ? p.status === "published" && needsReissue(db, p) : p.status === f));
+  const names: Record<string, string> = { published: "Published", reissue: "Need reissue", revoked: "Revoked" };
+  return (<><PageHeader title="All passports" /><FilterNote label={f ? names[f] ?? f : null} base="/admin/passports" /><DataTable ariaLabel="All passports" rows={rows} empty={<Empty title="No passports" />}
     cols={[{ key: "n", header: "Product", render: (p) => <b>{db.records.find((r) => r.id === p.recordId)?.name}</b> }, { key: "w", header: "Workspace", render: (p) => db.workspaces.find((w) => w.id === p.wsId)?.name }, { key: "id", header: "ID", render: (p) => <span className="mono text-[13px]">{p.id}</span> },
       { key: "s", header: "Status", render: (p) => <span className="flex gap-1.5"><Chip tone={p.status === "published" ? "green" : "red"}>{p.status}</Chip>{needsReissue(db, p) && <Chip tone="amber">Needs reissue</Chip>}</span> }, { key: "v", header: "Version", render: (p) => `v${latest(p).n}` },
       { key: "a", header: "", render: (p) => p.status === "published" ? <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setRev(p.id)}>Revoke</Button> : null }]} />
