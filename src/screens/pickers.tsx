@@ -3,12 +3,14 @@ import { Plus } from "lucide-react";
 import { useWs } from "./common";
 import { newId, save } from "@/lib/store";
 import { nowIso } from "@/lib/rules";
+import { MaterialFields } from "./MaterialFields";
+import type { Material } from "@/lib/types";
 import { Button, Checkbox, Chip, Field, Input, Modal, Segmented } from "@/components/ui/ui";
 
 export function MaterialPicker({ open, onClose, selected, onDone }: { open: boolean; onClose: () => void; selected: string[]; onDone: (ids: string[]) => void }) {
-  const w = useWs(); const [sel, setSel] = useState<string[]>(selected); const [adding, setAdding] = useState(false); const [name, setName] = useState(""); const [origin, setOrigin] = useState(""); const [comp, setComp] = useState(""); const [type, setType] = useState<"material" | "component">("material");
+  const w = useWs(); const [sel, setSel] = useState<string[]>(selected); const [adding, setAdding] = useState(false); const [name, setName] = useState(""); const [origin, setOrigin] = useState(""); const [comp, setComp] = useState(""); const [kd, setKd] = useState<Pick<Material, "kind" | "facts">>({}); const [type, setType] = useState<"material" | "component">("material");
   useEffect(() => { if (open) { setSel(selected); setAdding(false); } }, [open]); // eslint-disable-line
-  const addNew = () => { if (!name.trim()) return; const id = newId("m"); if (save("materials", { id, wsId: w.me.wsId!, name: name.trim(), type, origin: origin.trim(), composition: comp.trim(), updatedAt: nowIso() }, type)) { setSel((s) => [...s, id]); setAdding(false); setName(""); setOrigin(""); } };
+  const addNew = () => { if (!name.trim()) return; const id = newId("m"); if (save("materials", { id, wsId: w.me.wsId!, name: name.trim(), type, origin: origin.trim(), composition: comp.trim(), kind: kd.kind, facts: kd.facts, updatedAt: nowIso() }, type)) { setSel((s) => [...s, id]); setAdding(false); setName(""); setOrigin(""); setComp(""); setKd({}); } };
   return (
     <Modal open={open} onClose={onClose} title="Choose materials and components" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={() => { onDone(sel); onClose(); }}>Use {sel.length} selected</Button></>}>
       <div className="space-y-3">
@@ -18,6 +20,7 @@ export function MaterialPicker({ open, onClose, selected, onDone }: { open: bool
             <Field label="Name" required>{(a) => <Input {...a} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
             <Field label="Origin">{(a) => <Input {...a} value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Country" />}</Field>
             <Field label="Composition">{(a) => <Input {...a} value={comp} onChange={(e) => setComp(e.target.value)} placeholder="100% solid oak" />}</Field>
+            <MaterialFields value={kd} onChange={setKd} />
             <div className="flex gap-2"><Button size="sm" onClick={addNew}>Add and select</Button><Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
           </div>
         ) : <Button variant="secondary" className="w-full" onClick={() => setAdding(true)}><Plus className="size-4" />Add new</Button>}

@@ -1,3 +1,4 @@
+import { factsFor, kindDef } from "./materialKinds";
 import type { Artisan, Claim, DB, Evidence, Passport, ProductRecord, Role, Snapshot, Version, Workspace } from "./types";
 
 export const DECLARATION =
@@ -75,7 +76,7 @@ export function buildSnapshot(db: DB, r: ProductRecord): Snapshot {
   return {
     org, name: r.name, category: r.category, code: r.code, kind: r.kind, productionDate: r.productionDate, dimensions: r.dimensions, weight: r.weight,
     factory: f?.name ?? "", factoryCountry: f?.country ?? "",
-    materials: r.materialIds.map((id) => db.materials.find((m) => m.id === id)).filter(Boolean).map((m) => ({ name: m!.name, type: m!.type, origin: m!.origin, composition: m!.composition || undefined })),
+    materials: r.materialIds.map((id) => db.materials.find((m) => m.id === id)).filter(Boolean).map((m) => ({ name: m!.name, type: m!.type, origin: m!.origin, composition: m!.composition || undefined, kind: kindDef(m!.kind)?.label, facts: factsFor(m!).length ? factsFor(m!) : undefined })),
     substances: r.substances === "none" ? "No substances of concern" : r.substancesNote,
     care: r.care, recycling: r.recycling, repair: r.repair, disassembly: r.disassembly, quantity: r.quantity, batchCode: r.batchCode, image: r.image,
   };

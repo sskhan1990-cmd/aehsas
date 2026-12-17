@@ -26,7 +26,7 @@ export async function buildPackPdf(db: DB, passports: Passport[], org: string, b
     line(`Published ${fmtDate(v.publishedAt)} by ${v.signerName}, ${v.signerRole}`, 9, false, [111, 123, 146]);
     const rows: [string, string][] = [
       ["Product code", s.code], ["Category", s.category], ["Production date", fmtDate(s.productionDate)], ["Dimensions", s.dimensions], ["Weight", s.weight || "Not given"],
-      ["Factory", `${s.factory}, ${s.factoryCountry}`], ["Materials", s.materials.map((m) => `${m.name}${m.composition ? `, ${m.composition}` : ""} (${m.origin})`).join("; ")], ["Substances of concern", s.substances],
+      ["Factory", `${s.factory}, ${s.factoryCountry}`], ["Materials", s.materials.map((m) => `${m.name}${m.composition ? `, ${m.composition}` : ""} (${m.origin})${m.facts ? ` [${m.facts.map((f) => `${f.label}: ${f.value}`).join("; ")}]` : ""}`).join("; ")], ["Substances of concern", s.substances],
       ["Care", s.care || "Not given"], ["Recycling", s.recycling || "Not given"], ["Repair", s.repair || "Not given"], ["Disassembly", s.disassembly || "Not given"],
     ];
     if (s.kind === "batch") rows.push(["Batch", `${s.batchCode}, quantity ${s.quantity}`]);
