@@ -11,7 +11,7 @@ export interface Artisan {
   consent: "given" | "withdrawn" | "none"; visibility: "name" | "photo" | "all";
   archived?: boolean; archivedAt?: string;
 }
-export interface Material { id: string; wsId: string; name: string; type: "material" | "component"; origin: string; composition?: string; kind?: "wood" | "panel" | "fabric" | "leather" | "metal" | "foam" | "finish" | "other"; facts?: Record<string, string>; archived?: boolean; updatedAt: string }
+export interface Material { id: string; wsId: string; name: string; type: "material" | "component"; origin: string; composition?: string; kind?: "wood" | "panel" | "fabric" | "leather" | "metal" | "foam" | "finish" | "other"; kindOther?: string; facts?: Record<string, string>; archived?: boolean; updatedAt: string }
 export interface Evidence {
   id: string; wsId: string; name: string; type: string; assurance: Assurance; issuer: string; reportNo: string;
   validUntil: string; reviewedBy?: string; reviewedRole?: string; reviewedAt?: string; archived?: boolean; updatedAt: string;

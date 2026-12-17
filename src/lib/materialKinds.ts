@@ -60,6 +60,7 @@ export const KINDS: KindDef[] = [
   { value: "other", label: "Other", fields: [] },
 ];
 
+export const kindLabel = (m: Pick<Material, "kind" | "kindOther">) => m.kind === "other" ? (m.kindOther?.trim() || "Other") : kindDef(m.kind)?.label;
 export const kindDef = (k?: string) => KINDS.find((x) => x.value === k);
 export const factsFor = (m: Pick<Material, "kind" | "facts">) => {
   const def = kindDef(m.kind); if (!def) return [];

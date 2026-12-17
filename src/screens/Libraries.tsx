@@ -4,8 +4,8 @@ import { useWs } from "./common";
 import { archive, newId, restore, save } from "@/lib/store";
 import { fmtDate, nowIso } from "@/lib/rules";
 import type { Factory, Material } from "@/lib/types";
-import { MaterialFields } from "./MaterialFields";
-import { kindDef } from "@/lib/materialKinds";
+import { MaterialClass, MaterialDetails } from "./MaterialFields";
+import { kindLabel } from "@/lib/materialKinds";
 import { Button, Checkbox, Chip, Confirm, DataTable, Drawer, Empty, Field, Input, PageHeader, Segmented, Select, Textarea } from "@/components/ui/ui";
 
 export function Materials() {
@@ -20,16 +20,17 @@ export function Materials() {
       <PageHeader title="Materials" subtitle="Materials and components used in your products." actions={<Button disabled={!w.canWrite} onClick={() => setEdit(blank())}><Plus className="size-4" />Add</Button>} />
       <div className="mb-4 flex items-center justify-between gap-3"><Segmented label="Type" value={type} onChange={setType} options={[{ value: "all", label: "All", count: w.materials.filter((m) => !m.archived).length }, { value: "material", label: "Materials", count: w.materials.filter((m) => !m.archived && m.type === "material").length }, { value: "component", label: "Components", count: w.materials.filter((m) => !m.archived && m.type === "component").length }]} /><Checkbox checked={showArch} onChange={setShowArch} label="Archived" /></div>
       <DataTable ariaLabel="Materials and components" rows={rows} onRowClick={setEdit} empty={<Empty title="No materials yet" body="Add the materials and components your products are made of." action={w.canWrite ? <Button onClick={() => setEdit(blank())}>Add material</Button> : undefined} />}
-        cols={[{ key: "n", header: "Name", render: (m) => <b>{m.name}</b> }, { key: "t", header: "Type", render: (m) => <Chip tone={m.type === "material" ? "grey" : "blue"}>{m.type}</Chip> }, { key: "k", header: "Class", render: (m) => kindDef(m.kind)?.label ?? "None" }, { key: "o", header: "Origin", render: (m) => m.origin || "None" }, { key: "co", header: "Composition", render: (m) => <span className="block max-w-[240px] truncate" title={m.composition}>{m.composition || "None"}</span> },
+        cols={[{ key: "n", header: "Name", render: (m) => <b>{m.name}</b> }, { key: "t", header: "Type", render: (m) => <Chip tone={m.type === "material" ? "grey" : "blue"}>{m.type}</Chip> }, { key: "k", header: "Class", render: (m) => kindLabel(m) ?? "None" }, { key: "o", header: "Origin", render: (m) => m.origin || "None" }, { key: "co", header: "Composition", render: (m) => <span className="block max-w-[240px] truncate" title={m.composition}>{m.composition || "None"}</span> },
           { key: "u", header: "Used in", render: (m) => `${usedIn(m).length} ${usedIn(m).length === 1 ? "product" : "products"}` }, { key: "up", header: "Updated", render: (m) => <span className="text-muted-foreground">{fmtDate(m.updatedAt)}</span> }]} />
       <Drawer open={!!edit} onClose={() => setEdit(null)} title={isNew ? "Add material or component" : edit?.name || "Material"}
         footer={edit && <>{!isNew && w.canWrite && (edit.archived ? <Button variant="secondary" onClick={() => { restore("materials", edit.id, "material"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="secondary" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !!err} onClick={() => save("materials", edit, edit.type) && setEdit(null)}>Save</Button></>}>
         {edit && <>
           <Segmented label="Type" value={edit.type} onChange={(v) => setEdit({ ...edit, type: v })} options={[{ value: "material", label: "Material" }, { value: "component", label: "Component" }]} />
+          <MaterialClass disabled={!w.canWrite} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
           <Field label="Name" required error={err && edit.name !== "" ? err : undefined}>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />}</Field>
           <Field label="Origin">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.origin} onChange={(e) => setEdit({ ...edit, origin: e.target.value })} placeholder="Country" />}</Field>
           <Field label="Composition" hint="What it is made of, for example 100% solid oak, or 80% wool and 20% polyamide.">{(a) => <Textarea {...a} rows={3} disabled={!w.canWrite} value={edit.composition ?? ""} onChange={(e) => setEdit({ ...edit, composition: e.target.value })} placeholder="100% solid oak" />}</Field>
-          <MaterialFields disabled={!w.canWrite} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
+          <MaterialDetails disabled={!w.canWrite} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
           {!isNew && <div><p className="text-[13px] font-semibold">Used in</p><div className="mt-2 flex flex-wrap gap-2">{usedIn(edit).length ? usedIn(edit).map((r) => <Chip key={r.id} tone="blue" className="normal-case tracking-normal">{r.name}</Chip>) : <p className="text-sm text-muted-foreground">Not used yet.</p>}</div></div>}
         </>}
       </Drawer>
