@@ -15,12 +15,12 @@ export function MaterialPicker({ open, onClose, selected, onDone }: { open: bool
       <div className="space-y-3">
         {adding ? (
           <div className="space-y-3 rounded-2xl border border-primary/30 bg-primary-soft/40 p-4">
-            <Segmented label="Type" value={type} onChange={setType} options={[{ value: "material", label: "Material" }, { value: "component", label: "Component" }]} />
-            <MaterialClass value={kd} onChange={setKd} />
+            <Segmented label="Type" value={type} onChange={(v) => { setType(v); setKd({}); }} options={[{ value: "material", label: "Material" }, { value: "component", label: "Component" }]} />
+            <MaterialClass type={type} value={kd} onChange={setKd} />
             <Field label="Name" required>{(a) => <Input {...a} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
             <Field label="Origin">{(a) => <Input {...a} value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Country" />}</Field>
-            <Field label="Composition">{(a) => <Input {...a} value={comp} onChange={(e) => setComp(e.target.value)} placeholder="100% solid oak" />}</Field>
-            <MaterialDetails value={kd} onChange={setKd} />
+            <Field label={type === "component" ? "Made of" : "Composition"}>{(a) => <Input {...a} value={comp} onChange={(e) => setComp(e.target.value)} placeholder={type === "component" ? "Zinc plated steel" : "100% solid oak"} />}</Field>
+            <MaterialDetails type={type} value={kd} onChange={setKd} />
             <div className="flex gap-2"><Button size="sm" onClick={addNew}>Add and select</Button><Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
           </div>
         ) : <Button variant="secondary" className="w-full" onClick={() => setAdding(true)}><Plus className="size-4" />Add new</Button>}

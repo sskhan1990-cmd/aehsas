@@ -5,8 +5,8 @@ import { addDays, buildSnapshot, canManage, diffSnapshots, hashDiff, isReady, la
 import { toast } from "sonner";
 import { buildPackPdf } from "./pdf";
 
-const DB_KEY = "aehsas.v7.db";
-const SES_KEY = "aehsas.v7.session";
+const DB_KEY = "aehsas.v8.db";
+const SES_KEY = "aehsas.v8.session";
 /** Master password is stored only as a salted hash. Real protection arrives with the backend. */
 const MASTER_HASH = "f6f8dad949321927fd80fa7d02156c527f674f7795e25c9f58e14e9416742599";
 const DUMMY_PASSWORD = "Dummy-Check-2026";

@@ -1,40 +1,47 @@
 import type { Material } from "@/lib/types";
-import { KINDS, kindDef, pruneFacts, type MatKind } from "@/lib/materialKinds";
+import { kindDef, kindsFor, pruneFacts, visibleFields, type ItemType } from "@/lib/materialKinds";
 import { Field, Input, Select } from "@/components/ui/ui";
 
 export type MatDraft = Pick<Material, "kind" | "kindOther" | "facts">;
 
 /** Class picker. Shown first in the form. Module scope so inputs never remount while typing. */
-export function MaterialClass({ value, onChange, disabled }: { value: MatDraft; onChange: (v: MatDraft) => void; disabled?: boolean }) {
-  const setKind = (k: string) => onChange({ kind: (k || undefined) as MatKind | undefined, kindOther: k === "other" ? value.kindOther : "", facts: k ? pruneFacts(k as MatKind, value.facts) : {} });
+export function MaterialClass({ type, value, onChange, disabled }: { type: ItemType; value: MatDraft; onChange: (v: MatDraft) => void; disabled?: boolean }) {
+  const comp = type === "component";
+  const setKind = (k: string) => onChange({ kind: k || undefined, kindOther: k === "other" ? value.kindOther : "", facts: k ? pruneFacts({ kind: k, type }, value.facts) : {} });
   return (
     <>
-      <Field label="Material class" hint="Pick what it is made of to see the details a factory should record.">{(a) => (
+      <Field label={comp ? "Component class" : "Material class"} hint={comp ? "Screws, hinges, slides and other bought in parts. Pick one to see what to record." : "Pick what it is made of to see the details a factory should record."}>{(a) => (
         <Select {...a} disabled={disabled} value={value.kind ?? ""} onChange={(e) => setKind(e.target.value)}>
           <option value="">Not set</option>
-          {KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+          {kindsFor(type).map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
         </Select>
       )}</Field>
       {value.kind === "other" && (
-        <Field label="Other, please type it">{(a) => <Input {...a} disabled={disabled} value={value.kindOther ?? ""} onChange={(e) => onChange({ ...value, kindOther: e.target.value })} placeholder="Brass, glass, stone, rattan" />}</Field>
+        <Field label="Other, please type it">{(a) => <Input {...a} disabled={disabled} value={value.kindOther ?? ""} onChange={(e) => onChange({ ...value, kindOther: e.target.value })} placeholder={comp ? "Magnet, strap, wheel axle" : "Brass, rattan, cork"} />}</Field>
       )}
     </>
   );
 }
 
-/** Class specific fields. Shown after Composition. */
-export function MaterialDetails({ value, onChange, disabled }: { value: MatDraft; onChange: (v: MatDraft) => void; disabled?: boolean }) {
-  const def = kindDef(value.kind);
-  if (!def || def.fields.length === 0) return null;
+/** Class specific fields, grouped. Shown after Composition. Fields with a condition appear only when it is met. */
+export function MaterialDetails({ type, value, onChange, disabled }: { type: ItemType; value: MatDraft; onChange: (v: MatDraft) => void; disabled?: boolean }) {
+  const def = kindDef(value.kind, type);
+  const fields = visibleFields({ kind: value.kind, type, facts: value.facts });
+  if (!def || fields.length === 0) return null;
   const setFact = (key: string, v: string) => onChange({ ...value, facts: { ...(value.facts ?? {}), [key]: v } });
+  const groups = [...new Set(fields.map((f) => f.group))];
   return (
-    <div className="space-y-3 rounded-2xl border border-border bg-muted/40 p-4" data-testid="kind-fields">
-      <p className="text-[13px] font-semibold">{def.label} details <span className="font-normal text-muted-foreground">(all optional)</span></p>
-      {def.intro && <p className="text-xs text-muted-foreground">{def.intro}</p>}
-      {def.fields.map((f) => (
-        <Field key={`${def.value}-${f.key}`} label={f.label} hint={f.hint}>{(a) => f.options
-          ? <Select {...a} disabled={disabled} value={value.facts?.[f.key] ?? ""} onChange={(e) => setFact(f.key, e.target.value)}><option value="">Not set</option>{f.options.map((o) => <option key={o} value={o}>{o}</option>)}</Select>
-          : <Input {...a} disabled={disabled} value={value.facts?.[f.key] ?? ""} onChange={(e) => setFact(f.key, e.target.value)} placeholder={f.placeholder} />}</Field>
+    <div className="space-y-5 rounded-2xl border border-border bg-muted/40 p-4" data-testid="kind-fields">
+      <div><p className="text-[13px] font-semibold">{def.label} <span className="font-normal text-muted-foreground">(all optional)</span></p>{def.intro && <p className="mt-1 text-xs text-muted-foreground">{def.intro}</p>}</div>
+      {groups.map((g) => (
+        <div key={g} className="space-y-3">
+          {groups.length > 1 && <p className="text-[11px] font-bold uppercase tracking-wider text-primary">{g}</p>}
+          {fields.filter((f) => f.group === g).map((f) => (
+            <Field key={`${def.value}-${f.key}`} label={f.label} hint={f.hint}>{(a) => f.options
+              ? <Select {...a} disabled={disabled} value={value.facts?.[f.key] ?? ""} onChange={(e) => setFact(f.key, e.target.value)}><option value="">Not set</option>{f.options.map((o) => <option key={o} value={o}>{o}</option>)}</Select>
+              : <Input {...a} disabled={disabled} value={value.facts?.[f.key] ?? ""} onChange={(e) => setFact(f.key, e.target.value)} placeholder={f.placeholder} />}</Field>
+          ))}
+        </div>
       ))}
     </div>
   );
