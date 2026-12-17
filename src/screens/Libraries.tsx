@@ -6,6 +6,7 @@ import { archive, newId, restore, save } from "@/lib/store";
 import { fmtDate, nowIso } from "@/lib/rules";
 import type { Factory, Material } from "@/lib/types";
 import { MaterialClass, MaterialDetails } from "./MaterialFields";
+import { compositionError } from "@/lib/rules";
 import { kindLabel } from "@/lib/materialKinds";
 import { Button, Checkbox, Chip, Confirm, DataTable, Drawer, Empty, Field, Input, PageHeader, Segmented, Select, Textarea } from "@/components/ui/ui";
 
@@ -14,7 +15,7 @@ export function Materials() {
   const usedIn = (m: Material) => w.records.filter((r) => r.materialIds.includes(m.id));
   const rows = w.materials.filter((m) => (type === "all" || m.type === type) && !!m.archived === showArch);
   const isNew = edit && !w.materials.some((m) => m.id === edit.id);
-  const err = edit && !edit.name.trim() ? "Name is required." : "";
+  const err = edit && (!edit.name.trim() ? "Name is required." : compositionError(edit));
   const blank = (t?: "material" | "component"): Material => ({ id: newId("m"), wsId: w.me.wsId!, name: "", type: t ?? (type === "component" ? "component" : "material"), origin: "", composition: "", updatedAt: nowIso() });
   return (
     <>
@@ -28,9 +29,9 @@ export function Materials() {
         {edit && <>
           <Segmented label="Type" value={edit.type} onChange={(v) => setEdit({ ...edit, type: v, kind: undefined, kindOther: "", facts: {} })} options={[{ value: "material", label: "Material" }, { value: "component", label: "Component" }]} />
           <MaterialClass type={edit.type} disabled={!w.canWrite} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
-          <Field label="Name" required error={err && edit.name !== "" ? err : undefined}>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />}</Field>
+          <Field label="Name" required>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />}</Field>
           <Field label="Origin">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.origin} onChange={(e) => setEdit({ ...edit, origin: e.target.value })} placeholder="Country" />}</Field>
-          <Field label={edit.type === "component" ? "Made of" : "Composition"} hint={edit.type === "component" ? "The base material, for example brass, or stainless steel A2." : "What it is made of, for example 100% solid oak, or 80% wool and 20% polyamide."}>{(a) => <Textarea {...a} rows={3} disabled={!w.canWrite} value={edit.composition ?? ""} onChange={(e) => setEdit({ ...edit, composition: e.target.value })} placeholder={edit.type === "component" ? "Zinc plated steel" : "100% solid oak"} />}</Field>
+          <Field label={edit.type === "component" ? "Made of" : "Composition"} error={compositionError(edit) || undefined} hint={edit.type === "component" ? "The base material, for example brass, or stainless steel A2." : "What it is made of, for example 100% solid oak, or 80% wool and 20% polyamide."}>{(a) => <Textarea {...a} rows={3} disabled={!w.canWrite} value={edit.composition ?? ""} onChange={(e) => setEdit({ ...edit, composition: e.target.value })} placeholder={edit.type === "component" ? "Zinc plated steel" : "100% solid oak"} />}</Field>
           <MaterialDetails type={edit.type} disabled={!w.canWrite} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
           {!isNew && <div><p className="text-[13px] font-semibold">Used in</p><div className="mt-2 flex flex-wrap gap-2">{usedIn(edit).length ? usedIn(edit).map((r) => <Chip key={r.id} tone="blue" className="normal-case tracking-normal">{r.name}</Chip>) : <p className="text-sm text-muted-foreground">Not used yet.</p>}</div></div>}
         </>}

@@ -1,5 +1,5 @@
 import { factsFor, kindLabel } from "./materialKinds";
-import type { Artisan, Claim, DB, Evidence, Passport, ProductRecord, Role, Snapshot, Version, Workspace } from "./types";
+import type { Artisan, Claim, DB, Evidence, Material, Passport, ProductRecord, Role, Snapshot, Version, Workspace } from "./types";
 
 export const DECLARATION =
   "I confirm that the information in this passport is accurate to the best of my knowledge and that I am authorised to publish it on behalf of my company. I understand that AEhsas does not verify this information and that I remain responsible for it.";
@@ -14,7 +14,7 @@ export const addDays = (n: number) => new Date(Date.now() + n * 86400000).toISOS
 
 export const ROLE_LABEL: Record<Role, string> = { owner: "Owner", admin: "Admin", editor: "Editor", viewer: "Viewer" };
 export const ASSURANCE_LABEL = { supplier: "Supplier declaration", reviewed: "Reviewed by us", independent: "Independently assured" } as const;
-export const CATEGORIES = ["Dining chair", "Armchair", "Sofa", "Table", "Bed", "Storage", "Lighting", "Rug", "Textile", "Decor"];
+export const CATEGORIES = ["Dining chair", "Armchair", "Sofa", "Stool", "Bench", "Table", "Desk", "Bed", "Storage", "Lighting", "Outdoor", "Rug", "Textile", "Decor", "Accessories", "Other"];
 
 export const canEdit = (role: Role) => role !== "viewer";
 export const canManage = (role: Role) => role === "owner" || role === "admin";
@@ -50,6 +50,38 @@ export function readinessItems(r: ProductRecord, ws: { factoryCount: number }) {
   void ws;
   return items;
 }
+/** Error text when percentages in a composition add up to more than 100. */
+export const compositionError = (m: { composition?: string; facts?: Record<string, string> }) => { for (const t of [m.composition ?? "", m.facts?.fibres ?? ""]) { const n = fibreTotal(t); if (n !== null && n > 100.5) return `Percentages add up to ${Math.round(n * 10) / 10}%. They must not exceed 100%.`; } return ""; };
+export interface Issue { level: "blocking" | "warning"; text: string; field?: string }
+const CLAIMY = /certif|carbon.?neutral|eco.?friendly|sustainab|100\s?% recycled|\bfsc\b|\bpefc\b|organic|non.?toxic|vegan/i;
+export const fibreTotal = (t: string) => { const m = [...t.matchAll(/(\d+(?:[.,]\d+)?)\s*%/g)].map((x) => parseFloat(x[1].replace(",", "."))); return m.length ? m.reduce((a, b) => a + b, 0) : null; };
+/** Checks that compare what the manufacturer has told us in different places. */
+export function checkRecord(db: DB, r: ProductRecord): Issue[] {
+  const out: Issue[] = []; const linked = r.materialIds.map((id) => db.materials.find((m) => m.id === id)).filter((m): m is Material => !!m);
+  for (const m of linked) {
+    const f = m.facts ?? {};
+    if (m.type === "component" && f.svhc === "Yes") {
+      const what = f.svhcName ? `${f.svhcName}` : "a substance of concern";
+      if (r.substances !== "present") out.push({ level: "blocking", field: "substances", text: `${m.name} declares ${what}${f.scip ? ` (${f.scip})` : ""}, but this product says ${r.substances === "none" ? "no substances of concern are present" : "the substances answer is not given"}. Review and answer before publishing.` });
+      else if (!r.substancesNote.trim()) out.push({ level: "blocking", field: "substancesNote", text: `Name the substance. ${m.name} declares ${what}.` });
+    }
+    if (m.type === "component" && f.svhc === "Not known") out.push({ level: "warning", field: "materialIds", text: `${m.name}: ask the supplier whether it contains an SVHC above 0.1%.` });
+    if (m.type === "component" && f.platingBan === "Yes") out.push({ level: "warning", field: "materialIds", text: `${m.name}: cadmium or hexavalent chromium plating is declared. Check REACH Annex XVII.` });
+    if (m.kind === "wood" || m.kind === "panel") { if (!f.species && m.kind === "wood") out.push({ level: "warning", field: "materialIds", text: `${m.name}: timber species is missing.` }); if (!f.eudrRef) out.push({ level: "warning", field: "materialIds", text: `${m.name}: no EUDR due diligence reference. Needed for timber sold into the EU.` }); }
+    if (m.kind === "leather" && !f.cr6) out.push({ level: "warning", field: "materialIds", text: `${m.name}: no chromium VI test report recorded.` });
+    if (m.kind === "fabric" && f.fibres) { const t = fibreTotal(f.fibres); if (t !== null && t > 100.5) out.push({ level: "blocking", field: "materialIds", text: `${m.name}: fibre percentages add up to ${t}%. Correct the composition.` }); else if (t !== null && t < 99.5) out.push({ level: "warning", field: "materialIds", text: `${m.name}: fibre percentages add up to ${t}%, not 100%.` }); }
+    if (!m.kind) out.push({ level: "warning", field: "materialIds", text: `${m.name}: choose a class so the right details are asked.` });
+  }
+  const live = liveClaims(db, r.id);
+  const claimy = linked.filter((m) => CLAIMY.test(`${m.name} ${m.composition ?? ""}`));
+  if (claimy.length && !live.length) out.push({ level: "warning", field: "materialIds", text: `${claimy.map((m) => m.name).join(", ")} ${claimy.length === 1 ? "uses" : "use"} certification or environmental wording but no live claim with evidence backs this product.` });
+  for (const c of db.claims.filter((c) => !c.archived && c.productIds.includes(r.id) && claimStatus(c, db) === "expired")) out.push({ level: "warning", text: `Claim "${c.statement}" has only expired evidence and is hidden from the public passport.` });
+  const sorry = r.artisanIds.map((id) => db.artisans.find((a) => a.id === id)).filter((a) => a && a.consent !== "given");
+  if (sorry.length) out.push({ level: "warning", field: "artisanIds", text: `${sorry.map((a) => a!.publicName).join(", ")} ${sorry.length === 1 ? "has" : "have"} no valid consent, so will not be shown publicly.` });
+  return out;
+}
+export const blocking = (db: DB, r: ProductRecord) => checkRecord(db, r).filter((i) => i.level === "blocking");
+
 export const isReady = (r: ProductRecord, ws = { factoryCount: 1 }) => readinessItems(r, ws).every((i) => i.ok);
 
 export function suggestCode(name: string, existing: string[]) {
@@ -117,7 +149,7 @@ export type RecordStatus = "draft" | "ready" | "published" | "revoked";
 export function recordStatus(db: DB, r: ProductRecord): { status: RecordStatus; reissue: boolean; passport?: Passport } {
   const p = db.passports.find((x) => x.recordId === r.id);
   if (p) return { status: p.status === "revoked" ? "revoked" : "published", reissue: needsReissue(db, p), passport: p };
-  return { status: isReady(r) ? "ready" : "draft", reissue: false };
+  return { status: isReady(r) && blocking(db, r).length === 0 ? "ready" : "draft", reissue: false };
 }
 
 export function evidenceStatus(e: Evidence): "valid" | "expiring" | "expired" {

@@ -14,7 +14,7 @@ export interface Artisan {
 export interface Material { id: string; wsId: string; name: string; type: "material" | "component"; origin: string; composition?: string; kind?: string; kindOther?: string; facts?: Record<string, string>; archived?: boolean; updatedAt: string }
 export interface Evidence {
   id: string; wsId: string; name: string; type: string; assurance: Assurance; issuer: string; reportNo: string;
-  validUntil: string; reviewedBy?: string; reviewedRole?: string; reviewedAt?: string; archived?: boolean; updatedAt: string;
+  validUntil: string; file?: string; fileName?: string; reviewedBy?: string; reviewedRole?: string; reviewedAt?: string; archived?: boolean; updatedAt: string;
 }
 export interface Claim { id: string; wsId: string; statement: string; productIds: string[]; evidenceIds: string[]; archived?: boolean; updatedAt: string }
 export interface ProductRecord {

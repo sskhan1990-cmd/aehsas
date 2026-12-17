@@ -26,7 +26,7 @@ function GlobalSearch() {
     const s = q.trim().toLowerCase(); if (s.length < 2 || !me.wsId) return [];
     const w = me.wsId;
     const r: { label: string; sub: string; to: string }[] = [];
-    db.records.filter((x) => x.wsId === w && (x.name + x.code).toLowerCase().includes(s)).forEach((x) => r.push({ label: x.name, sub: `${x.kind === "batch" ? "Batch" : "Product"} · ${x.code}`, to: `/products/${x.id}` }));
+    db.records.filter((x) => x.wsId === w && (x.name + x.code + (x.batchCode ?? "")).toLowerCase().includes(s)).forEach((x) => r.push({ label: x.name, sub: `${x.kind === "batch" ? "Batch" : "Product"} · ${x.code}${x.batchCode ? ` · ${x.batchCode}` : ""}`, to: `/products/${x.id}` }));
     db.passports.filter((x) => x.wsId === w && x.id.toLowerCase().includes(s)).forEach((x) => r.push({ label: x.id, sub: "Passport", to: `/passports/${x.id}` }));
     db.materials.filter((x) => x.wsId === w && x.name.toLowerCase().includes(s)).forEach((x) => r.push({ label: x.name, sub: x.type === "material" ? "Material" : "Component", to: "/materials" }));
     db.factories.filter((x) => x.wsId === w && x.name.toLowerCase().includes(s)).forEach((x) => r.push({ label: x.name, sub: "Factory", to: "/factories" }));

@@ -34,7 +34,7 @@ export function Dashboard() {
     { label: "Publish your first passport", done: w.passports.length > 0, to: "/passports" },
   ];
   const complete = steps.every((s) => s.done) || getSession().dismissedChecklist?.[me.wsId ?? ""];
-  const recent = w.audit.slice(0, 6);
+  const recent = [...w.audit].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
   const first = me.user?.name.split(" ")[0];
 
   return (

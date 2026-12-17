@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useWs, RecordChip } from "./common";
 import { navigate } from "@/lib/router";
 import { archive, codeTaken, createRecord, newId, publish, save } from "@/lib/store";
-import { CATEGORIES, DECLARATION, fmtDate, guidanceRequired, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
+import { checkRecord, CATEGORIES, DECLARATION, fmtDate, guidanceRequired, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
 import type { ProductRecord } from "@/lib/types";
 import { Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, Modal, PageHeader, Segmented, Select, Textarea, Thumb, cn } from "@/components/ui/ui";
 import { MaterialPicker, ArtisanPicker } from "./pickers";
@@ -20,7 +20,7 @@ export function Products() {
     if (f === "ready" && s.status !== "ready") return false;
     if (f === "published" && s.status !== "published") return false;
     if (f === "reissue" && !s.reissue) return false;
-    return !q || (r.name + r.code + r.category).toLowerCase().includes(q.toLowerCase());
+    return !q || (r.name + r.code + r.category + (r.batchCode ?? "")).toLowerCase().includes(q.toLowerCase());
   }), [w.records, db, f, q, showArchived]);
   const count = (fn: (r: ProductRecord) => boolean) => w.records.filter((r) => !r.archived && fn(r)).length;
   return (
@@ -41,7 +41,7 @@ export function Products() {
       <DataTable ariaLabel="Products and batches" rows={rows} onRowClick={(r) => navigate(`/products/${r.id}`)}
         empty={<Empty title={w.records.length ? "Nothing matches" : "Create your first product"} body={w.records.length ? "Try another filter or search." : "Add a product or a batch, fill the readiness checklist, then publish a passport."} action={w.canWrite && !w.records.length ? <Button onClick={() => setAdd(true)}><Plus className="size-4" />Add product or batch</Button> : undefined} />}
         cols={[
-          { key: "n", header: "Name", render: (r) => <div className="flex items-center gap-3"><Thumb src={r.image} name={r.name} /><span className="font-bold">{r.name}</span></div> },
+          { key: "n", header: "Name", render: (r) => <div className="flex items-center gap-3"><Thumb src={r.image} name={r.name} /><span><span className="font-bold">{r.name}</span>{r.kind === "batch" && r.batchCode && <span className="block text-xs text-muted-foreground">Batch {r.batchCode}{r.quantity ? ` · ${r.quantity} units` : ""}</span>}</span></div> },
           { key: "c", header: "Product code", render: (r) => <span className="mono text-[13px]">{r.code}</span> },
           { key: "t", header: "Type", render: (r) => <Chip tone={r.kind === "batch" ? "blue" : "grey"}>{r.kind}</Chip> },
           { key: "cat", header: "Category", render: (r) => r.category || "None" },
@@ -92,6 +92,7 @@ export function ProductEditor({ id }: { id: string }) {
   const set = <K extends keyof ProductRecord>(k: K, v: ProductRecord[K]) => { setTouched(true); setForm((f) => (f ? { ...f, [k]: v } : f)); };
   const items = readinessItems(form, { factoryCount: w.factories.length });
   const missing = items.filter((i) => !i.ok);
+  const issues = checkRecord(db, form); const stops = issues.filter((i) => i.level === "blocking");
   const codeErr = !form.code.trim() ? "Product code is required." : codeTaken(form.code, form.id) ? "That product code is already used." : "";
   const factories = w.factories.filter((f) => !f.archived || f.id === form.factoryId);
   const doSave = () => { if (codeErr) { toast.error(codeErr); return false; } if (save("records", form, form.kind)) { setTouched(false); toast.success("Saved"); return true; } return false; };
@@ -162,11 +163,16 @@ export function ProductEditor({ id }: { id: string }) {
                   {i.ok ? <Check className="size-4 text-success" strokeWidth={3} /> : <Circle className="size-4 text-warning" />}{i.label}</button></li>
               ))}
             </ul>
+            {issues.length > 0 && <div className="mt-4 rounded-2xl border border-border p-3" data-testid="checks">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Checks</p>
+              <ul className="mt-2 space-y-2">{issues.map((i, k) => (
+                <li key={k}><button onClick={() => i.field && jump(i.field)} className={cn("flex w-full gap-2 rounded-lg px-1.5 py-1 text-left text-[13px] leading-snug hover:bg-muted", i.level === "blocking" ? "text-destructive" : "text-warning")}><AlertCircle className="mt-0.5 size-4 shrink-0" /><span><b>{i.level === "blocking" ? "Fix before publishing. " : "Review. "}</b><span className="text-foreground/80">{i.text}</span></span></button></li>
+              ))}</ul></div>}
             <div className="mt-5 space-y-2">
               <Button className="w-full" variant="secondary" disabled={locked || !dirty} onClick={doSave}>{dirty ? "Save draft" : "Saved"}</Button>
-              <Button className="w-full" disabled={locked || missing.length > 0 || !!codeErr || (st.passport && st.passport.status === "published" && !st.reissue && !dirty)} title={missing.length ? `Missing: ${missing.map((m) => m.label).join(", ")}` : undefined}
+              <Button className="w-full" disabled={locked || missing.length > 0 || stops.length > 0 || !!codeErr || (st.passport && st.passport.status === "published" && !st.reissue && !dirty)} title={missing.length ? `Missing: ${missing.map((m) => m.label).join(", ")}` : undefined}
                 onClick={() => { if (dirty && !doSave()) return; setPub(true); }}><Rocket className="size-4" />{st.passport ? "Reissue passport" : "Publish"}</Button>
-              {missing.length > 0 && <p className="flex gap-1.5 text-xs text-muted-foreground"><AlertCircle className="mt-0.5 size-3.5 shrink-0" />Publish unlocks when every required item is done.</p>}
+              {missing.length > 0 && <p className="flex gap-1.5 text-xs text-muted-foreground"><AlertCircle className="mt-0.5 size-3.5 shrink-0" />{stops.length > 0 ? "Publish is blocked until the checks above are fixed." : "Publish unlocks when every required item is done."}</p>}
               {st.reissue && <p className="text-xs font-semibold text-warning">Public fields changed since the last version.</p>}
             </div>
           </Card>
@@ -190,7 +196,7 @@ function PublishDialog({ open, onClose, recordId, name, reissue }: { open: boole
       footer={done ? <><Button variant="secondary" onClick={() => { onClose(); navigate(`/passports/${done}`); }}>Open passport</Button><Button onClick={onClose}>Done</Button></> : <><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!ack || busy} onClick={go}>{busy ? "Publishing" : reissue ? "Reissue" : "Publish"}</Button></>}>
       {done ? (
         <div className="space-y-3 text-sm"><div className="flex items-center gap-3 rounded-2xl bg-success-soft p-4 text-success"><Check className="size-5" strokeWidth={3} /><b>Version published</b></div>
-          <p className="text-muted-foreground">Public link</p><p className="mono break-all rounded-xl bg-muted px-3 py-2">passport.aehsas.io/p/{done}</p></div>
+          <p className="text-muted-foreground">Public link</p><p className="mono break-all rounded-xl bg-muted px-3 py-2">{(location.hostname === "passport.aehsas.io" ? "passport.aehsas.io" : location.host)}/p/{done}</p></div>
       ) : (
         <div className="space-y-4 text-sm">
           <p className="rounded-xl bg-muted p-4 leading-relaxed text-muted-foreground">{db.settings.declaration || DECLARATION}</p>

@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from "react";
 import type { Artisan, AuditEntry, DB, Evidence, Material, Pack, ProductRecord, Role, Session, User, WsState } from "./types";
 import { seed } from "./sample";
-import { addDays, buildSnapshot, canManage, diffSnapshots, hashDiff, isReady, latest, nextPassportId, nowIso, passportDiff, recordStatus, suggestCode, uid, writable } from "./rules";
+import { addDays, blocking, buildSnapshot, canManage, diffSnapshots, hashDiff, isReady, latest, nextPassportId, nowIso, passportDiff, recordStatus, suggestCode, uid, writable } from "./rules";
 import { toast } from "sonner";
 import { buildPackPdf } from "./pdf";
 
-const DB_KEY = "aehsas.v8.db";
-const SES_KEY = "aehsas.v8.session";
+const DB_KEY = "aehsas.v9.db";
+const SES_KEY = "aehsas.v9.session";
 /** Master password is stored only as a salted hash. Real protection arrives with the backend. */
 const MASTER_HASH = "f6f8dad949321927fd80fa7d02156c527f674f7795e25c9f58e14e9416742599";
 const DUMMY_PASSWORD = "Dummy-Check-2026";
@@ -124,6 +124,7 @@ export function publish(recordId: string, ack: boolean): { ok: boolean; passport
   if (!r || !me.user) return { ok: false, error: "Record not found" };
   if (!ack) return { ok: false, error: "Tick the declaration to publish" };
   if (!isReady(r)) return { ok: false, error: "This record is not ready to publish" };
+  const stop = blocking(db, r); if (stop.length) return { ok: false, error: stop[0].text };
   const existing = db.passports.find((p) => p.recordId === recordId);
   if (existing?.status === "revoked") return { ok: false, error: "This passport was revoked and cannot be republished" };
   if (existing && passportDiff(db, existing).length === 0) return { ok: true, passportId: existing.id };

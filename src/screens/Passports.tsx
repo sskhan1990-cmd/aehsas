@@ -9,7 +9,9 @@ import { dismissReissue, publish, revoke } from "@/lib/store";
 import { canManage, fmtDate, fmtDateTime, latest, needsReissue, passportDiff, ROLE_LABEL } from "@/lib/rules";
 import { Banner, Button, Card, Chip, Confirm, DataTable, Empty, Field, Input, Modal, PageHeader, Segmented, Select, Textarea, Thumb } from "@/components/ui/ui";
 
-export const publicLink = (id: string, version?: number) => `https://passport.aehsas.io/p/${id}${version ? `?version=${version}` : ""}`;
+/** One public address for every QR, label, PDF and copy button. Uses the canonical domain only when it is the live host. */
+export const publicBase = () => (typeof location !== "undefined" && location.hostname === "passport.aehsas.io" ? "https://passport.aehsas.io" : typeof location !== "undefined" ? location.origin : "https://passport.aehsas.io");
+export const publicLink = (id: string, version?: number) => `${publicBase()}/p/${id}${version ? `?version=${version}` : ""}`;
 type F = "all" | "published" | "reissue" | "revoked";
 
 export function Passports() {
