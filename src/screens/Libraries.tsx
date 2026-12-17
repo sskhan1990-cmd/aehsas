@@ -1,5 +1,5 @@
-import { LinkedEvidence } from "./LinkedEvidence";
-import { useState } from "react";
+import { LinkedEvidence, EvidenceDraftEditor, commitDraft, draftError, emptyDraft, type EvidenceDraft } from "./LinkedEvidence";
+import { useEffect, useState } from "react";
 import { Archive, Plus, RotateCcw, Upload } from "lucide-react";
 import { useWs } from "./common";
 import { navigate } from "@/lib/router";
@@ -12,11 +12,11 @@ import { kindLabel } from "@/lib/materialKinds";
 import { Button, Checkbox, Chip, Confirm, DataTable, Drawer, Empty, Field, Input, PageHeader, Segmented, Select, Textarea } from "@/components/ui/ui";
 
 export function Materials() {
-  const w = useWs(); const [type, setType] = useState<"all" | "material" | "component">("all"); const [edit, setEdit] = useState<Material | null>(null); const [arch, setArch] = useState(false); const [showArch, setShowArch] = useState(false);
+  const w = useWs(); const [type, setType] = useState<"all" | "material" | "component">("all"); const [edit, setEdit] = useState<Material | null>(null); const [draft, setDraft] = useState<EvidenceDraft>(emptyDraft()); useEffect(() => setDraft(emptyDraft()), [edit?.id]); const [arch, setArch] = useState(false); const [showArch, setShowArch] = useState(false);
   const usedIn = (m: Material) => w.records.filter((r) => r.materialIds.includes(m.id));
   const rows = w.materials.filter((m) => (type === "all" || m.type === type) && !!m.archived === showArch);
   const isNew = edit && !w.materials.some((m) => m.id === edit.id);
-  const err = edit && (!edit.name.trim() ? "Name is required." : compositionError(edit));
+  const err = edit && (!edit.name.trim() ? "Name is required." : compositionError(edit) || draftError(draft));
   const blank = (t?: "material" | "component"): Material => ({ id: newId("m"), wsId: w.me.wsId!, name: "", type: t ?? (type === "component" ? "component" : "material"), origin: "", composition: "", updatedAt: nowIso() });
   return (
     <>
@@ -26,7 +26,7 @@ export function Materials() {
         cols={[{ key: "n", header: "Name", render: (m) => <><b>{m.name}</b>{m.type === "component" && (m.facts?.partNo || m.facts?.supplier) && <span className="block text-xs text-muted-foreground">{[m.facts?.supplier, m.facts?.partNo].filter(Boolean).join(" · ")}</span>}</> }, { key: "t", header: "Type", render: (m) => <Chip tone={m.type === "material" ? "grey" : "blue"}>{m.type}</Chip> }, { key: "k", header: "Class", render: (m) => kindLabel(m) ?? "None" }, { key: "o", header: "Origin", render: (m) => m.origin || "None" }, { key: "co", header: "Composition", render: (m) => <span className="block max-w-[240px] truncate" title={m.composition}>{m.composition || "None"}</span> },
           { key: "u", header: "Used in", render: (m) => `${usedIn(m).length} ${usedIn(m).length === 1 ? "product" : "products"}` }, { key: "up", header: "Updated", render: (m) => <span className="text-muted-foreground">{fmtDate(m.updatedAt)}</span> }]} />
       <Drawer open={!!edit} onClose={() => setEdit(null)} title={isNew ? "Add material or component" : edit?.name || "Material"}
-        footer={edit && <>{!isNew && w.canWrite && (edit.archived ? <Button variant="secondary" onClick={() => { restore("materials", edit.id, "material"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="secondary" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !!err} onClick={() => save("materials", edit, edit.type) && setEdit(null)}>Save</Button></>}>
+        footer={edit && <>{!isNew && w.canWrite && (edit.archived ? <Button variant="secondary" onClick={() => { restore("materials", edit.id, "material"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="secondary" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !!err} onClick={() => save("materials", edit, edit.type) && (isNew && commitDraft("material", edit.id, edit.wsId, draft), setEdit(null))}>Save</Button></>}>
         {edit && <>
           <Segmented label="Type" value={edit.type} onChange={(v) => setEdit({ ...edit, type: v, kind: undefined, kindOther: "", facts: {} })} options={[{ value: "material", label: "Material" }, { value: "component", label: "Component" }]} />
           <MaterialClass type={edit.type} disabled={!w.canWrite} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
@@ -35,7 +35,7 @@ export function Materials() {
           <Field label={edit.type === "component" ? "Made of" : "Composition"} error={compositionError(edit) || undefined} hint={edit.type === "component" ? "The base material, for example brass, or stainless steel A2." : "What it is made of, for example 100% solid oak, or 80% wool and 20% polyamide."}>{(a) => <Textarea {...a} rows={3} disabled={!w.canWrite} value={edit.composition ?? ""} onChange={(e) => setEdit({ ...edit, composition: e.target.value })} placeholder={edit.type === "component" ? "Zinc plated steel" : "100% solid oak"} />}</Field>
           <MaterialDetails type={edit.type} disabled={!w.canWrite} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
           {!isNew && <div><p className="text-[13px] font-semibold">Used in</p><div className="mt-2 flex flex-wrap gap-2">{usedIn(edit).length ? usedIn(edit).map((r) => <Chip key={r.id} tone="blue" className="normal-case tracking-normal">{r.name}</Chip>) : <p className="text-sm text-muted-foreground">Not used yet.</p>}</div></div>}
-          {!isNew && <LinkedEvidence kind="material" id={edit.id} bare />}
+          {isNew ? <EvidenceDraftEditor kind="material" value={draft} onChange={setDraft} /> : <LinkedEvidence kind="material" id={edit.id} bare />}
         </>}
       </Drawer>
       <Confirm open={arch} onClose={() => setArch(false)} title="Archive this item?" confirmLabel="Archive" danger body={<p>Products that use it keep it. It will not be offered for new products.</p>} onConfirm={() => { if (edit) archive("materials", edit.id, "material"); setEdit(null); }} />
@@ -44,10 +44,10 @@ export function Materials() {
 }
 
 export function Factories() {
-  const w = useWs(); const [edit, setEdit] = useState<Factory | null>(null); const [arch, setArch] = useState(false); const [showArch, setShowArch] = useState(false);
+  const w = useWs(); const [edit, setEdit] = useState<Factory | null>(null); const [draft, setDraft] = useState<EvidenceDraft>(emptyDraft()); useEffect(() => setDraft(emptyDraft()), [edit?.id]); const [arch, setArch] = useState(false); const [showArch, setShowArch] = useState(false);
   const rows = w.factories.filter((f) => !!f.archived === showArch);
   const isNew = edit && !w.factories.some((f) => f.id === edit.id);
-  const err = edit && (!edit.name.trim() ? "Name is required." : !edit.country.trim() ? "Country is required." : "");
+  const err = edit && (!edit.name.trim() ? "Name is required." : !edit.country.trim() ? "Country is required." : draftError(draft));
   const prods = (f: Factory) => w.records.filter((r) => r.factoryId === f.id).length;
   const blank = (): Factory => ({ id: newId("f"), wsId: w.me.wsId!, name: "", country: "", address: "", contact: "", role: "" });
   return (
@@ -57,14 +57,14 @@ export function Factories() {
       <DataTable ariaLabel="Factories" rows={rows} onRowClick={setEdit} empty={<Empty title="Add your first factory" body="Every passport names the factory that made the product." action={w.canWrite ? <Button onClick={() => setEdit(blank())}>Add factory</Button> : undefined} />}
         cols={[{ key: "n", header: "Name", render: (f) => <b>{f.name}</b> }, { key: "c", header: "Country", render: (f) => f.country }, { key: "r", header: "Role", render: (f) => f.role || "None" }, { key: "p", header: "Products", render: (f) => prods(f) }, { key: "co", header: "Contact", render: (f) => <span className="text-muted-foreground">{f.contact || "None"}</span> }]} />
       <Drawer open={!!edit} onClose={() => setEdit(null)} title={isNew ? "Add factory" : edit?.name || "Factory"}
-        footer={edit && <>{!isNew && w.canWrite && (edit.archived ? <Button variant="secondary" onClick={() => { restore("factories", edit.id, "factory"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="secondary" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !!err} onClick={() => save("factories", edit, "factory") && setEdit(null)}>Save</Button></>}>
+        footer={edit && <>{!isNew && w.canWrite && (edit.archived ? <Button variant="secondary" onClick={() => { restore("factories", edit.id, "factory"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="secondary" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !!err} onClick={() => save("factories", edit, "factory") && (isNew && commitDraft("factory", edit.id, edit.wsId, draft), setEdit(null))}>Save</Button></>}>
         {edit && <>
           <Field label="Name" required>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />}</Field>
           <Field label="Country" required>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.country} onChange={(e) => setEdit({ ...edit, country: e.target.value })} />}</Field>
           <Field label="Address">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.address} onChange={(e) => setEdit({ ...edit, address: e.target.value })} />}</Field>
           <Field label="Contact">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.contact} onChange={(e) => setEdit({ ...edit, contact: e.target.value })} />}</Field>
           <Field label="Role">{(a) => <Select {...a} disabled={!w.canWrite} value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value })}><option value="">Choose</option>{["Assembly", "Assembly and finishing", "Timber milling", "Upholstery", "Finishing", "Packaging"].map((r) => <option key={r}>{r}</option>)}</Select>}</Field>
-          {!isNew && <LinkedEvidence kind="factory" id={edit.id} bare />}
+          {isNew ? <EvidenceDraftEditor kind="factory" value={draft} onChange={setDraft} /> : <LinkedEvidence kind="factory" id={edit.id} bare />}
         </>}
       </Drawer>
       <Confirm open={arch} onClose={() => setArch(false)} title="Archive this factory?" confirmLabel="Archive" danger body={<p>Published passports keep the factory name. You cannot pick it for new products.</p>} onConfirm={() => { if (edit) archive("factories", edit.id, "factory"); setEdit(null); }} />

@@ -1,3 +1,4 @@
+import { EvidenceDraftEditor, commitDraft, draftError, emptyDraft, type EvidenceDraft } from "./LinkedEvidence";
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { useWs } from "./common";
@@ -7,9 +8,9 @@ import { MaterialClass, MaterialDetails, type MatDraft } from "./MaterialFields"
 import { Button, Checkbox, Chip, Field, Input, Modal, Segmented } from "@/components/ui/ui";
 
 export function MaterialPicker({ open, onClose, selected, onDone }: { open: boolean; onClose: () => void; selected: string[]; onDone: (ids: string[]) => void }) {
-  const w = useWs(); const [sel, setSel] = useState<string[]>(selected); const [adding, setAdding] = useState(false); const [name, setName] = useState(""); const [origin, setOrigin] = useState(""); const [comp, setComp] = useState(""); const [kd, setKd] = useState<MatDraft>({}); const [type, setType] = useState<"material" | "component">("material");
+  const w = useWs(); const [sel, setSel] = useState<string[]>(selected); const [adding, setAdding] = useState(false); const [name, setName] = useState(""); const [origin, setOrigin] = useState(""); const [comp, setComp] = useState(""); const [kd, setKd] = useState<MatDraft>({}); const [ev, setEv] = useState<EvidenceDraft>(emptyDraft()); const [type, setType] = useState<"material" | "component">("material");
   useEffect(() => { if (open) { setSel(selected); setAdding(false); } }, [open]); // eslint-disable-line
-  const addNew = () => { if (!name.trim()) return; const id = newId("m"); if (save("materials", { id, wsId: w.me.wsId!, name: name.trim(), type, origin: origin.trim(), composition: comp.trim(), kind: kd.kind, kindOther: kd.kindOther, facts: kd.facts, updatedAt: nowIso() }, type)) { setSel((s) => [...s, id]); setAdding(false); setName(""); setOrigin(""); setComp(""); setKd({}); } };
+  const addNew = () => { if (!name.trim()) return; const id = newId("m"); if (save("materials", { id, wsId: w.me.wsId!, name: name.trim(), type, origin: origin.trim(), composition: comp.trim(), kind: kd.kind, kindOther: kd.kindOther, facts: kd.facts, updatedAt: nowIso() }, type)) { commitDraft("material", id, w.me.wsId!, ev); setEv(emptyDraft()); setSel((s) => [...s, id]); setAdding(false); setName(""); setOrigin(""); setComp(""); setKd({}); } };
   return (
     <Modal open={open} onClose={onClose} title="Choose materials and components" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={() => { onDone(sel); onClose(); }}>Use {sel.length} selected</Button></>}>
       <div className="space-y-3">
@@ -21,7 +22,8 @@ export function MaterialPicker({ open, onClose, selected, onDone }: { open: bool
             <Field label="Origin">{(a) => <Input {...a} value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Country" />}</Field>
             <Field label={type === "component" ? "Made of" : "Composition"}>{(a) => <Input {...a} value={comp} onChange={(e) => setComp(e.target.value)} placeholder={type === "component" ? "Zinc plated steel" : "100% solid oak"} />}</Field>
             <MaterialDetails type={type} value={kd} onChange={setKd} />
-            <div className="flex gap-2"><Button size="sm" onClick={addNew}>Add and select</Button><Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
+            <EvidenceDraftEditor kind="material" value={ev} onChange={setEv} />
+            <div className="flex gap-2"><Button size="sm" disabled={!!draftError(ev)} onClick={addNew}>Add and select</Button><Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
           </div>
         ) : <Button variant="secondary" className="w-full" onClick={() => setAdding(true)}><Plus className="size-4" />Add new</Button>}
         <div className="divide-y divide-border">
