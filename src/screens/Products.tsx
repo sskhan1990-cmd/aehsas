@@ -1,54 +1,81 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ExternalLink, Lock, Plus, Search, Rocket, AlertCircle, Circle, ArrowLeft, Archive, Upload } from "lucide-react";
+import { Check, ExternalLink, LayoutGrid, List, Lock, Package, Plus, Rocket, AlertCircle, Circle, ArrowLeft, Archive, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useWs, RecordChip } from "./common";
-import { navigate, setLeaveGuard } from "@/lib/router";
+import { navigate, query, setLeaveGuard, usePath } from "@/lib/router";
 import { archive, codeTaken, createRecord, newId, publish, save } from "@/lib/store";
 import { checkRecord, CATEGORIES, DECLARATION, fmtDate, guidanceRequired, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
 import type { ProductRecord } from "@/lib/types";
 import { LinkedEvidence } from "./LinkedEvidence";
-import { Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, Modal, PageHeader, Segmented, Select, Textarea, Thumb, cn } from "@/components/ui/ui";
+import { Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, ListToolbar, Modal, PageHeader, Segmented, Select, Textarea, Thumb, cn, optionsOf, useListState } from "@/components/ui/ui";
 import { MaterialPicker, ArtisanPicker } from "./pickers";
 
 type Filter = "all" | "draft" | "ready" | "published" | "reissue";
 
+const pctReady = (r: ProductRecord, n: number) => { const it = readinessItems(r, { factoryCount: n }); return Math.round((it.filter((i) => i.ok).length / it.length) * 100); };
+const STATUS_TONE = { draft: "grey", ready: "outlineGreen", published: "navy", revoked: "red" } as const;
+
 export function Products() {
-  const w = useWs(); const { db } = w;
-  const [f, setF] = useState<Filter>("all"); const [q, setQ] = useState(""); const [add, setAdd] = useState(false); const [showArchived, setShowArchived] = useState(false);
-  const rows = useMemo(() => w.records.filter((r) => !!r.archived === showArchived).filter((r) => {
-    const s = recordStatus(db, r);
-    if (f === "draft" && s.status !== "draft") return false;
-    if (f === "ready" && s.status !== "ready") return false;
-    if (f === "published" && s.status !== "published") return false;
-    if (f === "reissue" && !s.reissue) return false;
-    return !q || (r.name + r.code + r.category + (r.batchCode ?? "")).toLowerCase().includes(q.toLowerCase());
-  }), [w.records, db, f, q, showArchived]);
-  const count = (fn: (r: ProductRecord) => boolean) => w.records.filter((r) => !r.archived && fn(r)).length;
+  const w = useWs(); const { db } = w; const path = usePath();
+  const [add, setAdd] = useState(false); const [showArchived, setShowArchived] = useState(false);
+  const [view, setView] = useState<"grid" | "list">(() => { try { return localStorage.getItem("aehsas.view.products") === "list" ? "list" : "grid"; } catch { return "grid"; } });
+  const pick = (v: "grid" | "list") => { setView(v); try { localStorage.setItem("aehsas.view.products", v); } catch { /* ignore */ } };
+  useEffect(() => { if (query(path).get("new") === "1" && w.canWrite) { setAdd(true); history.replaceState(null, "", "/products"); } }, [path]); // eslint-disable-line
+  const base = useMemo(() => w.records.filter((r) => !!r.archived === showArchived), [w.records, showArchived]);
+  const L = useListState(base, {
+    search: (r) => [r.name, r.code, r.category, r.batchCode].filter(Boolean).join(" "),
+    filters: [
+      { key: "s", label: "All statuses", options: [{ value: "draft", label: "Draft" }, { value: "ready", label: "Ready to publish" }, { value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }], get: (r) => { const s = recordStatus(db, r); return [s.status, s.reissue ? "reissue" : ""]; } },
+      { key: "c", label: "All categories", options: optionsOf(base, (r) => r.category), get: (r) => r.category },
+      { key: "k", label: "Products and batches", options: [{ value: "product", label: "Products" }, { value: "batch", label: "Batches" }], get: (r) => r.kind },
+    ],
+    sorters: { name: (r) => r.name, updated: (r) => r.updatedAt, ready: (r) => pctReady(r, w.factories.length), code: (r) => r.code },
+    initialSort: { key: "updated", dir: "desc" },
+  });
+  const shown = L.out; const cur = L.sort ?? { key: "updated", dir: "desc" as const };
+  const sortSelect = view === "grid" && (
+    <select aria-label="Sort products" value={`${cur.key}:${cur.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }} className="h-11 w-auto rounded-2xl border border-border bg-white px-3.5 text-sm">
+      <option value="updated:desc">Recently updated</option><option value="name:asc">Name A to Z</option><option value="name:desc">Name Z to A</option><option value="ready:desc">Most ready</option><option value="ready:asc">Least ready</option></select>);
+  const toggle = (
+    <div role="group" aria-label="View" className="inline-flex rounded-2xl border border-border bg-white p-1">
+      {([["grid", LayoutGrid, "Grid view"], ["list", List, "List view"]] as const).map(([v, Icon, label]) => <button key={v} aria-label={label} aria-pressed={view === v} onClick={() => pick(v)} className={cn("flex size-9 items-center justify-center rounded-xl transition-colors", view === v ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}><Icon className="size-[18px]" /></button>)}
+    </div>);
   return (
     <>
       <PageHeader title="Products" subtitle="Products and batches in one list. Each gets its own passport."
-        actions={<div className="flex gap-2"><Button variant="secondary" disabled={!w.canWrite} onClick={() => navigate("/import")}><Upload className="size-4" />Import</Button><Button disabled={!w.canWrite} onClick={() => setAdd(true)}><Plus className="size-4" />Add product or batch</Button></div>} />
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Segmented label="Filter" value={f} onChange={setF} options={[
-          { value: "all", label: "All", count: count(() => true) }, { value: "draft", label: "Draft", count: count((r) => recordStatus(db, r).status === "draft") },
-          { value: "ready", label: "Ready to publish", count: count((r) => recordStatus(db, r).status === "ready") }, { value: "published", label: "Published", count: count((r) => recordStatus(db, r).status === "published") },
-          { value: "reissue", label: "Needs reissue", count: count((r) => recordStatus(db, r).reissue) },
-        ]} />
-        <div className="flex items-center gap-3">
-          <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search products" className="w-56 pl-9" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-          <Checkbox checked={showArchived} onChange={setShowArchived} label="Archived" />
-        </div>
-      </div>
-      <DataTable ariaLabel="Products and batches" rows={rows} onRowClick={(r) => navigate(`/products/${r.id}`)}
-        empty={<Empty title={w.records.length ? "Nothing matches" : "Create your first product"} body={w.records.length ? "Try another filter or search." : "Add a product or a batch, fill the readiness checklist, then publish a passport."} action={w.canWrite && !w.records.length ? <Button onClick={() => setAdd(true)}><Plus className="size-4" />Add product or batch</Button> : undefined} />}
-        cols={[
-          { key: "n", header: "Name", render: (r) => <div className="flex items-center gap-3"><Thumb src={r.image} name={r.name} /><span><span className="font-bold">{r.name}</span>{r.kind === "batch" && r.batchCode && <span className="block text-xs text-muted-foreground">Batch {r.batchCode}{r.quantity ? ` · ${r.quantity} units` : ""}</span>}</span></div> },
-          { key: "c", header: "Product code", render: (r) => <span className="mono text-[13px]">{r.code}</span> },
-          { key: "t", header: "Type", render: (r) => <Chip tone={r.kind === "batch" ? "blue" : "grey"}>{r.kind}</Chip> },
-          { key: "cat", header: "Category", render: (r) => r.category || "None" },
-          { key: "s", header: "Passport status", render: (r) => <div className="flex items-center gap-2"><RecordChip r={r} />{recordStatus(db, r).passport && <a href={`/passports/${recordStatus(db, r).passport!.id}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(`/passports/${recordStatus(db, r).passport!.id}`); }} className="-my-2 inline-block py-2 text-xs font-bold text-primary hover:underline">View passport</a>}</div> },
-          { key: "u", header: "Updated", render: (r) => <span className="text-muted-foreground">{fmtDate(r.updatedAt)}</span> },
-        ]} />
+        actions={<div className="flex gap-2"><Button variant="secondary" disabled={!w.canWrite} onClick={() => navigate("/import")}><Upload className="size-4" />Import</Button><Button disabled={!w.canWrite} onClick={() => setAdd(true)}><Plus className="size-4" />New product</Button></div>} />
+      {w.records.length > 0 && <ListToolbar q={L.q} onQ={L.setQ} placeholder="Search products" filters={[{ key: "s", label: "All statuses", options: [{ value: "draft", label: "Draft" }, { value: "ready", label: "Ready to publish" }, { value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }] }, { key: "c", label: "All categories", options: optionsOf(base, (r) => r.category) }, { key: "k", label: "All types", options: [{ value: "product", label: "Products" }, { value: "batch", label: "Batches" }] }]}
+        values={L.values} onValue={L.setValue} count={shown.length} total={base.length}
+        extra={<>{sortSelect}{toggle}<Checkbox checked={showArchived} onChange={setShowArchived} label="Archived" /></>} />}
+      {w.records.length === 0 ? <Card><Empty title="Create your first product" body="Add a product or a batch, fill the readiness checklist, then publish a passport." action={w.canWrite ? <Button onClick={() => setAdd(true)}><Plus className="size-4" />New product</Button> : undefined} /></Card>
+        : shown.length === 0 ? <Card><div className="px-6 py-16 text-center"><p className="font-semibold">Nothing matches</p><p className="mt-1 text-sm text-muted-foreground">Try a different search or clear the filters.</p></div></Card>
+        : view === "grid" ? (
+          <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-label="Products and batches">
+            {shown.map((r) => { const st = recordStatus(db, r); const pct = pctReady(r, w.factories.length); return (
+              <li key={r.id}><button onClick={() => navigate(`/products/${r.id}`)} className="group block w-full overflow-hidden rounded-3xl border border-border bg-white text-left transition-shadow hover:shadow-[0_12px_32px_-16px_rgba(0,0,0,.25)]">
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+                  {r.image ? <img src={r.image} alt="" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> : <div className="flex size-full items-center justify-center"><Package className="size-10 text-muted-foreground/40" strokeWidth={1.4} /></div>}
+                  {st.reissue && <span className="absolute left-4 top-4"><Chip tone="amber">Needs reissue</Chip></span>}
+                </div>
+                <div className="p-6">
+                  <div className="flex items-start justify-between gap-3"><h3 className="text-[19px] font-medium leading-snug tracking-[-0.02em]">{r.name}</h3><Chip tone={STATUS_TONE[st.status]} className="shrink-0">{st.status === "ready" ? "Ready" : st.status[0].toUpperCase() + st.status.slice(1)}</Chip></div>
+                  <p className="mono mt-1.5 text-[13px] text-muted-foreground">{r.code}{r.category ? ` · ${r.category}` : ""}{r.kind === "batch" ? " · Batch" : ""}</p>
+                  <div className="mt-6 flex items-baseline justify-between text-sm"><span className="text-muted-foreground">Passport readiness</span><span className="tnum font-medium">{pct}%</span></div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-foreground" style={{ width: `${pct}%` }} /></div>
+                </div></button></li>); })}
+          </ul>
+        ) : (
+          <DataTable ariaLabel="Products and batches" rows={shown} onRowClick={(r) => navigate(`/products/${r.id}`)} empty={<Empty title="No products" body="" />}
+            cols={[
+              { key: "n", sort: (x) => x.name, header: "Name", render: (r) => <div className="flex items-center gap-3"><Thumb src={r.image} name={r.name} /><span><span className="font-medium">{r.name}</span>{r.kind === "batch" && r.batchCode && <span className="block text-xs text-muted-foreground">Batch {r.batchCode}{r.quantity ? ` · ${r.quantity} units` : ""}</span>}</span></div> },
+              { key: "c", sort: (x) => x.code, header: "Product code", render: (r) => <span className="mono text-[13px]">{r.code}</span> },
+              { key: "t", sort: (x) => x.kind, header: "Type", render: (r) => <Chip tone="grey">{r.kind}</Chip> },
+              { key: "cat", sort: (x) => x.category, header: "Category", render: (r) => r.category || "None" },
+              { key: "rd", sort: (x) => pctReady(x, w.factories.length), header: "Readiness", render: (r) => <span className="tnum">{pctReady(r, w.factories.length)}%</span> },
+              { key: "s", sort: (x) => recordStatus(db, x).status, header: "Passport status", render: (r) => <RecordChip r={r} /> },
+              { key: "u", sort: (x) => x.updatedAt, header: "Updated", render: (r) => <span className="text-muted-foreground">{fmtDate(r.updatedAt)}</span> },
+            ]} />
+        )}
       <AddRecord open={add} onClose={() => setAdd(false)} />
     </>
   );
@@ -65,7 +92,7 @@ function AddRecord({ open, onClose }: { open: boolean; onClose: () => void }) {
         <div className="grid grid-cols-2 gap-3">
           {(["product", "batch"] as const).map((k) => (
             <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} className={cn("rounded-2xl border-2 p-4 text-left transition-all", kind === k ? "border-primary bg-primary-soft/60" : "border-border hover:border-primary/40")}>
-              <p className="font-extrabold capitalize">{k}</p><p className="mt-1 text-xs text-muted-foreground">{k === "product" ? "A model you make again and again." : "One production run with a quantity and batch code."}</p>
+              <p className="font-semibold capitalize">{k}</p><p className="mt-1 text-xs text-muted-foreground">{k === "product" ? "A model you make again and again." : "One production run with a quantity and batch code."}</p>
             </button>
           ))}
         </div>
@@ -116,7 +143,7 @@ export function ProductEditor({ id }: { id: string }) {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5">
           <Card className="space-y-4 p-6">
-            <h2 className="font-extrabold">Basics</h2>
+            <h2 className="font-semibold">Basics</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Type">{() => <div className="flex h-10 items-center gap-2 rounded-xl bg-muted px-3.5 text-sm font-semibold capitalize" title="Type cannot change after creation"><Lock className="size-3.5 text-muted-foreground" />{form.kind}</div>}</Field>
               <F f="name"><Field label="Name" required>{(a) => <Input {...a} disabled={locked} value={form.name} onChange={(e) => set("name", e.target.value)} />}</Field></F>
@@ -133,7 +160,7 @@ export function ProductEditor({ id }: { id: string }) {
             )}
           </Card>
           <Card className="space-y-4 p-6">
-            <h2 className="font-extrabold">Construction</h2>
+            <h2 className="font-semibold">Construction</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <F f="dimensions"><Field label="Dimensions" required>{(a) => <Input {...a} disabled={locked} placeholder="46 x 52 x 84 cm" value={form.dimensions} onChange={(e) => set("dimensions", e.target.value)} />}</Field></F>
               <Field label="Weight">{(a) => <Input {...a} disabled={locked} placeholder="5.2 kg" value={form.weight} onChange={(e) => set("weight", e.target.value)} />}</Field>
@@ -145,7 +172,7 @@ export function ProductEditor({ id }: { id: string }) {
             </F>
           </Card>
           <Card className="space-y-4 p-6">
-            <h2 className="font-extrabold">Use and end of life</h2>
+            <h2 className="font-semibold">Use and end of life</h2>
             <F f="substances"><Field label="Substances of concern" required>{(a) => <Select {...a} disabled={locked} value={form.substances} onChange={(e) => set("substances", e.target.value as any)}><option value="">Choose an answer</option><option value="none">None present</option><option value="present">Present, describe below</option></Select>}</Field></F>
             {form.substances === "present" && <Field label="Which substances and where" required>{(a) => <Textarea {...a} disabled={locked} value={form.substancesNote} onChange={(e) => set("substancesNote", e.target.value)} />}</Field>}
             <F f="care"><Field label="Care instructions" required={guidanceRequired(form)}>{(a) => <Textarea {...a} disabled={locked} value={form.care} onChange={(e) => set("care", e.target.value)} />}</Field></F>
@@ -154,7 +181,7 @@ export function ProductEditor({ id }: { id: string }) {
             <Field label="Disassembly information">{(a) => <Textarea {...a} disabled={locked} value={form.disassembly} onChange={(e) => set("disassembly", e.target.value)} />}</Field>
           </Card>
           <Card className="space-y-4 p-6">
-            <div className="flex items-center justify-between"><h2 className="font-extrabold">Artisans and notes</h2><Button size="sm" variant="secondary" disabled={locked} onClick={() => setArtOpen(true)}>Choose artisans</Button></div>
+            <div className="flex items-center justify-between"><h2 className="font-semibold">Artisans and notes</h2><Button size="sm" variant="secondary" disabled={locked} onClick={() => setArtOpen(true)}>Choose artisans</Button></div>
             <div className="flex flex-wrap gap-2">{arts.length ? arts.map((a) => <Chip key={a!.id} tone={a!.consent === "given" ? "green" : "amber"} className="normal-case tracking-normal">{a!.publicName}{a!.consent !== "given" ? " (not shown)" : ""}</Chip>) : <p className="text-sm text-muted-foreground">Optional. Only artisans with recorded consent appear on the public passport.</p>}</div>
             <Field label="Internal notes" hint="Never public.">{(a) => <Textarea {...a} disabled={locked} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}</Field>
           </Card>
@@ -162,7 +189,7 @@ export function ProductEditor({ id }: { id: string }) {
         </div>
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <Card className="p-5">
-            <div className="flex items-center justify-between"><h2 className="font-extrabold">Readiness</h2><Chip tone={missing.length ? "amber" : "green"}>{items.length - missing.length} of {items.length}</Chip></div>
+            <div className="flex items-center justify-between"><h2 className="font-semibold">Readiness</h2><Chip tone={missing.length ? "amber" : "green"}>{items.length - missing.length} of {items.length}</Chip></div>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-gradient-to-r from-primary to-cyan transition-all" style={{ width: `${((items.length - missing.length) / items.length) * 100}%` }} /></div>
             <ul className="mt-4 space-y-1">
               {items.map((i) => (

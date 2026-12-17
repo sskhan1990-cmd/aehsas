@@ -5,7 +5,7 @@ import { useWs } from "./common";
 import { buildPack } from "@/lib/store";
 import { query, usePath } from "@/lib/router";
 import { fmtDate, latest, daysFromNow } from "@/lib/rules";
-import { Button, Card, Checkbox, Chip, DataTable, Empty, PageHeader } from "@/components/ui/ui";
+import { Button, Card, Checkbox, Chip, DataTable, Empty, PageHeader, optionsOf } from "@/components/ui/ui";
 
 export function Packs() {
   const w = useWs(); const path = usePath();
@@ -18,7 +18,7 @@ export function Packs() {
     <>
       <PageHeader title="Compliance packs" subtitle="A frozen file built from named passport versions, for buyers, auditors and regulators. Kept for 30 days." />
       <Card className="mb-6 p-6">
-        <div className="flex items-center justify-between"><h2 className="text-lg font-extrabold">Build a pack</h2><Chip tone="blue">{sel.length} selected</Chip></div>
+        <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Build a pack</h2><Chip tone="blue">{sel.length} selected</Chip></div>
         {published.length === 0 ? <Empty title="No published passports yet" body="Publish a passport first, then include it in a pack." /> : (
           <div className="mt-4 space-y-2">
             {published.map((p) => (
@@ -29,10 +29,10 @@ export function Packs() {
           </div>
         )}
       </Card>
-      <h2 className="mb-3 text-lg font-extrabold">History</h2>
-      <DataTable ariaLabel="Compliance pack history" rows={w.packs} empty={<Empty title="No packs yet" body="Packs you build appear here for 30 days." />}
-        cols={[{ key: "n", header: "Pack", render: (p) => <b>{p.name}</b> }, { key: "p", header: "Passports", render: (p) => `${p.passports.length}` }, { key: "b", header: "Created by", render: (p) => p.createdBy }, { key: "c", header: "Created", render: (p) => fmtDate(p.createdAt) },
-          { key: "e", header: "Expires", render: (p) => daysFromNow(p.expiresAt) > 0 ? `In ${daysFromNow(p.expiresAt)} days` : <Chip tone="red">Expired</Chip> },
+      <h2 className="mb-3 text-lg font-semibold">History</h2>
+      <DataTable ariaLabel="Compliance pack history" search={(x) => x.name} searchPlaceholder="Search packs" rows={w.packs} empty={<Empty title="No packs yet" body="Packs you build appear here for 30 days." />}
+        cols={[{ key: "n", sort: (x) => x.name, header: "Pack", render: (p) => <b>{p.name}</b> }, { key: "p", sort: (x) => x.passports.length, header: "Passports", render: (p) => `${p.passports.length}` }, { key: "b", sort: (x) => x.createdBy, header: "Created by", render: (p) => p.createdBy }, { key: "c", sort: (x) => x.createdAt, header: "Created", render: (p) => fmtDate(p.createdAt) },
+          { key: "e", sort: (x) => x.expiresAt, header: "Expires", render: (p) => daysFromNow(p.expiresAt) > 0 ? `In ${daysFromNow(p.expiresAt)} days` : <Chip tone="red">Expired</Chip> },
           { key: "d", header: "", render: (p) => <Button size="sm" variant="secondary" disabled={daysFromNow(p.expiresAt) <= 0} onClick={() => download(p.file, p.name)}><Download className="size-4" />Download again</Button> }]} />
     </>
   );

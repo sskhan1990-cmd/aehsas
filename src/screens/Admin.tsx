@@ -41,13 +41,13 @@ export function Admin() {
     </div>
   );
 }
-export function NotFound() { return <div className="flex min-h-screen items-center justify-center p-6"><div className="max-w-sm rounded-3xl bg-white p-10 text-center shadow-card"><h1 className="text-xl font-extrabold">Page not found</h1><p className="mt-2 text-sm text-muted-foreground">This page does not exist or you do not have access.</p><Button className="mt-5" onClick={() => navigate("/")}>Go home</Button></div></div>; }
+export function NotFound() { return <div className="flex min-h-screen items-center justify-center p-6"><div className="max-w-sm rounded-3xl bg-white p-10 text-center shadow-card"><h1 className="text-xl font-semibold">Page not found</h1><p className="mt-2 text-sm text-muted-foreground">This page does not exist or you do not have access.</p><Button className="mt-5" onClick={() => navigate("/")}>Go home</Button></div></div>; }
 
 function Kpi({ label, value, hint, to, tone: t }: { label: string; value: number; hint?: string; to: string; tone?: "red" | "amber" | "green" | "blue" }) {
   const c = t === "red" ? "text-destructive" : t === "amber" ? "text-amber-600" : t === "green" ? "text-emerald-600" : "text-foreground";
   return (<button onClick={() => navigate(to)} className="group rounded-2xl border border-border bg-white p-5 text-left shadow-card transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-primary">
     <div className="flex items-start justify-between"><p className="text-sm font-semibold text-muted-foreground">{label}</p><ArrowRight className="size-4 text-muted-foreground opacity-0 transition group-hover:opacity-100" /></div>
-    <p className={cn("mt-2 text-4xl font-extrabold", c)}>{value}</p>{hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}</button>);
+    <p className={cn("mt-2 text-4xl font-semibold", c)}>{value}</p>{hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}</button>);
 }
 function Overview() {
   const db = useDB();
@@ -63,7 +63,7 @@ function Overview() {
     ...expiring.map((e) => ({ key: "e" + e.id, text: `Evidence ${evidenceStatus(e)}: ${e.name}`, sub: db.workspaces.find((w) => w.id === e.wsId)?.name ?? "", to: `/admin/workspaces/${e.wsId}`, tone: "amber" as const })),
   ];
   const recent = db.audit.slice(0, 6), people = [...db.users].filter((u) => !u.platformAdmin).sort((a, b) => (b.lastSignIn ?? "").localeCompare(a.lastSignIn ?? "")).slice(0, 5);
-  const group = (t: string) => <h2 className="mb-3 mt-7 text-sm font-extrabold uppercase tracking-wider text-muted-foreground">{t}</h2>;
+  const group = (t: string) => <h2 className="mb-3 mt-7 text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t}</h2>;
   const row = "flex w-full items-center gap-3 px-5 py-3 text-left text-sm transition hover:bg-muted/60";
   return (<><PageHeader title="Platform overview" subtitle="Everything across every customer. Click any card or row to open it." />
     {group("Customers")}
@@ -89,13 +89,13 @@ function Overview() {
       <Kpi label="Audit events" value={db.audit.length} hint="All recorded actions" to="/admin/audit" />
     </div>
     <div className="mt-7 grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
-      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-extrabold">Needs attention</h2><Chip tone={attention.length ? "amber" : "green"}>{attention.length}</Chip></div>
+      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-semibold">Needs attention</h2><Chip tone={attention.length ? "amber" : "green"}>{attention.length}</Chip></div>
         <div className="mt-3 divide-y divide-border border-t border-border">{attention.length === 0 ? <p className="px-5 py-6 text-sm text-muted-foreground">Nothing needs attention.</p> : attention.slice(0, 8).map((a) => <button key={a.key} className={row} onClick={() => navigate(a.to)}><span className={cn("size-2 shrink-0 rounded-full", a.tone === "red" ? "bg-destructive" : "bg-amber-500")} /><span className="flex-1"><b className="block">{a.text}</b><span className="text-xs text-muted-foreground">{a.sub}</span></span><ArrowRight className="size-4 text-muted-foreground" /></button>)}</div></Card>
-      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-extrabold">Workspaces</h2><button className="text-sm font-bold text-primary" onClick={() => navigate("/admin/workspaces")}>View all</button></div>
+      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-semibold">Workspaces</h2><button className="text-sm font-bold text-primary" onClick={() => navigate("/admin/workspaces")}>View all</button></div>
         <div className="mt-3 divide-y divide-border border-t border-border">{live.map((w) => <button key={w.id} className={row} onClick={() => navigate(`/admin/workspaces/${w.id}`)}><span className="flex-1"><b className="block">{w.name}</b><span className="text-xs text-muted-foreground">{(() => { const m = db.users.filter((u) => u.wsId === w.id).length, n = db.passports.filter((p) => p.wsId === w.id).length; return `${m} ${m === 1 ? "member" : "members"} · ${n} ${n === 1 ? "passport" : "passports"}`; })()}</span></span><Chip tone={tone(w.state)}>{stateLabel[w.state]}</Chip></button>)}</div></Card>
-      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-extrabold">Recent activity</h2><button className="text-sm font-bold text-primary" onClick={() => navigate("/admin/audit")}>Audit log</button></div>
+      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-semibold">Recent activity</h2><button className="text-sm font-bold text-primary" onClick={() => navigate("/admin/audit")}>Audit log</button></div>
         <div className="mt-3 divide-y divide-border border-t border-border">{recent.map((a) => <button key={a.id} className={row} onClick={() => navigate("/admin/audit")}><span className="flex-1"><b>{a.actor}</b> {a.action.toLowerCase()}{a.detail ? `, ${a.detail}` : ""}</span><span className="text-xs text-muted-foreground">{fmtDate(a.at)}</span></button>)}</div></Card>
-      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-extrabold">Recent sign ins</h2><button className="text-sm font-bold text-primary" onClick={() => navigate("/admin/users")}>All users</button></div>
+      <Card className="overflow-hidden"><div className="flex items-center justify-between px-5 pt-5"><h2 className="font-semibold">Recent sign ins</h2><button className="text-sm font-bold text-primary" onClick={() => navigate("/admin/users")}>All users</button></div>
         <div className="mt-3 divide-y divide-border border-t border-border">{people.map((u) => <button key={u.id} className={row} onClick={() => navigate(`/admin/workspaces/${u.wsId}`)}><Avatar name={u.name} size={32} /><span className="flex-1"><b className="block">{u.name}</b><span className="text-xs text-muted-foreground">{db.workspaces.find((w) => w.id === u.wsId)?.name} · {ROLE_LABEL[u.role]}</span></span><span className="text-xs text-muted-foreground">{u.lastSignIn ? fmtDate(u.lastSignIn) : "Never"}</span></button>)}</div></Card>
     </div></>);
 }
@@ -109,9 +109,9 @@ function Workspaces() {
   const db = useDB(); const f = query(usePath()).get("f");
   const rows = db.workspaces.filter((w) => !f || (f === "ending" ? w.state === "trial" && daysFromNow(w.trialEnds) <= 7 : w.state === f));
   const names: Record<string, string> = { trial: "Active trials", ending: "Trials ending in 7 days", active: "Paying", lapsed: "Lapsed", suspended: "Suspended", cancelled: "Cancelled" };
-  return (<><PageHeader title="Workspaces" /><FilterNote label={f ? names[f] ?? f : null} base="/admin/workspaces" /><DataTable ariaLabel="Workspaces" rows={rows} onRowClick={(w) => navigate(`/admin/workspaces/${w.id}`)} empty={<Empty title="No workspaces" />}
-    cols={[{ key: "n", header: "Name", render: (w) => <b>{w.name}</b> }, { key: "c", header: "Country", render: (w) => w.country }, { key: "s", header: "Plan state", render: (w) => <Chip tone={tone(w.state)}>{stateLabel[w.state]}</Chip> }, { key: "t", header: "Trial end", render: (w) => fmtDate(w.trialEnds) },
-      { key: "m", header: "Members", render: (w) => db.users.filter((u) => u.wsId === w.id).length }, { key: "p", header: "Passports", render: (w) => db.passports.filter((p) => p.wsId === w.id).length }, { key: "cr", header: "Created", render: (w) => fmtDate(w.createdAt) }, { key: "la", header: "Last active", render: (w) => fmtDate(w.lastActive) }]} /></>);
+  return (<><PageHeader title="Workspaces" /><FilterNote label={f ? names[f] ?? f : null} base="/admin/workspaces" /><DataTable ariaLabel="Workspaces" search={(x) => `${x.name} ${x.country}`} searchPlaceholder="Search workspaces" rows={rows} onRowClick={(w) => navigate(`/admin/workspaces/${w.id}`)} empty={<Empty title="No workspaces" />}
+    cols={[{ key: "n", sort: (x) => x.name, header: "Name", render: (w) => <b>{w.name}</b> }, { key: "c", sort: (x) => x.country, header: "Country", render: (w) => w.country }, { key: "s", sort: (x) => x.state, header: "Plan state", render: (w) => <Chip tone={tone(w.state)}>{stateLabel[w.state]}</Chip> }, { key: "t", sort: (x) => x.trialEnds, header: "Trial end", render: (w) => fmtDate(w.trialEnds) },
+      { key: "m", sort: (x) => db.users.filter((u) => u.wsId === x.id).length, header: "Members", render: (w) => db.users.filter((u) => u.wsId === w.id).length }, { key: "p", sort: (x) => db.passports.filter((p) => p.wsId === x.id).length, header: "Passports", render: (w) => db.passports.filter((p) => p.wsId === w.id).length }, { key: "cr", sort: (x) => x.createdAt, header: "Created", render: (w) => fmtDate(w.createdAt) }, { key: "la", header: "Last active", render: (w) => fmtDate(w.lastActive) }]} /></>);
 }
 
 function WorkspaceDetail({ id }: { id: string }) {
@@ -123,16 +123,16 @@ function WorkspaceDetail({ id }: { id: string }) {
     <button onClick={() => navigate("/admin/workspaces")} className="mb-3 inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground"><ArrowLeft className="size-4" />Workspaces</button>
     <PageHeader title={ws.name} subtitle={`${ws.country} · created ${fmtDate(ws.createdAt)}`} actions={<Chip tone={tone(ws.state)}>{stateLabel[ws.state]}</Chip>} />
     <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
-      <Card className="space-y-3 p-6"><h2 className="font-extrabold">Open the workspace</h2>
+      <Card className="space-y-3 p-6"><h2 className="font-semibold">Open the workspace</h2>
         <Button className="w-full" onClick={() => { startViewAs(id, "read"); navigate("/"); }}><Eye className="size-4" />View as this workspace</Button>
         <Button className="w-full" variant="secondary" onClick={() => setDlg("edit")}><Pencil className="size-4" />Edit as this workspace</Button><p className="text-xs text-muted-foreground">Read only by default. Editing needs a typed reason and every change is logged as AEhsas support.</p></Card>
-      <Card className="space-y-3 p-6"><h2 className="font-extrabold">Plan and access</h2>
+      <Card className="space-y-3 p-6"><h2 className="font-semibold">Plan and access</h2>
         <p className="text-sm text-muted-foreground">{ws.state === "trial" ? `Trial ends ${fmtDate(ws.trialEnds)} (${Math.max(0, daysFromNow(ws.trialEnds))} days)` : "Not on a trial"}</p>
         <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setDlg("extend")}>Extend trial</Button><Button variant="secondary" onClick={() => { setSt(ws.state); setDlg("state"); }}>Change state</Button>
           <Button variant="secondary" onClick={exportAll}>Export all data</Button><Button variant="ghost" className="text-destructive" onClick={() => setDlg("suspend")}>{ws.state === "suspended" ? "Unsuspend" : "Suspend"}</Button></div>
         {ws.note && <p className="rounded-xl bg-muted p-3 text-xs">Last note: {ws.note}</p>}</Card>
     </div>
-    <h2 className="mb-3 mt-8 text-lg font-extrabold">Members</h2>
+    <h2 className="mb-3 mt-8 text-lg font-semibold">Members</h2>
     <Card className="divide-y divide-border">{db.users.filter((u) => u.wsId === id).map((u) => <div key={u.id} className="flex items-center gap-3 px-5 py-3"><Avatar name={u.name} size={32} /><div className="flex-1"><p className="text-sm font-bold">{u.name}</p><p className="text-xs text-muted-foreground">{u.email}</p></div><Chip>{ROLE_LABEL[u.role]}</Chip></div>)}</Card>
     <Confirm open={dlg === "edit"} onClose={() => setDlg(null)} title="Edit as this workspace" confirmLabel="Start editing" reason="Reason (logged and shown to the workspace Owner)" body={<p>You will act as an Admin of {ws.name}. A banner stays visible until you exit.</p>} onConfirm={(r) => { startViewAs(id, "edit", r); navigate("/"); }} />
     <Confirm open={dlg === "suspend"} onClose={() => setDlg(null)} danger title={ws.state === "suspended" ? "Unsuspend workspace" : "Suspend workspace"} confirmLabel={ws.state === "suspended" ? "Unsuspend" : "Suspend"} reason="Reason" body={<p>{ws.state === "suspended" ? "Members can sign in again." : "Members cannot sign in. Published passports stay live."}</p>} onConfirm={(r) => setWsState(id, ws.state === "suspended" ? "active" : "suspended", r)} />
@@ -144,9 +144,9 @@ function WorkspaceDetail({ id }: { id: string }) {
 function Users() {
   const db = useDB(); const [dis, setDis] = useState<string | null>(null); const f = query(usePath()).get("f");
   const rows = db.users.filter((u) => f !== "disabled" || u.disabled);
-  return (<><PageHeader title="Users" /><FilterNote label={f === "disabled" ? "Disabled users" : null} base="/admin/users" /><DataTable ariaLabel="Users" rows={rows} onRowClick={(u) => u.wsId && navigate(`/admin/workspaces/${u.wsId}`)} empty={<Empty title="No users" />}
-    cols={[{ key: "n", header: "Name", render: (u) => <div className="flex items-center gap-3"><Avatar name={u.name} size={32} /><b>{u.name}</b></div> }, { key: "e", header: "Email", render: (u) => u.email }, { key: "w", header: "Workspace", render: (u) => db.workspaces.find((w) => w.id === u.wsId)?.name ?? "Platform" },
-      { key: "r", header: "Role", render: (u) => u.platformAdmin ? <Chip tone="navy">Platform admin</Chip> : ROLE_LABEL[u.role] }, { key: "l", header: "Last sign in", render: (u) => u.lastSignIn ? fmtDate(u.lastSignIn) : "Never" }, { key: "s", header: "Status", render: (u) => <Chip tone={u.disabled ? "red" : "green"}>{u.disabled ? "Disabled" : "Active"}</Chip> },
+  return (<><PageHeader title="Users" /><FilterNote label={f === "disabled" ? "Disabled users" : null} base="/admin/users" /><DataTable ariaLabel="Users" search={(x) => `${x.name} ${x.email}`} searchPlaceholder="Search users" rows={rows} onRowClick={(u) => u.wsId && navigate(`/admin/workspaces/${u.wsId}`)} empty={<Empty title="No users" />}
+    cols={[{ key: "n", sort: (x) => x.name, header: "Name", render: (u) => <div className="flex items-center gap-3"><Avatar name={u.name} size={32} /><b>{u.name}</b></div> }, { key: "e", sort: (x) => x.email, header: "Email", render: (u) => u.email }, { key: "w", sort: (x) => db.workspaces.find((w) => w.id === x.wsId)?.name ?? "Platform", header: "Workspace", render: (u) => db.workspaces.find((w) => w.id === u.wsId)?.name ?? "Platform" },
+      { key: "r", sort: (x) => x.role, header: "Role", render: (u) => u.platformAdmin ? <Chip tone="navy">Platform admin</Chip> : ROLE_LABEL[u.role] }, { key: "l", sort: (x) => x.lastSignIn ?? "", header: "Last sign in", render: (u) => u.lastSignIn ? fmtDate(u.lastSignIn) : "Never" }, { key: "s", header: "Status", render: (u) => <Chip tone={u.disabled ? "red" : "green"}>{u.disabled ? "Disabled" : "Active"}</Chip> },
       { key: "a", header: "", render: (u) => <div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => adminResetPassword(u.email)}>Reset password</Button>{!u.platformAdmin && <Button size="sm" variant="ghost" onClick={() => (u.disabled ? adminDisableUser(u.id, false) : setDis(u.id))}>{u.disabled ? "Enable" : "Disable"}</Button>}</div> }]} />
     <Confirm open={!!dis} onClose={() => setDis(null)} title="Disable this user?" danger confirmLabel="Disable" body={<p>They are signed out and cannot sign in until you enable them again.</p>} onConfirm={() => dis && adminDisableUser(dis, true)} /></>);
 }
@@ -155,9 +155,9 @@ function AllPassports() {
   const db = useDB(); const [rev, setRev] = useState<string | null>(null); const f = query(usePath()).get("f");
   const rows = db.passports.filter((p) => !f || (f === "reissue" ? p.status === "published" && needsReissue(db, p) : p.status === f));
   const names: Record<string, string> = { published: "Published", reissue: "Need reissue", revoked: "Revoked" };
-  return (<><PageHeader title="All passports" /><FilterNote label={f ? names[f] ?? f : null} base="/admin/passports" /><DataTable ariaLabel="All passports" rows={rows} empty={<Empty title="No passports" />}
-    cols={[{ key: "n", header: "Product", render: (p) => <b>{db.records.find((r) => r.id === p.recordId)?.name}</b> }, { key: "w", header: "Workspace", render: (p) => db.workspaces.find((w) => w.id === p.wsId)?.name }, { key: "id", header: "ID", render: (p) => <span className="mono text-[13px]">{p.id}</span> },
-      { key: "s", header: "Status", render: (p) => <span className="flex gap-1.5"><Chip tone={p.status === "published" ? "green" : "red"}>{p.status}</Chip>{needsReissue(db, p) && <Chip tone="amber">Needs reissue</Chip>}</span> }, { key: "v", header: "Version", render: (p) => `v${latest(p).n}` },
+  return (<><PageHeader title="All passports" /><FilterNote label={f ? names[f] ?? f : null} base="/admin/passports" /><DataTable ariaLabel="All passports" search={(x) => `${x.id} ${db.records.find((r) => r.id === x.recordId)?.name ?? ""}`} searchPlaceholder="Search passports" rows={rows} empty={<Empty title="No passports" />}
+    cols={[{ key: "n", sort: (x) => db.records.find((r) => r.id === x.recordId)?.name, header: "Product", render: (p) => <b>{db.records.find((r) => r.id === p.recordId)?.name}</b> }, { key: "w", sort: (x) => db.workspaces.find((w) => w.id === x.wsId)?.name, header: "Workspace", render: (p) => db.workspaces.find((w) => w.id === p.wsId)?.name }, { key: "id", sort: (x) => x.id, header: "ID", render: (p) => <span className="mono text-[13px]">{p.id}</span> },
+      { key: "s", sort: (x) => x.status, header: "Status", render: (p) => <span className="flex gap-1.5"><Chip tone={p.status === "published" ? "green" : "red"}>{p.status}</Chip>{needsReissue(db, p) && <Chip tone="amber">Needs reissue</Chip>}</span> }, { key: "v", sort: (x) => latest(x).n, header: "Version", render: (p) => `v${latest(p).n}` },
       { key: "a", header: "", render: (p) => p.status === "published" ? <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setRev(p.id)}>Revoke</Button> : null }]} />
     <Confirm open={!!rev} onClose={() => setRev(null)} danger title="Revoke passport" confirmLabel="Revoke" reason="Reason" body={<p>The public page will show it was withdrawn. The workspace Owner sees this as AEhsas support.</p>} onConfirm={(r) => rev && adminRevoke(rev, r)} /></>);
 }

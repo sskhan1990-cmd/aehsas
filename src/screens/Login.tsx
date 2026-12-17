@@ -15,7 +15,7 @@ export function Login() {
         <div className="relative"><Logo light /></div>
         <div className="relative max-w-lg">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur"><Sparkles className="size-3.5" />Digital Product Passports</span>
-          <h1 className="mt-5 text-[44px] font-extrabold leading-[1.05] tracking-tight">Care for every product you make.</h1>
+          <h1 className="mt-5 text-[44px] font-semibold leading-[1.05] tracking-tight">Care for every product you make.</h1>
           <p className="mt-4 text-lg text-white/80">One calm place for your factories, materials, evidence and passports. Publish with a QR code in minutes, stay ready for ESPR.</p>
         </div>
         <p className="relative text-sm text-white/60">Declared by manufacturers. AEhsas does not verify data.</p>
@@ -23,7 +23,7 @@ export function Login() {
       <div className="flex items-center justify-center px-6 py-12">
         <form className="w-full max-w-sm" onSubmit={(e) => { e.preventDefault(); setErr(""); go(email, pw); }} noValidate>
           <div className="mb-10 lg:hidden"><Logo /></div>
-          <h2 className="text-3xl font-extrabold tracking-tight">Welcome back</h2>
+          <h2 className="text-3xl font-semibold tracking-tight">Welcome back</h2>
           <p className="mt-2 text-sm text-muted-foreground">Sign in with your email and password.</p>
           <div className="mt-8 space-y-4">
             <Field label="Email or username">{(a) => <Input {...a} type="text" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />}</Field>

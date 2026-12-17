@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Ban, Copy, Download, ExternalLink, FileText, PackageCheck, QrCode, RefreshCw } from "lucide-react";
+import { ArrowLeft, Ban, Check, Copy, Download, ExternalLink, FileText, PackageCheck, QrCode, RefreshCw } from "lucide-react";
 import QRCode from "qrcode";
 import { jsPDF } from "jspdf";
 import { toast } from "sonner";
 import { useWs, PassportChip } from "./common";
+import type { ProductRecord } from "@/lib/types";
 import { navigate } from "@/lib/router";
 import { dismissReissue, publish, revoke } from "@/lib/store";
-import { canManage, fmtDate, fmtDateTime, latest, needsReissue, passportDiff, ROLE_LABEL } from "@/lib/rules";
-import { Banner, Button, Card, Chip, Confirm, DataTable, Empty, Field, Input, Modal, PageHeader, Segmented, Select, Textarea, Thumb } from "@/components/ui/ui";
+import { canManage, claimsFor, evidenceForRecord, readinessItems, fmtDate, fmtDateTime, latest, needsReissue, passportDiff, ROLE_LABEL } from "@/lib/rules";
+import { Banner, Button, Card, Chip, Confirm, Empty, Field, ListToolbar, Modal, PageHeader, Select, Textarea, cn, useListState } from "@/components/ui/ui";
 
 /** One public address for every QR, label, PDF and copy button. Uses the canonical domain only when it is the live host. */
 export const publicBase = () => (typeof location !== "undefined" && location.hostname === "passport.aehsas.io" ? "https://passport.aehsas.io" : typeof location !== "undefined" ? location.origin : "https://passport.aehsas.io");
@@ -15,28 +16,76 @@ export const publicLink = (id: string, version?: number) => `${publicBase()}/p/$
 type F = "all" | "published" | "reissue" | "revoked";
 
 export function Passports() {
-  const w = useWs(); const { db } = w; const [f, setF] = useState<F>("all"); const [q, setQ] = useState(""); const [sel, setSel] = useState<string[]>([]);
-  const rows = w.passports.filter((p) => {
-    if (f === "published" && p.status !== "published") return false;
-    if (f === "revoked" && p.status !== "revoked") return false;
-    if (f === "reissue" && !needsReissue(db, p)) return false;
-    const r = db.records.find((x) => x.id === p.recordId);
-    return !q || (p.id + (r?.name ?? "")).toLowerCase().includes(q.toLowerCase());
-  });
+  const w = useWs(); const { db } = w;
   const rec = (id: string) => db.records.find((r) => r.id === id);
+  const L = useListState(w.passports, {
+    search: (p) => `${p.id} ${rec(p.recordId)?.name ?? ""} ${rec(p.recordId)?.code ?? ""}`,
+    filters: [{ key: "s", label: "All statuses", options: [{ value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }, { value: "revoked", label: "Revoked" }], get: (p) => [p.status, needsReissue(db, p) ? "reissue" : ""] }],
+    sorters: { updated: (p) => latest(p).publishedAt, name: (p) => rec(p.recordId)?.name ?? "", views: (p) => p.views },
+    initialSort: { key: "updated", dir: "desc" },
+  });
+  const shown = L.out; const [selId, setSelId] = useState<string | null>(null); const [qr, setQr] = useState(false);
+  const p = shown.find((x) => x.id === selId) ?? shown[0]; const r = p ? rec(p.recordId) : undefined;
+  const [qrSvg, setQrSvg] = useState("");
+  useEffect(() => { if (p) QRCode.toString(publicLink(p.id), { type: "svg", margin: 0, color: { dark: "#171717", light: "#ffffff" } }).then(setQrSvg); }, [p?.id]); // eslint-disable-line
+  const cur = L.sort ?? { key: "updated", dir: "desc" as const };
+  const pct = (x?: ProductRecord) => { if (!x) return 0; const it = readinessItems(x, { factoryCount: w.factories.length }); return Math.round((it.filter((i) => i.ok).length / it.length) * 100); };
+  const sections = r ? [["Summary", !!r.name && !!r.category], ["Materials", r.materialIds.length > 0], ["Factory", !!r.factoryId], ["Artisans", r.artisanIds.length > 0], ["Evidence", evidenceForRecord(db, r).length > 0], ["Claims", claimsFor(db, r.id).length > 0]] as [string, boolean][] : [];
   return (
     <>
-      <PageHeader title="Passports" subtitle="One row per passport. Open one to manage versions, QR codes and revocation."
-        actions={<Button variant="secondary" disabled={!sel.length || !w.canWrite} onClick={() => navigate(`/packs?select=${sel.join(",")}`)}><PackageCheck className="size-4" />Export selection{sel.length ? ` (${sel.length})` : ""}</Button>} />
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Segmented label="Filter" value={f} onChange={setF} options={[{ value: "all", label: "All", count: w.passports.length }, { value: "published", label: "Published", count: w.passports.filter((p) => p.status === "published").length }, { value: "reissue", label: "Needs reissue", count: w.passports.filter((p) => needsReissue(db, p)).length }, { value: "revoked", label: "Revoked", count: w.passports.filter((p) => p.status === "revoked").length }]} />
-        <Input aria-label="Search passports" className="w-60" placeholder="Search name or ID" value={q} onChange={(e) => setQ(e.target.value)} />
-      </div>
-      <DataTable ariaLabel="Passports" rows={rows} selectable selected={sel} onSelect={setSel} onRowClick={(p) => navigate(`/passports/${p.id}`)}
-        empty={<Empty icon={<QrCode className="size-6" />} title={w.passports.length ? "No passports match" : "No passports yet"} body={w.passports.length ? "Try another filter." : "Publish a ready product to create its first passport."} action={!w.passports.length ? <Button onClick={() => navigate("/products")}>Go to products</Button> : undefined} />}
-        cols={[{ key: "n", header: "Product or batch", render: (p) => <div className="flex items-center gap-3"><Thumb src={rec(p.recordId)?.image} name={rec(p.recordId)?.name ?? "?"} /><b>{rec(p.recordId)?.name}</b></div> },
-          { key: "id", header: "Passport ID", render: (p) => <span className="mono text-[13px]">{p.id}</span> }, { key: "s", header: "Status", render: (p) => <PassportChip p={p} /> },
-          { key: "v", header: "Version", render: (p) => `v${latest(p).n}` }, { key: "l", header: "Last published", render: (p) => <span className="text-muted-foreground">{fmtDate(latest(p).publishedAt)}</span> }, { key: "vw", header: "Views", render: (p) => p.views }]} />
+      <PageHeader title="Digital Product Passports" subtitle="Preview, publish and share a passport for every product and batch."
+        actions={p && <Button variant="secondary" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />View public page</Button>} />
+      {w.passports.length === 0 ? <Card><Empty icon={<QrCode className="size-6" />} title="No passports yet" body="Publish a ready product to create its first passport." action={<Button onClick={() => navigate("/products")}>Go to products</Button>} /></Card> : (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+          <div>
+            <ListToolbar q={L.q} onQ={L.setQ} placeholder="Search name or ID" filters={[{ key: "s", label: "All statuses", options: [{ value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }, { value: "revoked", label: "Revoked" }] }]} values={L.values} onValue={L.setValue} count={shown.length} total={w.passports.length}
+              extra={<select aria-label="Sort passports" value={`${cur.key}:${cur.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }} className="h-11 w-auto rounded-2xl border border-border bg-white px-3.5 text-sm"><option value="updated:desc">Recently published</option><option value="name:asc">Name A to Z</option><option value="views:desc">Most viewed</option></select>} />
+            <p className="mb-2 px-1 text-sm text-muted-foreground">Passports</p>
+            <ul className="space-y-3 lg:max-h-[calc(100vh-18rem)] lg:overflow-y-auto lg:pr-1" aria-label="Passports">
+              {shown.length === 0 && <li className="rounded-2xl border border-border px-6 py-10 text-center text-sm text-muted-foreground">No passports match.</li>}
+              {shown.map((x) => { const rr = rec(x.recordId); const on = x.id === p?.id; return (
+                <li key={x.id}><button aria-current={on} onClick={() => setSelId(x.id)} className={cn("block w-full rounded-2xl border p-4 text-left transition-colors", on ? "border-foreground bg-muted/50" : "border-border hover:bg-muted/40")}>
+                  <div className="flex items-center justify-between gap-2"><span className="mono truncate text-[13px] text-muted-foreground">{x.id}</span><Chip tone={x.status === "revoked" ? "red" : "navy"}>{x.status === "revoked" ? "Revoked" : "Published"}</Chip></div>
+                  <p className="mt-2.5 text-[17px] font-medium tracking-[-0.02em]">{rr?.name}</p>{needsReissue(db, x) && <p className="mt-0.5 flex items-center gap-1.5 text-sm text-warning"><RefreshCw className="size-3.5" />Needs reissue</p>}
+                  <div className="mt-3 flex items-center gap-3"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-foreground" style={{ width: `${pct(rr)}%` }} /></div><span className="tnum text-xs text-muted-foreground">{pct(rr)}%</span></div>
+                </button></li>); })}
+            </ul>
+          </div>
+          {p && r && (
+            <div className="min-w-0 space-y-5">
+              <Card className="overflow-hidden">
+                <div className="flex items-center justify-between border-b border-border px-7 py-5"><h2 className="text-lg font-medium">Passport preview</h2><span className="mono text-[13px] text-muted-foreground">{p.id}</span></div>
+                <div className="grid gap-6 p-7 md:grid-cols-[1fr_200px]">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Product</p><h3 className="text-[28px] font-medium leading-tight tracking-[-0.03em]">{r.name}</h3>
+                    <div className="mt-5 grid grid-cols-2 gap-3">
+                      {[["Version", `v${latest(p).n}`], ["Last published", fmtDate(latest(p).publishedAt)], ["Readiness", `${pct(r)}%`], ["Public views", String(p.views)]].map(([k, v]) => <div key={k} className="rounded-2xl border border-border px-4 py-3"><p className="text-sm text-muted-foreground">{k}</p><p className="tnum mt-0.5 text-lg font-medium">{v}</p></div>)}
+                    </div>
+                    <ul className="mt-5 flex flex-wrap gap-2">{sections.map(([k, ok]) => <li key={k} className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm", ok ? "border-border" : "border-dashed border-border text-muted-foreground")}>{k}{ok ? <Check className="size-3.5" /> : <span className="text-xs">empty</span>}</li>)}</ul>
+                  </div>
+                  <div className="rounded-2xl border border-border p-5 text-center"><div role="img" aria-label="QR code for this passport" className="mx-auto aspect-square w-full max-w-[150px] [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: qrSvg }} /><p className="mono mt-3 text-xs text-muted-foreground">{r.kind === "batch" ? "Batch QR" : "Product QR"}</p></div>
+                </div>
+                {needsReissue(db, p) && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-warning-soft px-7 py-4 text-sm text-warning"><span className="inline-flex items-center gap-2 font-medium"><RefreshCw className="size-4" />This passport has changes that are not public yet.</span><Button size="sm" onClick={() => navigate(`/passports/${p.id}`)}>Review changes</Button></div>}
+                <div className="flex flex-wrap gap-2 border-t border-border px-7 py-5">
+                  <Button variant="secondary" onClick={() => setQr(true)}><Download className="size-4" />QR and label</Button>
+                  <Button variant="secondary" onClick={() => { navigator.clipboard?.writeText(publicLink(p.id)); toast.success("Link copied"); }}><Copy className="size-4" />Copy link</Button>
+                  <Button variant="secondary" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />Public page</Button>
+                  <Button className="sm:ml-auto" onClick={() => navigate(`/passports/${p.id}`)}>Manage versions</Button>
+                </div>
+              </Card>
+              <Card className="p-7">
+                <h2 className="text-lg font-medium">Publishing</h2><p className="mt-1 text-sm text-muted-foreground">Anyone with the link or QR can view the current version. The link never changes between versions.</p>
+                <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                  {[["Public link", "Live", p.status === "published"], ["Versions", `${p.versions.length} published`, true], ["Compliance pack", "Build from this passport", true]].map(([k, v, on], i) => (
+                    <button key={String(k)} onClick={() => i === 2 ? navigate(`/packs?select=${p.id}`) : i === 1 ? navigate(`/passports/${p.id}`) : undefined} className={cn("rounded-2xl border p-4 text-left transition-colors hover:bg-muted/50", i === 0 && on ? "border-foreground bg-muted/40" : "border-border")}>
+                      <p className="font-medium">{k}</p><p className="mt-1 text-sm text-muted-foreground">{v}</p></button>))}
+                </div>
+              </Card>
+            </div>
+          )}
+        </div>
+      )}
+      {p && <QrDialog open={qr} onClose={() => setQr(false)} id={p.id} name={r?.name ?? ""} />}
     </>
   );
 }
@@ -69,7 +118,7 @@ export function PassportDetail({ id }: { id: string }) {
           <p className="mt-3 text-xs text-muted-foreground">The link never changes between versions. {p.views} views so far.</p>
         </Card>
         <Card className="p-6">
-          <h2 className="text-lg font-extrabold">Version history</h2>
+          <h2 className="text-lg font-semibold">Version history</h2>
           <div className="mt-3 divide-y divide-border">
             {[...p.versions].reverse().map((v) => (
               <div key={v.n} className="flex flex-wrap items-center gap-3 py-3">

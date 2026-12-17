@@ -7,23 +7,29 @@ import { query } from "@/lib/router";
 import { Avatar } from "@/components/ui/ui";
 
 function Page({ children }: { children: React.ReactNode }) {
-  return <div className="min-h-screen bg-gradient-to-b from-[#e6efff] to-background"><header className="mx-auto flex max-w-3xl items-center gap-2 px-5 py-5"><div className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-cyan"><ShieldCheck className="size-4.5 text-white" /></div><span className="font-extrabold">AEhsas</span><span className="ml-auto text-xs font-semibold text-muted-foreground">Digital Product Passport</span></header>{children}</div>;
+  return <div className="min-h-screen bg-white"><header className="mx-auto flex max-w-3xl items-center gap-2 px-5 py-5"><div className="flex size-8 items-center justify-center rounded-lg bg-foreground"><ShieldCheck className="size-4.5 text-white" /></div><span className="font-semibold">AEhsas</span><span className="ml-auto text-xs font-semibold text-muted-foreground">Digital Product Passport</span></header>{children}</div>;
 }
-const Notice = ({ title, body, icon }: { title: string; body: string; icon: React.ReactNode }) => <Page><div className="mx-auto mt-16 max-w-md rounded-3xl bg-white p-10 text-center shadow-card"><div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">{icon}</div><h1 className="text-xl font-extrabold">{title}</h1><p className="mt-2 text-sm text-muted-foreground">{body}</p></div></Page>;
+const Notice = ({ title, body, icon }: { title: string; body: string; icon: React.ReactNode }) => <Page><div className="mx-auto mt-16 max-w-md rounded-3xl border border-border bg-white p-10 text-center"><div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">{icon}</div><h1 className="text-xl font-semibold">{title}</h1><p className="mt-2 text-sm text-muted-foreground">{body}</p></div></Page>;
 
 const Row = ({ k, val }: { k: string; val?: string }) => (val ? <div className="flex justify-between gap-6 border-b border-border/70 py-3 text-sm last:border-0"><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-semibold">{val}</dd></div> : null);
-const Sec = ({ icon: I, title, children }: { icon: any; title: string; children: React.ReactNode }) => <section className="rounded-3xl bg-white p-6 shadow-card"><h2 className="mb-3 flex items-center gap-2 text-base font-extrabold"><I className="size-4.5 text-primary" />{title}</h2>{children}</section>;
+const Sec = ({ icon: I, title, children, wide }: { icon: any; title: string; children: React.ReactNode; wide?: boolean }) => <section className={"rounded-3xl border border-border bg-white p-6" + (wide ? " md:col-span-2" : "")}><h2 className="mb-3 flex items-center gap-2 text-base font-medium"><I className="size-[18px] text-muted-foreground" />{title}</h2>{children}</section>;
+
+function HeroQr({ id }: { id: string }) {
+  const [svg, setSvg] = useState(""); const link = location.hostname === "passport.aehsas.io" ? `https://passport.aehsas.io/p/${id}` : `${location.origin}/p/${id}`;
+  useEffect(() => { QRCode.toString(link, { type: "svg", margin: 0, color: { dark: "#171717", light: "#ffffff" } }).then(setSvg); }, [link]);
+  return <div role="img" aria-label={`QR code for passport ${id}`} className="hidden size-24 shrink-0 rounded-2xl border border-border p-2.5 sm:block [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />;
+}
 
 /** Scannable code for this passport. Uses the live page address so a scan always opens the page the reader is on. */
 function PassportQr({ id }: { id: string }) {
   const [svg, setSvg] = useState(""); const link = location.hostname === "passport.aehsas.io" ? `https://passport.aehsas.io/p/${id}` : `${location.origin}/p/${id}`;
-  useEffect(() => { QRCode.toString(link, { type: "svg", margin: 1, color: { dark: "#121828", light: "#ffffff" } }).then(setSvg); }, [link]);
+  useEffect(() => { QRCode.toString(link, { type: "svg", margin: 1, color: { dark: "#171717", light: "#ffffff" } }).then(setSvg); }, [link]);
   return (
     <Sec icon={QrCode} title="Scan or share this passport">
       <div className="flex flex-col items-center gap-4 sm:flex-row">
         <div role="img" aria-label={`QR code for passport ${id}`} className="size-40 shrink-0 rounded-2xl border border-border bg-white p-2 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
         <div className="min-w-0 text-center sm:text-left"><p className="text-sm text-muted-foreground">Scan with a phone camera to open this passport. The code always opens the latest published version.</p><p className="mono mt-2 break-all text-xs font-semibold">{link}</p>
-          <button className="mt-3 rounded-xl bg-primary-soft px-4 py-2 text-sm font-bold text-primary" onClick={() => navigator.clipboard?.writeText(link).catch(() => {})}>Copy link</button></div>
+          <button className="mt-3 rounded-xl border border-border px-4 py-2 text-sm font-medium hover:bg-muted" onClick={() => navigator.clipboard?.writeText(link).catch(() => {})}>Copy link</button></div>
       </div>
     </Sec>
   );
@@ -54,21 +60,25 @@ export function PublicPassport({ id, search }: { id: string; search: string }) {
   const live = old ? [] : liveClaims(db, p.recordId); const arts = old ? [] : displayArtisans(db, p.recordId);
   return (
     <Page>
-      <main className="mx-auto max-w-3xl space-y-4 px-5 pb-16">
+      <main className="mx-auto max-w-4xl space-y-4 px-5 pb-16">
+        <div className="flex items-center justify-center gap-2 rounded-full border border-success/30 bg-success-soft px-4 py-2.5 text-sm text-success"><ShieldCheck className="size-4" />Digital Product Passport. Declared by the manufacturer.</div>
         {old && <div className="rounded-2xl bg-warning-soft px-4 py-3 text-sm font-semibold text-warning">This version has been superseded. <a className="underline" href={`/p/${p.id}`}>View the latest version</a></div>}
-        <div className="overflow-hidden rounded-3xl bg-white shadow-card">
-          {s.image ? <img src={s.image} alt={s.name} className="h-64 w-full object-cover" /> : <div className="flex h-48 items-center justify-center bg-gradient-to-br from-primary to-cyan text-6xl font-extrabold text-white/90">{s.name[0]}</div>}
-          <div className="p-6"><p className="text-xs font-bold uppercase tracking-wider text-primary">{s.category} · {s.kind}</p><h1 className="mt-1 text-3xl font-extrabold tracking-tight">{s.name}</h1><p className="mt-1 text-sm text-muted-foreground">by {s.org}</p><p className="mono mt-3 text-xs text-muted-foreground">{p.id}</p></div>
+        <div className="overflow-hidden rounded-3xl border border-border bg-white">
+          {s.image ? <img src={s.image} alt={s.name} className="h-72 w-full object-cover sm:h-96" /> : <div className="flex h-48 items-center justify-center bg-muted text-6xl font-light text-muted-foreground/50">{s.name[0]}</div>}
+          <div className="flex items-end justify-between gap-4 p-7"><div className="min-w-0"><p className="mono text-[13px] uppercase tracking-[0.12em] text-muted-foreground">{s.org}</p><h1 className="mt-2 text-[34px] font-medium leading-tight tracking-[-0.035em] sm:text-[40px]">{s.name}</h1><p className="mono mt-2 text-[13px] text-muted-foreground">{s.kind === "batch" && s.batchCode ? `Batch ${s.batchCode} · ` : ""}{p.id}</p></div>
+            {!old && <HeroQr id={p.id} />}</div>
         </div>
+        <div className="grid items-start gap-4 md:grid-cols-2 [&>*]:min-w-0">
         <Sec icon={Package} title="Key facts"><dl><Row k="Product code" val={s.code} /><Row k="Production date" val={fmtDate(s.productionDate)} /><Row k="Dimensions" val={s.dimensions} /><Row k="Weight" val={s.weight} />{s.kind === "batch" && <><Row k="Batch" val={s.batchCode} /><Row k="Quantity" val={s.quantity} /></>}<Row k="Substances of concern" val={s.substances} /></dl></Sec>
         {s.materials.some((m) => m.type === "material") && <Sec icon={Layers} title="Materials"><ul className="space-y-3">{s.materials.filter((m) => m.type === "material").map((m, i) => <li key={i} className="flex justify-between gap-4 text-sm"><span><span className="font-semibold">{m.name}</span>{m.composition && <span className="block text-muted-foreground">{m.composition}</span>}{m.facts && <span className="mt-1 block space-y-0.5 text-xs text-muted-foreground">{m.facts.map((f) => <span key={f.label} className="block"><span className="font-semibold text-foreground/80">{f.label}</span>{": "}{f.value}</span>)}</span>}</span><span className="shrink-0 text-muted-foreground">{m.origin}</span></li>)}</ul></Sec>}
         {s.materials.some((m) => m.type === "component") && <Sec icon={Layers} title="Components"><ul className="space-y-3">{s.materials.filter((m) => m.type === "component").map((m, i) => <li key={i} className="flex justify-between gap-4 text-sm"><span><span className="font-semibold">{m.name}</span>{m.composition && <span className="block text-muted-foreground">{m.composition}</span>}{m.facts && <span className="mt-1 block space-y-0.5 text-xs text-muted-foreground">{m.facts.map((f) => <span key={f.label} className="block"><span className="font-semibold text-foreground/80">{f.label}</span>{": "}{f.value}</span>)}</span>}</span><span className="shrink-0 text-muted-foreground">{m.origin}</span></li>)}</ul></Sec>}
         <Sec icon={Factory} title="Made at"><p className="text-sm font-semibold">{s.factory}</p><p className="text-sm text-muted-foreground">{s.factoryCountry}</p></Sec>
-        {arts.length > 0 && <Sec icon={Heart} title="The people behind it"><div className="grid gap-4 sm:grid-cols-2">{arts.map((a) => <div key={a.id} className="flex gap-3 rounded-2xl bg-muted/60 p-4"><Avatar name={a.publicName} src={a.visibility !== "name" ? a.photo : undefined} size={52} /><div><p className="font-bold">{a.publicName}</p><p className="text-xs text-muted-foreground">{a.role}</p>{a.story && <p className="mt-1 text-sm">{a.story}</p>}<div className="mt-2 flex flex-wrap gap-2">{a.visibility !== "name" && a.photo && <button onClick={() => setMedia({ kind: "image", src: a.photo!, title: `${a.publicName}, photo` })} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-primary shadow-sm hover:bg-primary-soft"><ImageIcon className="size-3.5" />View photo</button>}{a.visibility === "all" && a.video && <button onClick={() => setMedia({ kind: "video", src: a.video!, title: `${a.publicName}, video` })} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-primary shadow-sm hover:bg-primary-soft"><PlayCircle className="size-3.5" />Watch video</button>}</div></div></div>)}</div></Sec>}
+        {arts.length > 0 && <Sec wide icon={Heart} title="The people behind it"><div className="grid gap-4 sm:grid-cols-2">{arts.map((a) => <div key={a.id} className="flex gap-3 rounded-2xl bg-muted/60 p-4"><Avatar name={a.publicName} src={a.visibility !== "name" ? a.photo : undefined} size={52} /><div><p className="font-bold">{a.publicName}</p><p className="text-xs text-muted-foreground">{a.role}</p>{a.story && <p className="mt-1 text-sm">{a.story}</p>}<div className="mt-2 flex flex-wrap gap-2">{a.visibility !== "name" && a.photo && <button onClick={() => setMedia({ kind: "image", src: a.photo!, title: `${a.publicName}, photo` })} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-primary shadow-sm hover:bg-primary-soft"><ImageIcon className="size-3.5" />View photo</button>}{a.visibility === "all" && a.video && <button onClick={() => setMedia({ kind: "video", src: a.video!, title: `${a.publicName}, video` })} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-primary shadow-sm hover:bg-primary-soft"><PlayCircle className="size-3.5" />Watch video</button>}</div></div></div>)}</div></Sec>}
         {live.length > 0 && <Sec icon={ShieldCheck} title="Claims"><ul className="space-y-2">{live.map((c) => <li key={c.id} className="rounded-xl bg-success-soft px-4 py-2.5 text-sm font-semibold text-success">{c.statement}</li>)}</ul><p className="mt-3 text-xs text-muted-foreground">Declared by the manufacturer and backed by current evidence. AEhsas does not verify evidence.</p></Sec>}
         {s.care.trim() && <Sec icon={Heart} title="Care"><p className="text-sm">{s.care}</p></Sec>}
         {s.repair && <Sec icon={Wrench} title="Repair"><p className="text-sm">{s.repair}</p>{s.disassembly && <p className="mt-2 text-sm text-muted-foreground">{s.disassembly}</p>}</Sec>}
         {s.recycling.trim() && <Sec icon={Recycle} title="Recycling"><p className="text-sm">{s.recycling}</p></Sec>}
+        </div>
         {!old && <PassportQr id={p.id} />}
         <p className="pt-2 text-center text-xs text-muted-foreground">Version {v.n}, published {fmtDate(v.publishedAt)}. Information is declared by the manufacturer.</p>
       </main>

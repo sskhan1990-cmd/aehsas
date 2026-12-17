@@ -114,7 +114,7 @@ export function ImportPage() {
 
         {done && (
           <Card className="p-6">
-            <div className="flex items-start gap-3"><CheckCircle2 className="mt-0.5 size-6 text-success" /><div><p className="text-lg font-extrabold">Import finished</p>
+            <div className="flex items-start gap-3"><CheckCircle2 className="mt-0.5 size-6 text-success" /><div><p className="text-lg font-semibold">Import finished</p>
               <p className="mt-1 text-sm text-muted-foreground">{done.created} created as draft, {done.overwritten} overwritten, {done.skipped} skipped as duplicates, {done.failed} not imported because of errors.</p></div></div>
             <div className="mt-5 flex flex-wrap gap-2"><Button onClick={report}><Download className="size-4" />Download report</Button>
               {rows.some((r) => r.sheet === "Products") && <Button variant="secondary" onClick={() => navigate("/products")}>Go to Products</Button>}
