@@ -23,10 +23,11 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(({ variant = "prim
     )} />
 ));
 
+const CHEVRON = "select-chevron";
 const fieldBase = "w-full rounded-xl border border-border bg-white px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 transition-shadow focus:border-foreground focus:outline-none focus:ring-4 focus:ring-foreground/10 disabled:bg-muted disabled:text-muted-foreground aria-[invalid=true]:border-destructive";
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...p }, ref) => <input ref={ref} {...p} className={cn(fieldBase, "h-10", className)} />);
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(({ className, ...p }, ref) => <textarea ref={ref} rows={3} {...p} className={cn(fieldBase, "py-2.5", className)} />);
-export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(({ className, ...p }, ref) => <select ref={ref} {...p} className={cn(fieldBase, "h-10 appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%228%22 fill=%22none%22><path d=%22M1 1.5l5 5 5-5%22 stroke=%22%236f7b92%22 stroke-width=%221.8%22 stroke-linecap=%22round%22/></svg>')] bg-[length:12px] bg-[right_14px_center] bg-no-repeat pr-9", className)} />);
+export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(({ className, ...p }, ref) => <select ref={ref} {...p} className={cn(fieldBase, "h-10 select-chevron", className)} />);
 
 export function Field({ label, hint, error, children, id, className, required }: { label: string; hint?: string; error?: string; children: (a: { id: string; "aria-invalid"?: boolean; "aria-describedby"?: string }) => ReactNode; id?: string; className?: string; required?: boolean }) {
   const auto = useId(); const fid = id ?? auto;
@@ -214,26 +215,25 @@ export const PageHeader = ({ title, subtitle, actions, eyebrow }: { title: strin
   </div>
 );
 
-export type Col<T> = { key: string; header: string; render: (r: T) => ReactNode; className?: string; hideBelow?: boolean; sort?: (r: T) => string | number | null | undefined };
+export type Col<T> = { key: string; header: string; render: (r: T) => ReactNode; className?: string; hide?: "lg" | "xl" | "wide" | "xxl"; sort?: (r: T) => string | number | null | undefined };
 export type ListFilter<T> = { key: string; label: string; options: { value: string; label: string }[]; get: (r: T) => string | string[] | undefined };
 
 /** Search box, filter dropdowns and a result count. Shared by tables and the product grid. */
 export function ListToolbar({ q, onQ, placeholder, filters, values, onValue, count, total, extra }: { q: string; onQ: (v: string) => void; placeholder: string; filters: { key: string; label: string; options: { value: string; label: string }[] }[]; values: Record<string, string>; onValue: (k: string, v: string) => void; count: number; total: number; extra?: ReactNode }) {
   const active = !!q || Object.values(values).some(Boolean);
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3" role="search">
-      <div className="relative min-w-[240px] flex-[2_1_240px]">
+    <div className="mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-3" role="search">
+      <div className="relative min-w-[220px] flex-[1_1_260px] sm:max-w-[360px]">
         <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <input type="search" aria-label={placeholder} value={q} onChange={(e) => onQ(e.target.value)} placeholder={placeholder} className={cn(fieldBase, "h-11 rounded-2xl pl-10")} />
+        <input type="search" aria-label={placeholder} value={q} onChange={(e) => onQ(e.target.value)} placeholder={placeholder} className={cn(fieldBase, "h-10 pl-10")} />
       </div>
       {filters.map((f) => (
-        <select key={f.key} aria-label={f.label} value={values[f.key] ?? ""} onChange={(e) => onValue(f.key, e.target.value)} className={cn(fieldBase, "h-11 w-auto min-w-[130px] flex-1 rounded-2xl pr-8 sm:flex-none", values[f.key] && "border-foreground")}>
+        <select key={f.key} aria-label={f.label} value={values[f.key] ?? ""} onChange={(e) => onValue(f.key, e.target.value)} className={cn(fieldBase, CHEVRON, "h-10 w-auto max-w-[200px] shrink-0 cursor-pointer", values[f.key] && "border-foreground")}>
           <option value="">{f.label}</option>{f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       ))}
-      {extra}
-      {active && <button onClick={() => { onQ(""); filters.forEach((f) => onValue(f.key, "")); }} className="text-sm font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">Clear</button>}
-      <span className="ml-auto text-sm text-muted-foreground tnum" aria-live="polite">{active ? `${count} of ${total}` : `${total} ${total === 1 ? "item" : "items"}`}</span>
+      {active && <button onClick={() => { onQ(""); filters.forEach((f) => onValue(f.key, "")); }} className="h-10 rounded-xl px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Clear</button>}
+      <div className="ml-auto flex items-center gap-5">{extra}<span className="text-sm text-muted-foreground tnum" aria-live="polite">{active ? `${count} of ${total}` : `${total} ${total === 1 ? "item" : "items"}`}</span></div>
     </div>
   );
 }
@@ -253,6 +253,27 @@ export function useListState<T>(rows: T[], opts: { search?: (r: T) => string; fi
   return { out, q, setQ, setSort, values, setValue: (k: string, v: string) => setValues((x) => ({ ...x, [k]: v })), sort, toggle };
 }
 
+export const filterSelect = cn(fieldBase, CHEVRON, "h-10 w-auto max-w-[200px] shrink-0 cursor-pointer");
+/** Below 640px a table becomes a list of cards: first column as the title, the next few as label and value lines. */
+function MobileList<T extends { id: string }>({ rows, cols, onRowClick, sort, setSort, ariaLabel }: { rows: T[]; cols: Col<T>[]; onRowClick?: (r: T) => void; sort: { key: string; dir: "asc" | "desc" } | null; setSort: (s: { key: string; dir: "asc" | "desc" }) => void; ariaLabel: string }) {
+  const [head, ...rest] = cols; const shownCols = rest.filter((c) => c.header).slice(0, 4); const sortable = cols.filter((c) => c.sort);
+  return (
+    <div className="sm:hidden">
+      {sortable.length > 0 && <label className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">Sort by
+        <select aria-label="Sort by" value={sort ? `${sort.key}:${sort.dir}` : ""} onChange={(e) => { const [key, dir] = e.target.value.split(":"); setSort({ key, dir: dir as "asc" | "desc" }); }} className={cn(fieldBase, CHEVRON, "h-10 w-auto flex-1 text-foreground")}>
+          <option value="" disabled>Choose</option>{sortable.flatMap((c) => [<option key={c.key + "a"} value={`${c.key}:asc`}>{c.header}, A to Z</option>, <option key={c.key + "d"} value={`${c.key}:desc`}>{c.header}, Z to A</option>])}
+        </select></label>}
+      <ul aria-label={ariaLabel} className="space-y-3">
+        {rows.map((r) => (
+          <li key={r.id}><div role={onRowClick ? "button" : undefined} tabIndex={onRowClick ? 0 : undefined} onClick={() => onRowClick?.(r)} onKeyDown={(e) => { if (onRowClick && e.key === "Enter") onRowClick(r); }} className="rounded-2xl border border-border bg-white p-4 text-sm">
+            <div className="font-medium">{head.render(r)}</div>
+            <dl className="mt-3 space-y-2">{shownCols.map((c) => <div key={c.key} className="flex items-center justify-between gap-4"><dt className="text-muted-foreground">{c.header}</dt><dd className="min-w-0 text-right">{c.render(r)}</dd></div>)}</dl>
+          </div></li>))}
+      </ul>
+    </div>
+  );
+}
+const HIDE: Record<string, string> = { "": "", lg: "hidden lg:table-cell", xl: "hidden xl:table-cell", wide: "hidden min-[1400px]:table-cell", xxl: "hidden min-[1600px]:table-cell" };
 export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, selectable, selected, onSelect, empty, ariaLabel, search, searchPlaceholder, filters, toolbarExtra, initialSort }: {
   rows: T[]; cols: Col<T>[]; onRowClick?: (r: T) => void; selectable?: boolean; selected?: string[]; onSelect?: (ids: string[]) => void; empty: ReactNode; ariaLabel: string;
   search?: (r: T) => string; searchPlaceholder?: string; filters?: ListFilter<T>[]; toolbarExtra?: ReactNode; initialSort?: { key: string; dir: "asc" | "desc" };
@@ -260,21 +281,22 @@ export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, se
   const sorters = Object.fromEntries(cols.filter((c) => c.sort).map((c) => [c.key, c.sort!]));
   const L = useListState(rows, { search, filters, sorters, initialSort });
   const shown = L.out;
-  if (!rows.length) return <Card>{empty}</Card>;
+  if (!rows.length) return <>{toolbarExtra && <div className="mb-4 flex justify-end">{toolbarExtra}</div>}<Card>{empty}</Card></>;
   const all = selectable && selected && shown.length > 0 && shown.every((r) => selected.includes(r.id));
   const showBar = !!search || !!filters?.length;
   return (
     <>
       {showBar && <ListToolbar q={L.q} onQ={L.setQ} placeholder={searchPlaceholder ?? "Search"} filters={filters ?? []} values={L.values} onValue={L.setValue} count={shown.length} total={rows.length} extra={toolbarExtra} />}
-      <Card className="overflow-hidden">
+      {shown.length > 0 && <MobileList rows={shown} cols={cols} onRowClick={onRowClick} sort={L.sort} setSort={L.setSort} ariaLabel={ariaLabel} />}
+      <Card className="hidden overflow-hidden sm:block">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm" aria-label={ariaLabel}>
+          <table className="w-full text-left text-sm" aria-label={ariaLabel}>
             <thead>
               <tr className="border-b border-border text-[13px] font-medium text-muted-foreground">
                 {selectable && <th className="w-12 px-5 py-4"><Checkbox checked={!!all} onChange={(v) => onSelect?.(v ? shown.map((r) => r.id) : [])} label={<span className="sr-only">Select all</span>} /></th>}
                 {cols.map((c) => {
                   const on = L.sort?.key === c.key;
-                  return <th key={c.key} scope="col" aria-sort={on ? (L.sort!.dir === "asc" ? "ascending" : "descending") : c.sort ? "none" : undefined} className={cn("px-5 py-4 font-medium", c.className)}>
+                  return <th key={c.key} scope="col" aria-sort={on ? (L.sort!.dir === "asc" ? "ascending" : "descending") : c.sort ? "none" : undefined} className={cn("whitespace-nowrap px-3.5 py-3.5 font-medium", HIDE[c.hide ?? ""], c.className)}>
                     {c.sort ? <button onClick={() => L.toggle(c.key)} className={cn("-mx-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-muted hover:text-foreground", on && "text-foreground")}>{c.header}{on ? (L.sort!.dir === "asc" ? <ArrowUp aria-hidden className="size-3.5" /> : <ArrowDown aria-hidden className="size-3.5" />) : <ChevronsUpDown aria-hidden className="size-3.5 opacity-40" />}</button> : c.header}
                   </th>;
                 })}
@@ -285,7 +307,7 @@ export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, se
                 <tr key={r.id} tabIndex={onRowClick ? 0 : undefined} onClick={() => onRowClick?.(r)} onKeyDown={(e) => { if (onRowClick && (e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); onRowClick(r); } }}
                   className={cn("border-b border-border/70 last:border-0 transition-colors", onRowClick && "cursor-pointer hover:bg-muted/60 focus-visible:bg-muted")}>
                   {selectable && <td className="px-5 py-4"><Checkbox checked={!!selected?.includes(r.id)} onChange={(v) => onSelect?.(v ? [...(selected ?? []), r.id] : (selected ?? []).filter((x) => x !== r.id))} label={<span className="sr-only">Select row</span>} /></td>}
-                  {cols.map((c) => <td key={c.key} className={cn("whitespace-nowrap px-5 py-4 align-middle", c.className)}>{c.render(r)}</td>)}
+                  {cols.map((c) => <td key={c.key} className={cn("whitespace-nowrap px-3.5 py-3.5 align-middle", HIDE[c.hide ?? ""], c.className)}>{c.render(r)}</td>)}
                 </tr>
               ))}
             </tbody>
@@ -344,6 +366,6 @@ export function UnderlineTabs<T extends string>({ value, onChange, options, labe
   return (
     <div role="tablist" aria-label={label} className="flex max-w-full gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]">
       {options.map((o) => <button key={o.value} role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)}
-        className={cn("-mb-px shrink-0 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors", value === o.value ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>{o.label}</button>)}
+        className={cn("-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 py-3 text-sm font-medium sm:px-4 transition-colors", value === o.value ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>{o.label}</button>)}
     </div>);
 }

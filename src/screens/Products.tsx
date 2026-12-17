@@ -8,7 +8,7 @@ import { checkRecord, CATEGORIES, DECLARATION, fmtDate, guidanceRequired, readin
 import type { ProductRecord } from "@/lib/types";
 import { LinkedEvidence } from "./LinkedEvidence";
 import { ProductVisual } from "@/components/ProductVisual";
-import { Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, ListToolbar, Modal, PageHeader, Segmented, Select, Textarea, cn, optionsOf, useListState } from "@/components/ui/ui";
+import { Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, ListToolbar, filterSelect, Modal, PageHeader, Segmented, Select, Textarea, cn, optionsOf, useListState } from "@/components/ui/ui";
 import { MaterialPicker, ArtisanPicker } from "./pickers";
 
 type Filter = "all" | "draft" | "ready" | "published" | "reissue";
@@ -35,7 +35,7 @@ export function Products() {
   });
   const shown = L.out; const cur = L.sort ?? { key: "updated", dir: "desc" as const };
   const sortSelect = view === "grid" && (
-    <select aria-label="Sort products" value={`${cur.key}:${cur.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }} className="h-11 w-auto rounded-2xl border border-border bg-white px-3.5 text-sm">
+    <select aria-label="Sort products" value={`${cur.key}:${cur.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }} className={filterSelect}>
       <option value="updated:desc">Recently updated</option><option value="name:asc">Name A to Z</option><option value="name:desc">Name Z to A</option><option value="ready:desc">Most ready</option><option value="ready:asc">Least ready</option></select>);
   const toggle = (
     <div role="group" aria-label="View" className="inline-flex rounded-2xl border border-border bg-white p-1">
@@ -70,10 +70,10 @@ export function Products() {
             cols={[
               { key: "n", sort: (x) => x.name, header: "Name", render: (r) => <div className="flex items-center gap-3"><Thumb src={r.image} category={r.category} /><span><span className="font-medium">{r.name}</span>{r.kind === "batch" && <span className="block text-xs text-muted-foreground">Batch{r.batchCode ? ` ${r.batchCode}` : ""}{r.quantity ? ` · ${r.quantity} units` : ""}</span>}</span></div> },
               { key: "c", sort: (x) => x.code, header: "Code", render: (r) => <span className="mono text-[13px]">{r.code}</span> },
-              { key: "cat", sort: (x) => x.category, header: "Category", render: (r) => r.category || "None" },
+              { key: "cat", hide: "xl", sort: (x) => x.category, header: "Category", render: (r) => r.category || "None" },
               { key: "rd", sort: (x) => pctReady(x, w.factories.length), header: "Readiness", render: (r) => <span className="tnum">{pctReady(r, w.factories.length)}%</span> },
               { key: "s", sort: (x) => recordStatus(db, x).status, header: "Passport status", render: (r) => <RecordChip r={r} /> },
-              { key: "u", sort: (x) => x.updatedAt, header: "Updated", render: (r) => <span className="text-muted-foreground">{fmtDate(r.updatedAt)}</span> },
+              { key: "u", hide: "wide", sort: (x) => x.updatedAt, header: "Updated", render: (r) => <span className="text-muted-foreground">{fmtDate(r.updatedAt)}</span> },
             ]} />
         )}
       <AddRecord open={add} onClose={() => setAdd(false)} />

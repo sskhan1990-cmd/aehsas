@@ -9,7 +9,7 @@ import type { ProductRecord } from "@/lib/types";
 import { navigate } from "@/lib/router";
 import { dismissReissue, publish, revoke } from "@/lib/store";
 import { canManage, claimsFor, evidenceForRecord, readinessItems, fmtDate, fmtDateTime, latest, needsReissue, passportDiff, ROLE_LABEL } from "@/lib/rules";
-import { Banner, Button, Card, Chip, Confirm, Empty, Field, ListToolbar, Modal, PageHeader, Select, Textarea, cn, useListState } from "@/components/ui/ui";
+import { Banner, Button, Card, Chip, Confirm, Empty, Field, ListToolbar, filterSelect, Modal, PageHeader, Select, Textarea, cn, useListState } from "@/components/ui/ui";
 
 /** One public address for every QR, label, PDF and copy button. Uses the canonical domain only when it is the live host. */
 export const publicBase = () => (typeof location !== "undefined" && location.hostname === "passport.aehsas.io" ? "https://passport.aehsas.io" : typeof location !== "undefined" ? location.origin : "https://passport.aehsas.io");
@@ -40,7 +40,7 @@ export function Passports() {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
           <div>
             <ListToolbar q={L.q} onQ={L.setQ} placeholder="Search name or ID" filters={[{ key: "s", label: "All statuses", options: [{ value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }, { value: "revoked", label: "Revoked" }] }]} values={L.values} onValue={L.setValue} count={shown.length} total={w.passports.length}
-              extra={<select aria-label="Sort passports" value={`${cur.key}:${cur.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }} className="h-11 w-auto rounded-2xl border border-border bg-white px-3.5 text-sm"><option value="updated:desc">Recently published</option><option value="name:asc">Name A to Z</option><option value="views:desc">Most viewed</option></select>} />
+              extra={<select aria-label="Sort passports" value={`${cur.key}:${cur.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }} className={filterSelect}><option value="updated:desc">Recently published</option><option value="name:asc">Name A to Z</option><option value="views:desc">Most viewed</option></select>} />
             <p className="mb-2 px-1 text-sm text-muted-foreground">Passports</p>
             <ul className="space-y-3 lg:max-h-[calc(100vh-18rem)] lg:overflow-y-auto lg:pr-1" aria-label="Passports">
               {shown.length === 0 && <li className="rounded-2xl border border-border px-6 py-10 text-center text-sm text-muted-foreground">No passports match.</li>}
