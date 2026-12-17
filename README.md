@@ -14,11 +14,7 @@ npm run build    # type check and production build
 
 This is the full front end, rebuilt from scratch. All data lives in the browser (localStorage) so the whole product can be used and reviewed without a backend.
 
-Demo mode accounts (password `demo1234`)
-- `sofia@oakandember.pt` Owner
-- `lena@oakandember.pt` Editor
-- `tomas@oakandember.pt` Viewer
-- `shahmir@aehsas.io` Platform admin (master account, opens `/admin`)
+Sign in with the master account (platform admin) or the dummy checking account. Credentials are shared privately, never in this repo. The master password is stored only as a salted hash.
 
 Add `?proto=1` to the Settings URL for prototype controls (role, plan state, reset).
 

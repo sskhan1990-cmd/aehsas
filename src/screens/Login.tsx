@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { ShieldCheck, Sparkles } from "lucide-react";
-import { DEMO_PASSWORD, login } from "@/lib/store";
+import { Sparkles } from "lucide-react";
+import { login } from "@/lib/store";
 import { navigate } from "@/lib/router";
 import { Button, Field, Input } from "@/components/ui/ui";
 import { Logo } from "@/components/layout/Shell";
 
 export function Login() {
-  const [email, setEmail] = useState(""); const [pw, setPw] = useState(""); const [err, setErr] = useState(""); const [info, setInfo] = useState("");
-  const go = (e: string, p: string) => { const r = login(e, p); if (r) setErr(r); else navigate("/", true); };
+  const [email, setEmail] = useState(""); const [pw, setPw] = useState(""); const [err, setErr] = useState(""); const [info, setInfo] = useState(""); const [busy, setBusy] = useState(false);
+  const go = async (e: string, p: string) => { setBusy(true); const r = await login(e, p); setBusy(false); if (r) setErr(r); else navigate("/", true); };
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
       <div className="relative hidden overflow-hidden bg-gradient-to-br from-navy-deep via-navy to-primary p-12 text-white lg:flex lg:flex-col lg:justify-between">
@@ -30,17 +30,8 @@ export function Login() {
             <Field label="Password" error={err}>{(a) => <Input {...a} type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />}</Field>
           </div>
           {info && <p className="mt-3 text-sm font-semibold text-success">{info}</p>}
-          <Button type="submit" size="lg" className="mt-6 w-full">Sign in</Button>
+          <Button type="submit" size="lg" className="mt-6 w-full" disabled={busy || !email || !pw}>{busy ? "Signing in" : "Sign in"}</Button>
           <button type="button" className="mt-4 w-full text-center text-sm font-semibold text-primary hover:underline" onClick={() => setInfo(email ? "If that email has an account, a reset link is on its way." : "Enter your email first.")}>Forgot password</button>
-          <div className="mt-10 rounded-2xl border border-dashed border-primary/40 bg-primary-soft/50 p-4">
-            <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-primary"><ShieldCheck className="size-4" />Demo mode</p>
-            <p className="mt-1 text-xs text-muted-foreground">Data stays in this browser. Pick an account (password {DEMO_PASSWORD}).</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {[["Owner", "sofia@oakandember.pt"], ["Editor", "lena@oakandember.pt"], ["Viewer", "tomas@oakandember.pt"], ["Platform admin", "shahmir@aehsas.io"]].map(([l, e]) => (
-                <button type="button" key={e} onClick={() => go(e, DEMO_PASSWORD)} className="rounded-full bg-white px-3 py-1.5 text-xs font-bold shadow-sm hover:bg-primary hover:text-white">{l}</button>
-              ))}
-            </div>
-          </div>
         </form>
       </div>
     </div>

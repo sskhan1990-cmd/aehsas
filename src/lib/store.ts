@@ -5,9 +5,16 @@ import { addDays, buildSnapshot, canManage, diffSnapshots, hashDiff, isReady, la
 import { toast } from "sonner";
 import { buildPackPdf } from "./pdf";
 
-const DB_KEY = "aehsas.v2.db";
-const SES_KEY = "aehsas.v2.session";
-export const DEMO_PASSWORD = "demo1234";
+const DB_KEY = "aehsas.v3.db";
+const SES_KEY = "aehsas.v3.session";
+/** Master password is stored only as a salted hash. Real protection arrives with the backend. */
+const MASTER_HASH = "c7241e93bbcf4761e70142c1fe416ae4aeec26cfca688e3d832f73bb5a9a8968";
+const DUMMY_PASSWORD = "Dummy-Check-2026";
+async function sha256(t: string) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const fails: Record<string, { n: number; until: number }> = {};
 
 function load<T>(key: string, fallback: () => T): T {
   try { const raw = localStorage.getItem(key); if (raw) return JSON.parse(raw) as T; } catch { /* corrupted store, reseed */ }
@@ -184,9 +191,17 @@ export function bumpView(passportId: string) {
 }
 
 /* Auth (demo). Real auth arrives with the Supabase backend. */
-export function login(email: string, password: string): string | null {
-  const u = db.users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
-  if (!u || password !== DEMO_PASSWORD) return "Those details did not match. Check your email and password.";
+export async function login(email: string, password: string): Promise<string | null> {
+  const key = email.trim().toLowerCase();
+  const f = fails[key];
+  if (f && f.until > Date.now()) return "Too many attempts. Wait a minute and try again.";
+  const u = db.users.find((x) => x.email.toLowerCase() === key);
+  const bad = "Those details did not match. Check your email and password.";
+  let ok = false;
+  if (u?.platformAdmin) ok = (await sha256(`aehsas:${password}`)) === MASTER_HASH;
+  else if (u) ok = password === DUMMY_PASSWORD;
+  if (!u || !ok) { const n = (f?.n ?? 0) + 1; fails[key] = { n, until: n >= 5 ? Date.now() + 60000 : 0 }; return bad; }
+  delete fails[key];
   if (u.disabled) return "This account is disabled. Contact AEhsas support.";
   const ws = db.workspaces.find((w) => w.id === u.wsId);
   if (ws?.state === "suspended") return "This workspace is suspended. Contact AEhsas support.";
