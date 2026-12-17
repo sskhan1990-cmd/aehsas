@@ -26,7 +26,7 @@ export function Login() {
           <h2 className="text-3xl font-extrabold tracking-tight">Welcome back</h2>
           <p className="mt-2 text-sm text-muted-foreground">Sign in with your email and password.</p>
           <div className="mt-8 space-y-4">
-            <Field label="Email">{(a) => <Input {...a} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />}</Field>
+            <Field label="Email or username">{(a) => <Input {...a} type="text" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />}</Field>
             <Field label="Password" error={err}>{(a) => <Input {...a} type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />}</Field>
           </div>
           {info && <p className="mt-3 text-sm font-semibold text-success">{info}</p>}

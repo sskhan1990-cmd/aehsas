@@ -8,7 +8,7 @@ import { buildPackPdf } from "./pdf";
 const DB_KEY = "aehsas.v3.db";
 const SES_KEY = "aehsas.v3.session";
 /** Master password is stored only as a salted hash. Real protection arrives with the backend. */
-const MASTER_HASH = "c7241e93bbcf4761e70142c1fe416ae4aeec26cfca688e3d832f73bb5a9a8968";
+const MASTER_HASH = "f6f8dad949321927fd80fa7d02156c527f674f7795e25c9f58e14e9416742599";
 const DUMMY_PASSWORD = "Dummy-Check-2026";
 async function sha256(t: string) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
@@ -192,7 +192,8 @@ export function bumpView(passportId: string) {
 
 /* Auth (demo). Real auth arrives with the Supabase backend. */
 export async function login(email: string, password: string): Promise<string | null> {
-  const key = email.trim().toLowerCase();
+  const typed = email.trim().toLowerCase();
+  const key = typed === "admin" ? "shahmir@aehsas.io" : typed;
   const f = fails[key];
   if (f && f.until > Date.now()) return "Too many attempts. Wait a minute and try again.";
   const u = db.users.find((x) => x.email.toLowerCase() === key);
