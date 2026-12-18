@@ -41,8 +41,8 @@ export function Artisans() {
           <div className="rounded-xl border border-border p-4">
             <Checkbox checked={edit.consent === "given"} disabled={!w.canWrite || edit.consent === "withdrawn"} onChange={(v) => setEdit({ ...edit, consent: v ? "given" : "none" })} label={<b>This person agreed to be shown on passports</b>} />
             {edit.consent === "withdrawn" && <p className="mt-2 text-xs font-medium text-destructive">Consent was withdrawn. They are removed from every passport. Record new written consent to show them again.</p>}
-            {edit.consent === "withdrawn" && w.canWrite && <Button size="sm" variant="outline" className="mt-2" onClick={() => setEdit({ ...edit, consent: "none" })}>Start a new consent record</Button>}
-            {edit.consent === "given" && !isNew && w.canWrite && <Button size="sm" variant="ghost" className="mt-2 text-destructive" onClick={() => setWd(true)}><ShieldAlert className="size-4" />Withdraw consent</Button>}
+            {edit.consent === "withdrawn" && w.canWrite && <Button variant="outline" className="mt-2" onClick={() => setEdit({ ...edit, consent: "none" })}>Start a new consent record</Button>}
+            {edit.consent === "given" && !isNew && w.canWrite && <Button variant="ghost" className="mt-2 text-destructive" onClick={() => setWd(true)}><ShieldAlert className="size-4" />Withdraw consent</Button>}
           </div>
           <Field label="Visibility on public passports">{(a) => <Select {...a} disabled={!w.canWrite} value={edit.visibility} onChange={(e) => setEdit({ ...edit, visibility: e.target.value as any })}><option value="name">Name only</option><option value="photo">Name and photo</option><option value="all">Name, photo and video</option></Select>}</Field>
           {!isNew && <p className="text-xs text-muted-foreground">Archiving keeps the name, photo and video on passports already published. {manage ? "" : "Only an Owner or Admin can delete photos and videos."}</p>}

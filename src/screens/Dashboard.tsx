@@ -92,7 +92,7 @@ export function Dashboard() {
   const cols: { key: string; title: string; rows: typeof per; to: (x: (typeof per)[number]) => string }[] = [
     { key: "draft", title: "Draft", rows: per.filter((x) => x.st.status === "draft"), to: (x) => `/products/${x.r.id}` },
     { key: "ready", title: "Ready to publish", rows: per.filter((x) => x.st.status === "ready"), to: (x) => `/products/${x.r.id}` },
-    { key: "pub", title: "Published", rows: per.filter((x) => (x.st.status === "published" || x.st.status === "revoked") && !x.st.reissue), to: (x) => x.st.passport ? `/passports/${x.st.passport.id}` : `/products/${x.r.id}` },
+    { key: "pub", title: "Live", rows: per.filter((x) => (x.st.status === "published" || x.st.status === "revoked") && !x.st.reissue), to: (x) => x.st.passport ? `/passports/${x.st.passport.id}` : `/products/${x.r.id}` },
     { key: "re", title: "Needs reissue", rows: per.filter((x) => x.st.reissue), to: (x) => `/passports/${x.st.passport!.id}/compare` },
   ];
   const Thumb = ({ r }: { r: ProductRecord }) => r.image ? <img src={r.image} alt="" className="size-10 shrink-0 rounded-lg object-cover" /> : <ProductVisual category={r.category} className="size-10 shrink-0 rounded-lg" iconClass="size-6" />;
@@ -107,7 +107,7 @@ export function Dashboard() {
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div><h1 className="flex min-h-12 items-center text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{greet()}{first ? `, ${first}` : ""}</h1><p className="text-sm text-muted-foreground">{status}</p></div>
+        <div><h1 className="flex min-h-10 items-center text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{greet()}{first ? `, ${first}` : ""}</h1><p className="text-sm text-muted-foreground">{status}</p></div>
         <div className="flex gap-2"><Button variant="outline" onClick={() => navigate("/passports")}>View passports</Button><Button disabled={!w.canWrite} onClick={() => navigate("/products?new=1")}><Plus className="size-4" />Add product</Button></div>
       </div>
 

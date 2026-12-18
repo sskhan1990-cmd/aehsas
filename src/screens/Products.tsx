@@ -38,7 +38,7 @@ export function Products() {
   const sortProp = { value: `${cur.key}:${cur.dir}`, onChange: (v: string) => { const [key, dir] = v.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }, options: sortOptions };
   const toggle = (
     <div role="group" aria-label="View" className="inline-flex rounded-2xl border border-border bg-white p-1">
-      {([["grid", LayoutGrid, "Grid view"], ["list", List, "List view"]] as const).map(([v, Icon, label]) => <button key={v} aria-label={label} aria-pressed={view === v} onClick={() => pick(v)} className={cn("flex size-9 items-center justify-center rounded-xl transition-colors", view === v ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}><Icon className="size-[18px]" /></button>)}
+      {([["grid", LayoutGrid, "Grid view"], ["list", List, "List view"]] as const).map(([v, Icon, label]) => <button key={v} aria-label={label} aria-pressed={view === v} onClick={() => pick(v)} className={cn("flex size-10 items-center justify-center rounded-lg transition-colors", view === v ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}><Icon className="size-[18px]" /></button>)}
     </div>);
   return (
     <>
@@ -151,7 +151,7 @@ export function ProductEditor({ id }: { id: string }) {
           <Card className="space-y-4 p-6">
             <h2 className="font-semibold">Basics</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Type">{() => <div className="flex h-12 items-center gap-2 rounded-lg bg-muted px-3.5 text-base font-medium capitalize" title="Type cannot change after creation"><Lock className="size-3.5 text-muted-foreground" />{form.kind}</div>}</Field>
+              <Field label="Type">{() => <div className="flex h-10 items-center gap-2 rounded-lg bg-muted px-3.5 text-sm font-medium capitalize" title="Type cannot change after creation"><Lock className="size-3.5 text-muted-foreground" />{form.kind}</div>}</Field>
               <F f="name"><Field label="Name" required>{(a) => <Input {...a} disabled={locked} value={form.name} onChange={(e) => set("name", e.target.value)} />}</Field></F>
               <F f="category"><Field label="Category" required>{(a) => <Select {...a} disabled={locked} value={form.category} onChange={(e) => set("category", e.target.value)}><option value="">Choose</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select>}</Field></F>
               <F f="code"><Field label="Product code" required error={codeErr} hint="Public and unique. You can edit it.">{(a) => <Input {...a} className="mono" disabled={locked} value={form.code} onChange={(e) => set("code", e.target.value.toUpperCase())} />}</Field></F>
@@ -173,7 +173,7 @@ export function ProductEditor({ id }: { id: string }) {
               <F f="factoryId"><Field label="Factory" required hint={w.factories.length ? undefined : "Add a factory first."}>{(a) => <Select {...a} disabled={locked} value={form.factoryId} onChange={(e) => set("factoryId", e.target.value)}><option value="">Choose a factory</option>{factories.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>}</Field></F>
             </div>
             <F f="materialIds">
-              <div className="space-y-2"><div className="flex items-center justify-between"><span className="text-sm font-medium">Materials and components <span className="text-destructive">*</span></span><Button size="sm" variant="outline" disabled={locked} onClick={() => setMatOpen(true)}>Choose</Button></div>
+              <div className="space-y-2"><div className="flex items-center justify-between"><span className="text-sm font-medium">Materials and components <span className="text-destructive">*</span></span><Button variant="outline" disabled={locked} onClick={() => setMatOpen(true)}>Choose</Button></div>
                 <div className="flex flex-wrap gap-2">{mats.length ? mats.map((m) => <Chip key={m!.id} tone="blue" className="normal-case tracking-normal">{m!.name}</Chip>) : <p className="text-sm text-muted-foreground">None yet.</p>}</div></div>
             </F>
           </Card>
@@ -187,7 +187,7 @@ export function ProductEditor({ id }: { id: string }) {
             <Field label="Disassembly information">{(a) => <Textarea {...a} disabled={locked} value={form.disassembly} onChange={(e) => set("disassembly", e.target.value)} />}</Field>
           </Card>
           <Card className="space-y-4 p-6">
-            <div className="flex items-center justify-between"><h2 className="font-semibold">Artisans and notes</h2><Button size="sm" variant="outline" disabled={locked} onClick={() => setArtOpen(true)}>Choose artisans</Button></div>
+            <div className="flex items-center justify-between"><h2 className="font-semibold">Artisans and notes</h2><Button variant="outline" disabled={locked} onClick={() => setArtOpen(true)}>Choose artisans</Button></div>
             <div className="flex flex-wrap gap-2">{arts.length ? arts.map((a) => <Chip key={a!.id} tone={a!.consent === "given" ? "green" : "amber"} className="normal-case tracking-normal">{a!.publicName}{a!.consent !== "given" ? " (not shown)" : ""}</Chip>) : <p className="text-sm text-muted-foreground">Optional. Only artisans with recorded consent appear on the public passport.</p>}</div>
             <Field label="Internal notes" hint="Never public.">{(a) => <Textarea {...a} disabled={locked} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}</Field>
           </Card>

@@ -19,7 +19,7 @@ export function LinkedEvidence({ kind, id, bare }: { kind: LinkKind; id: string;
   const body = (
     <div className="space-y-3" data-testid={`evidence-${kind}`}>
       <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-medium">Evidence and certificates</h3>
-        {!adding && <Button size="sm" variant="outline" disabled={!w.canWrite} onClick={() => setAdding(true)}><Plus className="size-4" />Add evidence</Button>}</div>
+        {!adding && <Button variant="outline" disabled={!w.canWrite} onClick={() => setAdding(true)}><Plus className="size-4" />Add evidence</Button>}</div>
       {adding && <NewDocForm kind={kind} onCancel={() => setAdding(false)} onAdd={(d) => { commitDraft(kind, id, w.me.wsId!, { linkIds: [], docs: [d] }); setAdding(false); }} />}
       {direct.length === 0 && inherited.length === 0 && <p className="text-sm text-muted-foreground">Nothing linked to this {noun} yet.</p>}
       <ul className="space-y-2">
@@ -57,7 +57,7 @@ export function EvidenceDraftEditor({ kind, value, onChange }: { kind: LinkKind;
   return (
     <div className="space-y-3 rounded-2xl border border-border p-4" data-testid={`evidence-draft-${kind}`}>
       <div className="flex items-center justify-between gap-2"><h3 className="text-sm font-medium">Evidence and certificates</h3>
-        {!open && <Button size="sm" variant="outline" onClick={() => setOpen(true)}><Plus className="size-4" />Add evidence</Button>}</div>
+        {!open && <Button variant="outline" onClick={() => setOpen(true)}><Plus className="size-4" />Add evidence</Button>}</div>
       <ul className="space-y-2">
         {value.linkIds.map((id) => <li key={id} className="flex items-center justify-between rounded-xl bg-muted/60 px-3 py-2 text-sm"><b className="truncate">{w.evidence.find((e) => e.id === id)?.name}</b><button aria-label="Remove link" onClick={() => onChange({ ...value, linkIds: value.linkIds.filter((x) => x !== id) })} className="rounded-lg p-1.5 text-muted-foreground hover:text-destructive"><X className="size-4" /></button></li>)}
         {value.docs.map((x, i) => <li key={i} className="flex items-center justify-between rounded-xl bg-primary-soft/50 px-3 py-2 text-sm"><span className="min-w-0"><b className="block truncate">{x.name}</b><span className="text-xs text-muted-foreground">New, uploads when you save</span></span><button aria-label={`Remove ${x.name}`} onClick={() => onChange({ ...value, docs: value.docs.filter((_, j) => j !== i) })} className="rounded-lg p-1.5 text-muted-foreground hover:text-destructive"><X className="size-4" /></button></li>)}
@@ -80,7 +80,7 @@ function NewDocForm({ kind, onAdd, onCancel }: { kind: LinkKind; onAdd: (d: Draf
         <Field label="Document name" required>{(a) => <Input {...a} value={doc.name} onChange={(e) => setDoc({ ...doc, name: e.target.value })} placeholder={kind === "factory" ? "ISO 9001 quality management" : "FSC chain of custody"} />}</Field>
         <div className="grid gap-3 sm:grid-cols-2"><Field label="Type">{(a) => <Select {...a} value={doc.type} onChange={(e) => setDoc({ ...doc, type: e.target.value })}>{types.map((t) => <option key={t}>{t}</option>)}</Select>}</Field>
           <Field label="Valid until">{(a) => <Input {...a} type="date" value={doc.validUntil} onChange={(e) => setDoc({ ...doc, validUntil: e.target.value })} />}</Field></div>
-        <div className="flex gap-2"><Button size="sm" disabled={!doc.name.trim() || !doc.file} onClick={() => onAdd(doc)}>Add document</Button><Button size="sm" variant="ghost" onClick={onCancel}>Cancel</Button></div>
+        <div className="flex gap-2"><Button disabled={!doc.name.trim() || !doc.file} onClick={() => onAdd(doc)}>Add document</Button><Button variant="ghost" onClick={onCancel}>Cancel</Button></div>
     </div>
   );
 }

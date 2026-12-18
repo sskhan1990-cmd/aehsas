@@ -23,7 +23,7 @@ export function MaterialPicker({ open, onClose, selected, onDone }: { open: bool
             <Field label={type === "component" ? "Made of" : "Composition"}>{(a) => <Input {...a} value={comp} onChange={(e) => setComp(e.target.value)} placeholder={type === "component" ? "Zinc plated steel" : "100% solid oak"} />}</Field>
             <MaterialDetails type={type} value={kd} onChange={setKd} />
             <EvidenceDraftEditor kind="material" value={ev} onChange={setEv} />
-            <div className="flex gap-2"><Button size="sm" disabled={!!draftError(ev)} onClick={addNew}>Add and select</Button><Button size="sm" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
+            <div className="flex gap-2"><Button disabled={!!draftError(ev)} onClick={addNew}>Add and select</Button><Button variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
           </div>
         ) : <Button variant="outline" className="w-full" onClick={() => setAdding(true)}><Plus className="size-4" />Add new</Button>}
         <div className="divide-y divide-border">

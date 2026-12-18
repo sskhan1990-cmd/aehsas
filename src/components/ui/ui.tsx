@@ -5,13 +5,13 @@ import { twMerge } from "tailwind-merge";
 
 export const cn = (...a: Parameters<typeof clsx>) => twMerge(clsx(a));
 
-type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "accent" | "outline" | "secondary" | "ghost" | "danger" | "link" | "navy"; size?: "xs" | "sm" | "md" | "lg" | "icon" | "icon-sm" };
+type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "accent" | "outline" | "secondary" | "ghost" | "danger" | "link" | "navy"; size?: "sm" | "md" | "lg" | "icon" | "icon-sm" };
 /** Airbnb style scale. Default 48px (page actions, forms, dialogs), sm 40px (toolbars and card actions), xs 32px (actions inside table rows). Radius 8px, 24px side padding on default. Never mix sizes inside one group. */
 export const Button = forwardRef<HTMLButtonElement, BtnProps>(({ variant = "primary", size = "md", className, type = "button", ...p }, ref) => (
   <button ref={ref} type={type} {...p}
     className={cn(
       "inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-colors active:scale-[0.99] disabled:pointer-events-none",
-      size === "xs" ? "h-8 gap-1.5 px-3 text-sm" : size === "sm" ? "h-10 gap-2 px-4 text-sm" : size === "icon-sm" ? "size-10 p-0 text-sm" : size === "icon" ? "size-12 p-0 text-base" : "h-12 px-6 text-base",
+      size === "sm" ? "h-8 gap-1.5 px-3 text-sm" : size === "icon-sm" ? "size-8 p-0 text-sm" : size === "icon" ? "size-10 p-0 text-sm" : size === "lg" ? "h-12 gap-2 px-6 text-base" : "h-10 gap-2 px-4 text-sm",
       // Primary: solid dark. One per screen, the main action.
       variant === "primary" && "bg-primary text-white hover:bg-primary-hover hover:shadow-md active:bg-black active:shadow-none disabled:bg-[#b8b8b8]",
       variant === "accent" && "bg-coral text-white hover:bg-[#e00b41] hover:shadow-md active:bg-[#c70a3a] active:shadow-none disabled:bg-[#b8b8b8]",
@@ -29,9 +29,9 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(({ variant = "prim
 
 const CHEVRON = "select-chevron";
 const fieldBase = "w-full rounded-lg border border-border bg-white px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 transition-shadow focus:border-foreground focus:outline-none focus:ring-4 focus:ring-foreground/10 disabled:bg-muted disabled:text-muted-foreground aria-[invalid=true]:border-destructive";
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...p }, ref) => <input ref={ref} {...p} className={cn(fieldBase, "h-12 text-base", className)} />);
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(({ className, ...p }, ref) => <textarea ref={ref} rows={3} {...p} className={cn(fieldBase, "py-3 text-base", className)} />);
-export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(({ className, ...p }, ref) => <select ref={ref} {...p} className={cn(fieldBase, "h-12 select-chevron text-base", className)} />);
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...p }, ref) => <input ref={ref} {...p} className={cn(fieldBase, "h-10 text-base sm:text-sm", className)} />);
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(({ className, ...p }, ref) => <textarea ref={ref} rows={3} {...p} className={cn(fieldBase, "py-2.5 text-base sm:text-sm", className)} />);
+export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(({ className, ...p }, ref) => <select ref={ref} {...p} className={cn(fieldBase, "h-10 select-chevron text-base sm:text-sm", className)} />);
 
 export function Field({ label, hint, error, children, id, className, required }: { label: string; hint?: string; error?: string; children: (a: { id: string; "aria-invalid"?: boolean; "aria-describedby"?: string }) => ReactNode; id?: string; className?: string; required?: boolean }) {
   const auto = useId(); const fid = id ?? auto;
@@ -94,9 +94,9 @@ export function Menu({ label, items }: { label: string; items: { label: string; 
   }, [open]);
   return (
     <div ref={ref} className="relative">
-      <Button variant="outline" size="icon" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}><MoreHorizontal className="size-5" /></Button>
+      <Button variant="outline" size="icon" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}><MoreHorizontal className="size-4" /></Button>
       {open && <div role="menu" className="absolute right-0 top-full z-30 mt-2 w-64 rounded-xl border border-border bg-white p-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.14)]">
-        {items.map((it) => <button key={it.label} role="menuitem" onClick={() => { setOpen(false); it.onClick(); }} className={cn("flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors hover:bg-muted", it.danger && "text-destructive hover:bg-destructive-soft")}>{it.icon}{it.label}</button>)}
+        {items.map((it) => <button key={it.label} role="menuitem" onClick={() => { setOpen(false); it.onClick(); }} className={cn("flex h-9 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors hover:bg-muted", it.danger && "text-destructive hover:bg-destructive-soft")}>{it.icon}{it.label}</button>)}
       </div>}
     </div>
   );
@@ -217,7 +217,7 @@ export function Empty({ title, body, action, icon }: { title: string; body?: str
 
 export function Banner({ tone, children, action }: { tone: "blue" | "amber" | "red" | "navy"; children: ReactNode; action?: ReactNode }) {
   const c = { blue: "bg-primary-soft text-primary", amber: "bg-warning-soft text-warning", red: "bg-destructive-soft text-destructive", navy: "bg-navy text-white" }[tone];
-  return <div role="status" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-medium", c)}><div className="flex items-center gap-2">{children}</div>{action}</div>;
+  return <div role="status" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-medium", c)}><div className="flex items-center gap-2 [&>svg]:shrink-0">{children}</div>{action}</div>;
 }
 
 export function Avatar({ name, src, size = 36 }: { name: string; src?: string; size?: number }) {
@@ -228,7 +228,7 @@ export function Avatar({ name, src, size = 36 }: { name: string; src?: string; s
 
 export const PageHeader = ({ title, subtitle, actions, eyebrow }: { title: string; subtitle?: ReactNode; actions?: ReactNode; eyebrow?: null }) => (
   <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-    <div><h1 className="flex min-h-12 items-center text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{title}</h1>{subtitle && <div className="max-w-2xl text-sm text-muted-foreground">{subtitle}</div>}</div>
+    <div><h1 className="flex min-h-10 items-center text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{title}</h1>{subtitle && <div className="max-w-2xl text-sm text-muted-foreground">{subtitle}</div>}</div>
     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
   </div>
 );
@@ -348,7 +348,7 @@ export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, se
                 <tr key={r.id} tabIndex={onRowClick ? 0 : undefined} onClick={() => onRowClick?.(r)} onKeyDown={(e) => { if (onRowClick && (e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); onRowClick(r); } }}
                   className={cn("border-b border-border/70 last:border-0 transition-colors", onRowClick && "cursor-pointer hover:bg-muted/60 focus-visible:bg-muted")}>
                   {selectable && <td className="px-5 py-4"><Checkbox checked={!!selected?.includes(r.id)} onChange={(v) => onSelect?.(v ? [...(selected ?? []), r.id] : (selected ?? []).filter((x) => x !== r.id))} label={<span className="sr-only">Select row</span>} /></td>}
-                  {cols.map((c) => <td key={c.key} className={cn("h-16 whitespace-nowrap px-3.5 py-2 align-middle", HIDE[c.hide ?? ""], c.className)}>{c.render(r)}</td>)}
+                  {cols.map((c) => <td key={c.key} className={cn("h-14 whitespace-nowrap px-3.5 py-2 align-middle", HIDE[c.hide ?? ""], c.className)}>{c.render(r)}</td>)}
                 </tr>
               ))}
             </tbody>
@@ -389,7 +389,7 @@ export function FileDrop({ label, accept, value, onChange, hint }: { label: stri
           {value.startsWith("data:image") ? <img src={value} alt="" className="size-11 shrink-0 rounded-lg object-cover" /> : <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><FileText className="size-5" /></span>}
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{value.startsWith("data:image") ? "Image attached" : "File attached"}</span>
           <label htmlFor={id} className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#d4d4d4] bg-white px-3 text-sm font-medium transition-colors hover:border-foreground hover:bg-muted">Replace</label>
-          <Button size="xs" variant="ghost" className="text-destructive hover:bg-destructive-soft" onClick={() => onChange(undefined)}>Remove</Button>
+          <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive-soft" onClick={() => onChange(undefined)}>Remove</Button>
         </div>
       ) : (
         <label htmlFor={id} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); read(e.dataTransfer.files[0]); }}

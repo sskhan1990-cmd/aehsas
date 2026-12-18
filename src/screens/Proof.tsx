@@ -75,7 +75,7 @@ function LinkPickers({ edit, setEdit, disabled }: { edit: Evidence; setEdit: (e:
 }
 function ReviewButton({ id, onDone }: { id: string; onDone: () => void }) {
   const [ok, setOk] = useState(false);
-  return <div className="mt-2 space-y-2"><Checkbox checked={ok} onChange={setOk} label="I checked this document" /><Button size="sm" disabled={!ok} onClick={() => { markReviewed(id); onDone(); }}><Check className="size-4" />Mark as reviewed</Button></div>;
+  return <div className="mt-2 space-y-2"><Checkbox checked={ok} onChange={setOk} label="I checked this document" /><Button disabled={!ok} onClick={() => { markReviewed(id); onDone(); }}><Check className="size-4" />Mark as reviewed</Button></div>;
 }
 
 export function ClaimsPage() {

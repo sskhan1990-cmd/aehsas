@@ -110,7 +110,7 @@ export function Shell({ children }: { children: ReactNode }) {
             {ws?.state === "lapsed" && <Banner tone="amber">This workspace is lapsed and read only. Your QR codes and published passports stay live.{(me.role === "owner" || me.role === "admin") && <button className="ml-1 underline" onClick={() => navigate("/settings?tab=billing")}>Choose a plan</button>}</Banner>}
             {ws?.state === "cancelled" && <Banner tone="red">This workspace is cancelled. It is read only for 90 days, then export only.</Banner>}
             {ws?.state === "suspended" && <Banner tone="red">This workspace is suspended by AEhsas support.</Banner>}
-            {ws?.state === "trial" && daysFromNow(ws.trialEnds) <= 7 && <Banner tone="blue" action={<Button size="sm" onClick={() => navigate("/settings?tab=billing")}>Choose a plan</Button>}>Your trial ends in {Math.max(0, daysFromNow(ws.trialEnds))} days.</Banner>}
+            {ws?.state === "trial" && daysFromNow(ws.trialEnds) <= 7 && <Banner tone="blue" action={<Button onClick={() => navigate("/settings?tab=billing")}>Choose a plan</Button>}>Your trial ends in {Math.max(0, daysFromNow(ws.trialEnds))} days.</Banner>}
           </div>
           <div className="mt-4">{children}</div>
         </main>

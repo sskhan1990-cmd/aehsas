@@ -10,7 +10,7 @@ import { navigate, query, usePath } from "@/lib/router";
 import { dismissReissue, publish, revoke } from "@/lib/store";
 import { canManage, displayArtisans, liveClaims, fmtDate, fmtDateTime, buildSnapshot, diffSnapshots, latest, needsReissue, passportDiff, ROLE_LABEL, FIELD_LABELS } from "@/lib/rules";
 import type { Passport, Snapshot } from "@/lib/types";
-import { Banner, Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, Menu, Modal, PageHeader, Segmented, Select, Toggle, cn } from "@/components/ui/ui";
+import { Banner, Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, Menu, Modal, PageHeader, Select, Toggle, cn } from "@/components/ui/ui";
 
 export const publicBase = () => (typeof location !== "undefined" && location.hostname === "passport.aehsas.io" ? "https://passport.aehsas.io" : typeof location !== "undefined" ? location.origin : "https://passport.aehsas.io");
 export const publicLink = (id: string, version?: number) => `${publicBase()}/p/${id}${version ? `?version=${version}` : ""}`;
@@ -67,9 +67,9 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
     <>
       <button onClick={() => navigate("/passports")} className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Passports</button>
       <PageHeader title={r?.name ?? p.id} subtitle={<span className="flex flex-wrap items-center gap-x-3 gap-y-2"><PassportChip p={p} /><span><span className="mono">{p.id}</span>  ·  Version {cur.n}, published {fmtDate(cur.publishedAt)}</span></span>} actions={<>
-        <Button variant="outline" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />Open</Button>
+        <Button variant="outline" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />View public page</Button>
         <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(link); toast.success("Link copied"); }}><Copy className="size-4" />Copy link</Button>
-        {canReissue && <Button variant="accent" onClick={() => navigate(`/passports/${p.id}/compare`)}><RefreshCw className="size-4" />Reissue as version {cur.n + 1}</Button>}
+        {canReissue && !compare && <Button variant="accent" onClick={() => navigate(`/passports/${p.id}/compare`)}><RefreshCw className="size-4" />Reissue as version {cur.n + 1}</Button>}
         <Menu label="More actions" items={[
           { label: "QR and label", icon: <QrCode className="size-4" />, onClick: () => setQr(true) },
           { label: "Export passport", icon: <Download className="size-4" />, onClick: () => dl(`${p.id}.json`, JSON.stringify({ id: p.id, status: p.status, version: cur.n, data: cur.snapshot }, null, 2)) },
@@ -79,9 +79,9 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
       </>} />
       <div className="space-y-4">
         {p.status === "revoked" && <Banner tone="red"><Ban className="size-4" />Revoked {fmtDate(p.revokedAt)}. Reason: {p.revokeReason}. The public page shows a withdrawn notice.</Banner>}
-        {reissue && !compare && <Banner tone="amber" action={<Button size="sm" onClick={() => navigate(`/passports/${p.id}/compare`)}>Compare changes</Button>}><RefreshCw className="size-4" />This passport has {d.length} unpublished change{d.length > 1 ? "s" : ""}. The public page still shows version {cur.n}.</Banner>}
+        {reissue && !compare && <Banner tone="amber"><RefreshCw className="size-4" />This passport has {d.length} unpublished change{d.length > 1 ? "s" : ""}. The public page still shows version {cur.n}.</Banner>}
         <div className="flex flex-wrap items-center justify-between gap-3"><ViewToggle id={p.id} on={!!compare} />
-          {!compare && <div className="w-full sm:w-72"><Select aria-label="Version to preview" className="h-10 text-sm" value={draft ? "draft" : String(ver!.n)} onChange={(e) => setPick(e.target.value)}>
+          {!compare && <div className="w-full sm:w-72"><Select aria-label="Version to preview" value={draft ? "draft" : String(ver!.n)} onChange={(e) => setPick(e.target.value)}>
             {reissue && <option value="draft">Draft, not published yet</option>}
             {[...p.versions].reverse().map((v) => <option key={v.n} value={v.n}>{v.n === cur.n ? `Live, version ${v.n}` : `Version ${v.n}, ${fmtDate(v.publishedAt)}`}</option>)}
           </Select></div>}</div>
@@ -100,7 +100,7 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
               <h2 className="text-base font-semibold">Public link</h2>
               <div className="mt-3 flex items-center gap-4">
                 <PassportQrSmall id={p.id} />
-                <div className="min-w-0"><p className="mono break-all text-xs">{link}</p><p className="mt-2 text-xs text-muted-foreground">Never changes between versions. {p.views} public views.</p></div>
+                <div className="min-w-0"><p className="mono break-all text-xs">{link}</p><p className="mt-2 text-xs text-muted-foreground">Never changes between versions. {p.views} public {p.views === 1 ? "view" : "views"}.</p></div>
               </div>
             </Card>
             <Card className="p-5">
@@ -109,8 +109,8 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
                 {[...p.versions].reverse().map((v) => (
                   <li key={v.n} className="py-3">
                     <div className="flex items-center justify-between gap-2"><span className="flex items-center gap-2"><span className="mono font-medium">v{v.n}</span>{v.n === cur.n ? <Chip tone={p.status === "revoked" ? "red" : "green"}>{p.status === "revoked" ? "Revoked" : "Current"}</Chip> : <Chip>Superseded</Chip>}</span>
-                      <span className="flex gap-1"><Button size="xs" variant="outline" onClick={() => setPick(String(v.n))}>View</Button>
-                        <Button size="xs" variant="outline" aria-label={`Download declaration for version ${v.n}`} onClick={() => dl(`${p.id}-v${v.n}-declaration.txt`, `Passport ${p.id} version ${v.n}\nSigned by ${v.signerName}, ${v.signerRole}\n${v.publishedAt}\n\n${v.declaration}`)}><FileText className="size-4" /></Button></span></div>
+                      <span className="flex gap-1"><Button size="sm" variant="outline" onClick={() => setPick(String(v.n))}>View</Button>
+                        <Button size="sm" variant="outline" aria-label={`Download declaration for version ${v.n}`} title="Download declaration" onClick={() => dl(`${p.id}-v${v.n}-declaration.txt`, `Passport ${p.id} version ${v.n}\nSigned by ${v.signerName}, ${v.signerRole}\n${v.publishedAt}\n\n${v.declaration}`)}><FileText className="size-4" /></Button></span></div>
                     <p className="mt-1 text-xs text-muted-foreground">{fmtDateTime(v.publishedAt)}</p>
                     <p className="truncate text-xs text-muted-foreground">Signed by {v.signerName}, {ROLE_LABEL[v.signerRole as keyof typeof ROLE_LABEL] ?? v.signerRole}</p>
                   </li>
@@ -160,12 +160,12 @@ function CompareBody({ p }: { p: Passport }) {
     <>
       <div className="space-y-4">
         <Card className="sticky top-0 z-10 overflow-hidden">
-          <div className="grid gap-3 p-4 md:grid-cols-[200px_1fr_1fr] md:items-end">
-            <div className="flex h-10 items-center gap-3"><Toggle checked={only} onChange={setOnly} label="Hide common specs" /><span className="text-sm font-medium">Hide common specs</span></div>
-            <Field label="Compare">{(x) => <Select {...x} className="h-10 text-sm" value={norm(a)} onChange={(e) => setA(e.target.value)}>{opts}</Select>}</Field>
-            <Field label="With">{(x) => <Select {...x} className="h-10 text-sm" value={norm(b)} onChange={(e) => setB(e.target.value)}>{opts}</Select>}</Field>
+          <div className="grid gap-3 px-5 py-3 md:grid-cols-[200px_1fr_1fr] md:items-center">
+            <Checkbox checked={only} onChange={setOnly} label="Hide common specs" />
+            <Select aria-label="First version" value={norm(a)} onChange={(e) => setA(e.target.value)}>{opts}</Select>
+            <Select aria-label="Second version" value={norm(b)} onChange={(e) => setB(e.target.value)}>{opts}</Select>
           </div>
-          <p className="border-t border-border bg-muted/50 px-4 py-2.5 text-sm text-muted-foreground" role="status">{keys.size === 0 ? "These two are identical." : `${keys.size} of ${total} fields differ.`}{only && keys.size < total ? " Showing only what differs." : ""}</p>
+          <p className="border-t border-border bg-muted/50 px-5 py-2.5 text-sm text-muted-foreground" role="status">{keys.size === 0 ? "These two are identical." : `${keys.size} of ${total} fields differ.`}{only && keys.size < total ? " Showing only what differs." : ""}</p>
         </Card>
         {groups.length === 0 && <Card><Empty title={only ? "No differences" : "Nothing to show"} body={only ? "Turn off Hide common specs to see every field." : undefined} /></Card>}
         {groups.map((g) => (
@@ -232,7 +232,7 @@ function Val({ k, v, tone }: { k: keyof Snapshot; v: unknown; tone?: "old" | "ne
     if (!m.length) return <span className="text-muted-foreground">None</span>;
     return <ul className="space-y-1">{m.map((x, i) => <li key={i} className={cls}>{x.name}<span className="text-muted-foreground no-underline"> · {x.type}{x.origin ? ` · ${x.origin}` : ""}</span></li>)}</ul>;
   }
-  const t = String(v ?? "").trim();
+  const t = k === "productionDate" && v ? fmtDate(String(v)) : String(v ?? "").trim();
   return t ? <span className={cn("whitespace-pre-wrap", cls)}>{t}</span> : <span className="text-muted-foreground">None</span>;
 }
 
