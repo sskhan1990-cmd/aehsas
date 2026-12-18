@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, X } from "lucide-react";
+import { ArrowRight, Check, Plus, X } from "lucide-react";
 import { ProductVisual } from "@/components/ProductVisual";
 import type { ProductRecord } from "@/lib/types";
 import { useWs } from "./common";
@@ -108,7 +108,7 @@ export function Dashboard() {
     <div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div><h1 className="text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{greet()}{first ? `, ${first}` : ""}</h1><p className="mt-1 text-sm text-muted-foreground">{status}</p></div>
-        <div className="flex gap-2"><Button variant="outline" onClick={() => navigate("/passports")}>View passports</Button><Button disabled={!w.canWrite} onClick={() => navigate("/products?new=1")}>Add product</Button></div>
+        <div className="flex gap-2"><Button variant="outline" onClick={() => navigate("/passports")}>View passports</Button><Button disabled={!w.canWrite} onClick={() => navigate("/products?new=1")}><Plus className="size-4" />Add product</Button></div>
       </div>
 
       {!complete && (

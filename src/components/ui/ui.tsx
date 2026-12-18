@@ -12,12 +12,15 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(({ variant = "prim
     className={cn(
       "inline-flex items-center justify-center gap-2 rounded-xl font-medium whitespace-nowrap transition-colors active:scale-[0.99] disabled:pointer-events-none",
       size === "sm" ? "h-9 px-4 text-sm" : size === "lg" ? "h-11 px-6 text-base" : size === "icon" ? "size-10 p-0 text-sm" : "h-10 px-5 text-sm",
-      variant === "primary" && "bg-primary text-white hover:bg-primary-hover hover:shadow-md disabled:bg-[#919191]",
+      // Primary: solid dark. One per screen, the main action.
+      variant === "primary" && "bg-primary text-white hover:bg-primary-hover hover:shadow-md active:bg-black active:shadow-none disabled:bg-[#b8b8b8]",
       variant === "navy" && "bg-white text-foreground hover:bg-white/90",
-      variant === "outline" && "border border-border bg-white text-foreground hover:border-foreground/30 hover:bg-muted disabled:text-muted-foreground disabled:opacity-60",
-      variant === "secondary" && "bg-muted text-foreground hover:bg-[#ececec] disabled:text-muted-foreground disabled:opacity-60",
-      variant === "ghost" && "text-foreground hover:bg-muted disabled:text-muted-foreground disabled:opacity-60",
-      variant === "danger" && "bg-destructive text-white hover:opacity-90 disabled:bg-[#919191]",
+      // Secondary: outline. Supporting actions next to a primary.
+      variant === "outline" && "border border-[#d4d4d4] bg-white text-foreground hover:border-foreground hover:bg-muted active:bg-[#ececec] disabled:border-border disabled:text-muted-foreground disabled:opacity-60",
+      variant === "secondary" && "bg-muted text-foreground hover:bg-[#ececec] active:bg-[#e2e2e2] disabled:text-muted-foreground disabled:opacity-60",
+      // Tertiary: text only. Low-emphasis actions such as Cancel.
+      variant === "ghost" && "text-foreground hover:bg-[#f0f0f0] active:bg-[#e6e6e6] disabled:text-muted-foreground disabled:opacity-60",
+      variant === "danger" && "bg-destructive text-white hover:bg-[#a52c11] active:bg-[#8f260f] disabled:bg-[#b8b8b8]",
       variant === "link" && "h-auto px-1 text-foreground underline-offset-4 hover:underline disabled:text-muted-foreground",
       className,
     )} />
