@@ -32,7 +32,7 @@ export function Login() {
             <Field label="Password" error={err}>{(a) => <Input {...a} type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />}</Field>
           </div>
           {info && <p className="mt-3 text-sm font-medium text-success">{info}</p>}
-          <Button type="submit" size="lg" className="mt-6 w-full" disabled={busy || !email || !pw}>{busy ? "Signing in" : "Sign in"}</Button>
+          <Button type="submit" className="mt-6 w-full" disabled={busy || !email || !pw}>{busy ? "Signing in" : "Sign in"}</Button>
           <button type="button" className="mt-4 w-full text-center text-sm font-medium text-primary hover:underline" onClick={() => setInfo(email ? "If that email has an account, a reset link is on its way." : "Enter your email first.")}>Forgot password</button>
         </form>
       </div>

@@ -151,7 +151,7 @@ export function ProductEditor({ id }: { id: string }) {
           <Card className="space-y-4 p-6">
             <h2 className="font-semibold">Basics</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Type">{() => <div className="flex h-10 items-center gap-2 rounded-xl bg-muted px-3.5 text-sm font-medium capitalize" title="Type cannot change after creation"><Lock className="size-3.5 text-muted-foreground" />{form.kind}</div>}</Field>
+              <Field label="Type">{() => <div className="flex h-12 items-center gap-2 rounded-lg bg-muted px-3.5 text-base font-medium capitalize" title="Type cannot change after creation"><Lock className="size-3.5 text-muted-foreground" />{form.kind}</div>}</Field>
               <F f="name"><Field label="Name" required>{(a) => <Input {...a} disabled={locked} value={form.name} onChange={(e) => set("name", e.target.value)} />}</Field></F>
               <F f="category"><Field label="Category" required>{(a) => <Select {...a} disabled={locked} value={form.category} onChange={(e) => set("category", e.target.value)}><option value="">Choose</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select>}</Field></F>
               <F f="code"><Field label="Product code" required error={codeErr} hint="Public and unique. You can edit it.">{(a) => <Input {...a} className="mono" disabled={locked} value={form.code} onChange={(e) => set("code", e.target.value.toUpperCase())} />}</Field></F>
@@ -209,7 +209,7 @@ export function ProductEditor({ id }: { id: string }) {
                 <li key={k}><button onClick={() => i.field && jump(i.field)} className={cn("flex w-full gap-2 rounded-lg px-1.5 py-1 text-left text-sm leading-snug hover:bg-muted", i.level === "blocking" ? "text-destructive" : "text-warning")}><AlertCircle className="mt-0.5 size-4 shrink-0" /><span><b>{i.level === "blocking" ? "Fix before publishing. " : "Review. "}</b><span className="text-foreground/80">{i.text}</span></span></button></li>
               ))}</ul></div>}
             <div className="mt-5 space-y-2">
-              <Button className="w-full" variant="outline" disabled={locked || !dirty} onClick={doSave}>{dirty ? "Save draft" : "Saved"}</Button>
+              {dirty ? <Button className="w-full" variant="outline" disabled={locked} onClick={doSave}>Save draft</Button> : <p className="flex h-12 items-center justify-center gap-2 text-sm text-muted-foreground"><Check className="size-4" />All changes saved</p>}
               <Button variant="accent" className="w-full" disabled={locked || missing.length > 0 || stops.length > 0 || !!codeErr || (st.passport && st.passport.status === "published" && !st.reissue && !dirty)} title={missing.length ? `Missing: ${missing.map((m) => m.label).join(", ")}` : undefined}
                 onClick={() => { if (dirty && !doSave()) return; setPub(true); }}><Rocket className="size-4" />{st.passport ? "Reissue passport" : "Publish"}</Button>
               {missing.length > 0 && <p className="flex gap-1.5 text-xs text-muted-foreground"><AlertCircle className="mt-0.5 size-3.5 shrink-0" />{stops.length > 0 ? "Publish is blocked until the checks above are fixed." : "Publish unlocks when every required item is done."}</p>}

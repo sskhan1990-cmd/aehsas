@@ -5,13 +5,13 @@ import { twMerge } from "tailwind-merge";
 
 export const cn = (...a: Parameters<typeof clsx>) => twMerge(clsx(a));
 
-type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "accent" | "outline" | "secondary" | "ghost" | "danger" | "link" | "navy"; size?: "sm" | "md" | "lg" | "icon" };
-/** Follows the design system: Primary, Outline, Secondary, Ghost, Destructive, Link. Sizes Small, Default, Large, Icon. */
+type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "accent" | "outline" | "secondary" | "ghost" | "danger" | "link" | "navy"; size?: "xs" | "sm" | "md" | "lg" | "icon" | "icon-sm" };
+/** Airbnb style scale. Default 48px (page actions, forms, dialogs), sm 40px (toolbars and card actions), xs 32px (actions inside table rows). Radius 8px, 24px side padding on default. Never mix sizes inside one group. */
 export const Button = forwardRef<HTMLButtonElement, BtnProps>(({ variant = "primary", size = "md", className, type = "button", ...p }, ref) => (
   <button ref={ref} type={type} {...p}
     className={cn(
-      "inline-flex items-center justify-center gap-2 rounded-xl font-medium whitespace-nowrap transition-colors active:scale-[0.99] disabled:pointer-events-none",
-      size === "sm" ? "h-9 gap-1.5 px-3.5 text-sm" : size === "lg" ? "h-11 px-5 text-base" : size === "icon" ? "size-10 p-0 text-sm" : "h-10 px-4 text-sm",
+      "inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-colors active:scale-[0.99] disabled:pointer-events-none",
+      size === "xs" ? "h-8 gap-1.5 px-3 text-sm" : size === "sm" ? "h-10 gap-2 px-4 text-sm" : size === "icon-sm" ? "size-10 p-0 text-sm" : size === "icon" ? "size-12 p-0 text-base" : "h-12 px-6 text-base",
       // Primary: solid dark. One per screen, the main action.
       variant === "primary" && "bg-primary text-white hover:bg-primary-hover hover:shadow-md active:bg-black active:shadow-none disabled:bg-[#b8b8b8]",
       variant === "accent" && "bg-coral text-white hover:bg-[#e00b41] hover:shadow-md active:bg-[#c70a3a] active:shadow-none disabled:bg-[#b8b8b8]",
@@ -28,10 +28,10 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(({ variant = "prim
 ));
 
 const CHEVRON = "select-chevron";
-const fieldBase = "w-full rounded-xl border border-border bg-white px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 transition-shadow focus:border-foreground focus:outline-none focus:ring-4 focus:ring-foreground/10 disabled:bg-muted disabled:text-muted-foreground aria-[invalid=true]:border-destructive";
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...p }, ref) => <input ref={ref} {...p} className={cn(fieldBase, "h-10", className)} />);
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(({ className, ...p }, ref) => <textarea ref={ref} rows={3} {...p} className={cn(fieldBase, "py-2.5", className)} />);
-export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(({ className, ...p }, ref) => <select ref={ref} {...p} className={cn(fieldBase, "h-10 select-chevron", className)} />);
+const fieldBase = "w-full rounded-lg border border-border bg-white px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 transition-shadow focus:border-foreground focus:outline-none focus:ring-4 focus:ring-foreground/10 disabled:bg-muted disabled:text-muted-foreground aria-[invalid=true]:border-destructive";
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...p }, ref) => <input ref={ref} {...p} className={cn(fieldBase, "h-12 text-base", className)} />);
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(({ className, ...p }, ref) => <textarea ref={ref} rows={3} {...p} className={cn(fieldBase, "py-3 text-base", className)} />);
+export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(({ className, ...p }, ref) => <select ref={ref} {...p} className={cn(fieldBase, "h-12 select-chevron text-base", className)} />);
 
 export function Field({ label, hint, error, children, id, className, required }: { label: string; hint?: string; error?: string; children: (a: { id: string; "aria-invalid"?: boolean; "aria-describedby"?: string }) => ReactNode; id?: string; className?: string; required?: boolean }) {
   const auto = useId(); const fid = id ?? auto;
@@ -208,7 +208,7 @@ export function Avatar({ name, src, size = 36 }: { name: string; src?: string; s
 
 export const PageHeader = ({ title, subtitle, actions, eyebrow }: { title: string; subtitle?: string; actions?: ReactNode; eyebrow?: null }) => (
   <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-    <div><h1 className="flex min-h-10 items-center text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{title}</h1>{subtitle && <p className="max-w-2xl text-sm text-muted-foreground">{subtitle}</p>}</div>
+    <div><h1 className="flex min-h-12 items-center text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{title}</h1>{subtitle && <p className="max-w-2xl text-sm text-muted-foreground">{subtitle}</p>}</div>
     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
   </div>
 );
@@ -220,7 +220,7 @@ export type ListFilter<T> = { key: string; label: string; options: { value: stri
 export function Pill({ label, value, onChange, options, allLabel, icon, valueOnly, className }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; allLabel?: string | null; icon?: ReactNode; valueOnly?: boolean; className?: string }) {
   const sel = options.find((o) => o.value === value); const on = !!value && !!sel;
   return (
-    <label className={cn("relative inline-flex h-10 max-w-full shrink-0 cursor-pointer items-center gap-2 rounded-xl border bg-white pl-3.5 pr-3 text-sm transition-colors hover:border-foreground/60 focus-within:border-foreground focus-within:ring-4 focus-within:ring-foreground/10", on && !valueOnly ? "border-foreground bg-muted font-medium" : "border-[#d4d4d4]", className)}>
+    <label className={cn("relative inline-flex h-10 max-w-full shrink-0 cursor-pointer items-center gap-2 rounded-lg border bg-white pl-3.5 pr-3 text-sm transition-colors hover:border-foreground/60 focus-within:border-foreground focus-within:ring-4 focus-within:ring-foreground/10", on && !valueOnly ? "border-foreground bg-muted font-medium" : "border-[#d4d4d4]", className)}>
       {icon}
       <span className={cn("min-w-0 flex-1 truncate", valueOnly && "font-medium")}>{on ? (valueOnly ? sel!.label : <><span className="font-normal text-muted-foreground">{label}</span> {sel!.label}</>) : label}</span>
       <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
@@ -245,7 +245,7 @@ export function ListToolbar({ q, onQ, placeholder, filters, values, onValue, cou
   const pills = filters.map((f) => <Pill key={f.key} label={f.label} value={values[f.key] ?? ""} onChange={(v) => onValue(f.key, v)} options={f.options} className={pw} />);
   const sortPill = sort && <Pill label="Sort" icon={<ArrowUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />} valueOnly value={sort.value} onChange={sort.onChange} options={sort.options} allLabel={sort.allLabel ?? null} className={pw} />;
   const countEl = <span className="whitespace-nowrap text-sm text-muted-foreground tnum" aria-live="polite">{active ? `${count} of ${total}` : `${total} ${total === 1 ? "item" : "items"}`}</span>;
-  const clearBtn = active && <button onClick={clear} className="h-10 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">Clear</button>;
+  const clearBtn = active && <button onClick={clear} className="h-10 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">Clear</button>;
   if (stacked) return (
     <div className="mb-4 space-y-2" role="search">
       {search}
@@ -368,8 +368,8 @@ export function FileDrop({ label, accept, value, onChange, hint }: { label: stri
         <div className="flex items-center gap-3 rounded-xl border border-border p-2.5">
           {value.startsWith("data:image") ? <img src={value} alt="" className="size-11 shrink-0 rounded-lg object-cover" /> : <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><FileText className="size-5" /></span>}
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{value.startsWith("data:image") ? "Image attached" : "File attached"}</span>
-          <label htmlFor={id} className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#d4d4d4] bg-white px-3.5 text-sm font-medium transition-colors hover:border-foreground hover:bg-muted">Replace</label>
-          <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive-soft" onClick={() => onChange(undefined)}>Remove</Button>
+          <label htmlFor={id} className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#d4d4d4] bg-white px-3 text-sm font-medium transition-colors hover:border-foreground hover:bg-muted">Replace</label>
+          <Button size="xs" variant="ghost" className="text-destructive hover:bg-destructive-soft" onClick={() => onChange(undefined)}>Remove</Button>
         </div>
       ) : (
         <label htmlFor={id} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); read(e.dataTransfer.files[0]); }}

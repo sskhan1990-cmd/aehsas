@@ -66,8 +66,8 @@ export function Passports() {
                 <div className="min-w-0 space-y-5">
                   <div><p className="mb-1.5 text-sm font-medium">Public link</p>
                     <div className="flex items-center gap-2"><div className="mono min-w-0 flex-1 truncate rounded-xl border border-border bg-muted/50 px-3.5 py-2.5 text-sm">{publicLink(p.id)}</div>
-                      <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(publicLink(p.id)); toast.success("Link copied"); }}><Copy className="size-4" />Copy</Button>
-                      <Button variant="outline" size="icon" aria-label="Open public page" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" /></Button></div>
+                      <Button size="sm" variant="outline" onClick={() => { navigator.clipboard?.writeText(publicLink(p.id)); toast.success("Link copied"); }}><Copy className="size-4" />Copy</Button>
+                      <Button variant="outline" size="icon-sm" aria-label="Open public page" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" /></Button></div>
                     <p className="mt-1.5 text-xs text-muted-foreground">Anyone with the link or QR sees the latest published version. The link never changes.</p></div>
                   <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
                     {[["Version", `v${latest(p).n}`], ["Last published", fmtDate(latest(p).publishedAt)], ["Readiness", `${pct(r)}%`], ["Public views", String(p.views)]].map(([k, v]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="tnum mt-0.5 font-medium">{v}</dd></div>)}
@@ -119,17 +119,21 @@ export function PassportDetail({ id }: { id: string }) {
         </Card>
         <Card className="p-6">
           <h2 className="text-lg font-semibold">Version history</h2>
-          <div className="mt-3 divide-y divide-border">
+          <div className="mt-4 overflow-x-auto"><div className="min-w-[640px]">
+            <div className="grid grid-cols-[64px_128px_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-4 border-b border-border pb-3 text-sm font-medium text-muted-foreground"><span>Version</span><span>Status</span><span>Published</span><span>Signed by</span><span className="w-[212px] text-right">Actions</span></div>
             {[...p.versions].reverse().map((v) => (
-              <div key={v.n} className="flex flex-wrap items-center gap-3 py-3">
-                <span className="mono w-10 font-semibold">v{v.n}</span>
-                {v.n === latest(p).n ? <Chip tone={p.status === "revoked" ? "red" : "green"}>{p.status === "revoked" ? "Revoked" : "Current"}</Chip> : <Chip>Superseded</Chip>}
-                <div className="min-w-0 flex-1 text-sm"><p className="font-semibold">{fmtDateTime(v.publishedAt)}</p><p className="text-xs text-muted-foreground">Signed by {v.signerName}, {ROLE_LABEL[v.signerRole as keyof typeof ROLE_LABEL] ?? v.signerRole}</p></div>
-                <Button size="sm" variant="ghost" onClick={() => window.open(v.n === latest(p).n ? `/p/${p.id}` : `/p/${p.id}?version=${v.n}`, "_blank")}><ExternalLink className="size-4" />Preview</Button>
-                <Button size="sm" variant="ghost" onClick={() => dl(`${p.id}-v${v.n}-declaration.txt`, `Passport ${p.id} version ${v.n}\nSigned by ${v.signerName}, ${v.signerRole}\n${v.publishedAt}\n\n${v.declaration}`)}><FileText className="size-4" />Declaration</Button>
+              <div key={v.n} className="grid h-16 grid-cols-[64px_128px_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-4 border-b border-border/70 text-sm last:border-0">
+                <span className="mono font-medium">v{v.n}</span>
+                <span>{v.n === latest(p).n ? <Chip tone={p.status === "revoked" ? "red" : "green"}>{p.status === "revoked" ? "Revoked" : "Current"}</Chip> : <Chip>Superseded</Chip>}</span>
+                <span className="font-medium">{fmtDateTime(v.publishedAt)}</span>
+                <span className="truncate text-muted-foreground">{v.signerName}, {ROLE_LABEL[v.signerRole as keyof typeof ROLE_LABEL] ?? v.signerRole}</span>
+                <span className="flex w-[212px] justify-end gap-1">
+                  <Button size="xs" variant="outline" onClick={() => window.open(v.n === latest(p).n ? `/p/${p.id}` : `/p/${p.id}?version=${v.n}`, "_blank")}><ExternalLink className="size-4" />Preview</Button>
+                  <Button size="xs" variant="outline" onClick={() => dl(`${p.id}-v${v.n}-declaration.txt`, `Passport ${p.id} version ${v.n}\nSigned by ${v.signerName}, ${v.signerRole}\n${v.publishedAt}\n\n${v.declaration}`)}><FileText className="size-4" />Declaration</Button>
+                </span>
               </div>
             ))}
-          </div>
+          </div></div>
         </Card>
       </div>
       <QrDialog open={qr} onClose={() => setQr(false)} id={p.id} name={r?.name ?? ""} />
