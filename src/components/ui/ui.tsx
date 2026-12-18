@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useId, useMemo, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronsUpDown, FileText, Inbox, Search, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronsUpDown, MoreHorizontal, FileText, Inbox, Search, Upload, X } from "lucide-react";
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -78,6 +78,26 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
           {o.label}{o.count !== undefined && <span className="ml-1.5 text-muted-foreground">{o.count}</span>}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Small action menu opened from an icon button. Closes on outside click and Escape. */
+export function Menu({ label, items }: { label: string; items: { label: string; icon?: ReactNode; onClick: () => void; danger?: boolean }[] }) {
+  const [open, setOpen] = useState(false); const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", down); document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <Button variant="outline" size="icon" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}><MoreHorizontal className="size-5" /></Button>
+      {open && <div role="menu" className="absolute right-0 top-full z-30 mt-2 w-64 rounded-xl border border-border bg-white p-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.14)]">
+        {items.map((it) => <button key={it.label} role="menuitem" onClick={() => { setOpen(false); it.onClick(); }} className={cn("flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors hover:bg-muted", it.danger && "text-destructive hover:bg-destructive-soft")}>{it.icon}{it.label}</button>)}
+      </div>}
     </div>
   );
 }
@@ -290,7 +310,7 @@ function MobileList<T extends { id: string }>({ rows, cols, onRowClick, ariaLabe
     </div>
   );
 }
-const sortWords = (h: string): [string, string] => /updated|until|date|created|expir/i.test(h) ? ["oldest first", "newest first"] : /ready|used|view|count|claims|products/i.test(h) ? ["lowest first", "highest first"] : ["A to Z", "Z to A"];
+const sortWords = (h: string): [string, string] => /updated|until|date|created|expir|published/i.test(h) ? ["oldest first", "newest first"] : /ready|used|view|count|claims|products/i.test(h) ? ["lowest first", "highest first"] : ["A to Z", "Z to A"];
 const HIDE: Record<string, string> = { "": "", lg: "hidden lg:table-cell", xl: "hidden xl:table-cell", wide: "hidden min-[1400px]:table-cell", xxl: "hidden min-[1600px]:table-cell" };
 export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, selectable, selected, onSelect, empty, ariaLabel, search, searchPlaceholder, filters, toolbarExtra, initialSort, sortCtl }: {
   sortCtl?: { sort: { key: string; dir: "asc" | "desc" } | null; toggle: (k: string) => void; setSort: (s: { key: string; dir: "asc" | "desc" } | null) => void };

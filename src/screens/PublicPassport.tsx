@@ -5,6 +5,7 @@ import { bumpView, useDB } from "@/lib/store";
 import { displayArtisans, fmtDate, latest, liveClaims } from "@/lib/rules";
 import { query } from "@/lib/router";
 import { Avatar } from "@/components/ui/ui";
+import type { Artisan, Claim, Snapshot } from "@/lib/types";
 
 function Page({ children }: { children: React.ReactNode }) {
   return <div className="min-h-screen bg-white"><header className="mx-auto flex max-w-3xl items-center gap-2 px-5 py-5"><div className="flex size-8 items-center justify-center rounded-lg bg-foreground"><ShieldCheck className="size-4.5 text-white" /></div><span className="font-semibold">AEhsas</span><span className="ml-auto text-xs font-medium text-muted-foreground">Digital Product Passport</span></header>{children}</div>;
@@ -48,25 +49,19 @@ function MediaViewer({ m, onClose }: { m: { kind: "video" | "image"; src: string
   );
 }
 
-export function PublicPassport({ id, search }: { id: string; search: string }) {
-  const db = useDB(); const [media, setMedia] = useState<{ kind: "video" | "image"; src: string; title: string } | null>(null);
-  const p = db.passports.find((x) => x.id === id);
-  useEffect(() => { if (p && p.status === "published" && !query(search).get("version")) bumpView(p.id); }, [p?.id]); // eslint-disable-line
-  if (!p) return <Notice title="Passport not available" body="We could not find a passport with this ID. Check the link or the QR code." icon={<Package className="size-6" />} />;
-  if (p.status === "revoked") return <Notice title="This passport has been withdrawn" body="The manufacturer withdrew this passport." icon={<Ban className="size-6" />} />;
-  const want = Number(query(search).get("version")) || latest(p).n;
-  const v = p.versions.find((x) => x.n === want) ?? latest(p);
-  const old = v.n !== latest(p).n; const s = v.snapshot;
-  const live = old ? [] : liveClaims(db, p.recordId); const arts = old ? [] : displayArtisans(db, p.recordId);
+/** The passport itself. Used by the public page and by the preview inside the app, so both always match. */
+export function PassportContent({ id, s, n, publishedAt, old, claims, arts, notice, embedded }: { id: string; s: Snapshot; n: number; publishedAt?: string; old?: boolean; claims: Claim[]; arts: Artisan[]; notice?: React.ReactNode; embedded?: boolean }) {
+  const [media, setMedia] = useState<{ kind: "video" | "image"; src: string; title: string } | null>(null);
+  const live = claims;
   return (
-    <Page>
-      <main className="mx-auto max-w-4xl space-y-4 px-5 pb-16">
+    <>
+      <main className={embedded ? "mx-auto max-w-4xl space-y-4 px-5 py-6" : "mx-auto max-w-4xl space-y-4 px-5 pb-16"}>
         <div className="flex items-center justify-center gap-2 rounded-full border border-success/30 bg-success-soft px-4 py-2.5 text-sm text-success"><ShieldCheck className="size-4" />Digital Product Passport. Declared by the manufacturer.</div>
-        {old && <div className="rounded-2xl bg-warning-soft px-4 py-3 text-sm font-medium text-warning">This version has been superseded. <a className="underline" href={`/p/${p.id}`}>View the latest version</a></div>}
+        {notice}
         <div className="overflow-hidden rounded-3xl border border-border bg-white">
           {s.image ? <img src={s.image} alt={s.name} className="h-72 w-full object-cover sm:h-96" /> : <div className="flex h-48 items-center justify-center bg-muted text-6xl font-light text-muted-foreground/50">{s.name[0]}</div>}
-          <div className="flex items-end justify-between gap-4 p-7"><div className="min-w-0"><p className="mono text-sm uppercase tracking-[0.12em] text-muted-foreground">{s.org}</p><h1 className="mt-2 text-[34px] font-medium leading-tight tracking-[-0.035em] sm:text-[40px]">{s.name}</h1><p className="mono mt-2 text-sm text-muted-foreground">{s.kind === "batch" && s.batchCode ? `Batch ${s.batchCode} · ` : ""}{p.id}</p></div>
-            {!old && <HeroQr id={p.id} />}</div>
+          <div className="flex items-end justify-between gap-4 p-7"><div className="min-w-0"><p className="mono text-sm uppercase tracking-[0.12em] text-muted-foreground">{s.org}</p><h1 className="mt-2 text-[34px] font-medium leading-tight tracking-[-0.035em] sm:text-[40px]">{s.name}</h1><p className="mono mt-2 text-sm text-muted-foreground">{s.kind === "batch" && s.batchCode ? `Batch ${s.batchCode} · ` : ""}{id}</p></div>
+            {!old && !embedded && <HeroQr id={id} />}</div>
         </div>
         <div className="grid items-start gap-4 md:grid-cols-2 [&>*]:min-w-0">
         <Sec icon={Package} title="Key facts"><dl><Row k="Product code" val={s.code} /><Row k="Production date" val={fmtDate(s.productionDate)} /><Row k="Dimensions" val={s.dimensions} /><Row k="Weight" val={s.weight} />{s.kind === "batch" && <><Row k="Batch" val={s.batchCode} /><Row k="Quantity" val={s.quantity} /></>}<Row k="Substances of concern" val={s.substances} /></dl></Sec>
@@ -79,10 +74,28 @@ export function PublicPassport({ id, search }: { id: string; search: string }) {
         {s.repair && <Sec icon={Wrench} title="Repair"><p className="text-sm">{s.repair}</p>{s.disassembly && <p className="mt-2 text-sm text-muted-foreground">{s.disassembly}</p>}</Sec>}
         {s.recycling.trim() && <Sec icon={Recycle} title="Recycling"><p className="text-sm">{s.recycling}</p></Sec>}
         </div>
-        {!old && <PassportQr id={p.id} />}
-        <p className="pt-2 text-center text-xs text-muted-foreground">Version {v.n}, published {fmtDate(v.publishedAt)}. Information is declared by the manufacturer.</p>
+        {!old && <PassportQr id={id} />}
+        <p className="pt-2 text-center text-xs text-muted-foreground">{publishedAt ? `Version ${n}, published ${fmtDate(publishedAt)}. ` : `Draft preview of version ${n}. `}Information is declared by the manufacturer.</p>
       </main>
-    {media && <MediaViewer m={media} onClose={() => setMedia(null)} />}
+      {media && <MediaViewer m={media} onClose={() => setMedia(null)} />}
+    </>
+  );
+}
+
+export function PublicPassport({ id, search }: { id: string; search: string }) {
+  const db = useDB();
+  const p = db.passports.find((x) => x.id === id);
+  useEffect(() => { if (p && p.status === "published" && !query(search).get("version")) bumpView(p.id); }, [p?.id]); // eslint-disable-line
+  if (!p) return <Notice title="Passport not available" body="We could not find a passport with this ID. Check the link or the QR code." icon={<Package className="size-6" />} />;
+  if (p.status === "revoked") return <Notice title="This passport has been withdrawn" body="The manufacturer withdrew this passport." icon={<Ban className="size-6" />} />;
+  const want = Number(query(search).get("version")) || latest(p).n;
+  const v = p.versions.find((x) => x.n === want) ?? latest(p);
+  const old = v.n !== latest(p).n;
+  const live = old ? [] : liveClaims(db, p.recordId); const arts = old ? [] : displayArtisans(db, p.recordId);
+  return (
+    <Page>
+      <PassportContent id={p.id} s={v.snapshot} n={v.n} publishedAt={v.publishedAt} old={old} claims={live} arts={arts}
+        notice={old ? <div className="rounded-2xl bg-warning-soft px-4 py-3 text-sm font-medium text-warning">This version has been superseded. <a className="underline" href={`/p/${p.id}`}>View the latest version</a></div> : null} />
     </Page>
   );
 }
