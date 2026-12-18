@@ -59,7 +59,7 @@ function Notifications() {
   const items = useMemo(() => {
     if (!me.wsId) return [];
     const out: { label: string; to: string }[] = [];
-    db.passports.filter((p) => p.wsId === me.wsId && needsReissue(db, p)).forEach((p) => out.push({ label: `${db.records.find((r) => r.id === p.recordId)?.name} needs reissue`, to: `/passports/${p.id}` }));
+    db.passports.filter((p) => p.wsId === me.wsId && needsReissue(db, p)).forEach((p) => out.push({ label: `${db.records.find((r) => r.id === p.recordId)?.name} needs reissue`, to: `/passports/${p.id}/compare` }));
     db.evidence.filter((e) => e.wsId === me.wsId && !e.archived && evidenceStatus(e) !== "valid").forEach((e) => out.push({ label: `${e.name} is ${evidenceStatus(e) === "expired" ? "expired" : "expiring soon"}`, to: "/evidence" }));
     db.claims.filter((c) => c.wsId === me.wsId && !c.archived && claimStatus(c, db) === "expired").forEach((c) => out.push({ label: `Claim lost its evidence: ${c.statement}`, to: "/claims" }));
     return out;

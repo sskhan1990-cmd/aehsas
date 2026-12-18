@@ -93,7 +93,7 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
               {draft ? <Chip tone="amber">Not public</Chip> : isLive ? <Chip tone="green">Live</Chip> : <Chip>Superseded</Chip>}
             </div>
             <div className="max-h-[780px] overflow-y-auto bg-white" tabIndex={0} aria-label="Passport preview">
-              <PassportContent embedded id={p.id} s={snap} n={draft ? cur.n + 1 : ver!.n} publishedAt={draft ? undefined : ver!.publishedAt} old={!isLive && !draft} claims={claims} arts={arts} />
+              <PassportContent embedded changed={draft ? new Set(d.map((x) => x.key)) : undefined} notice={!isLive && !draft ? <div className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">Claims and the people behind the product are not kept per version, so they are not shown for older versions.</div> : null} id={p.id} s={snap} n={draft ? cur.n + 1 : ver!.n} publishedAt={draft ? undefined : ver!.publishedAt} old={!isLive && !draft} claims={claims} arts={arts} />
             </div>
           </div>
           <div className="space-y-4">
@@ -141,7 +141,7 @@ function CompareBody({ p }: { p: Passport }) {
   const reissue = !!p && needsReissue(db, p);
   const [a, setA] = useState<Side>(sp.get("a") ?? "live");
   const [b, setB] = useState<Side>(sp.get("b") ?? (reissue ? "draft" : "prev"));
-  const [only, setOnly] = useState(true); const [ack, setAck] = useState(false); const [dis, setDis] = useState(false);
+  const [only, setOnly] = useState(false); const [ack, setAck] = useState(false); const [dis, setDis] = useState(false);
   const r = db.records.find((x) => x.id === p.recordId); const cur = latest(p);
   const resolve = (s: Side): { snap: Snapshot; label: string; n?: number } | null => {
     if (s === "draft") return next && reissue ? { snap: next, label: `Draft, version ${cur.n + 1}` } : null;

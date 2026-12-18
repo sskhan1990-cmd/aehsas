@@ -74,7 +74,7 @@ export function Dashboard() {
     ...records.filter((r) => checkRecord(db, r).some((i) => i.level === "blocking")).map((r) => ({ label: `${r.name} has a blocking check`, cta: "Fix", to: `/products/${r.id}`, tone: "red" as const })),
     ...lapsing.filter((e) => evidenceStatus(e) === "expired").map((e) => ({ label: `${e.name} has expired`, cta: "Renew", to: "/evidence", tone: "red" as const })),
     ...claims.filter((c) => claimStatus(c, db) === "expired").map((c) => ({ label: `"${c.statement}" has no valid evidence`, cta: "Fix", to: "/claims", tone: "red" as const })),
-    ...reissue.map((p) => ({ label: `${db.records.find((r) => r.id === p.recordId)?.name} has changes to reissue`, cta: "Review", to: `/passports/${p.id}`, tone: "amber" as const })),
+    ...reissue.map((p) => ({ label: `${db.records.find((r) => r.id === p.recordId)?.name} has changes to reissue`, cta: "Review", to: `/passports/${p.id}/compare`, tone: "amber" as const })),
     ...lapsing.filter((e) => evidenceStatus(e) === "expiring").map((e) => ({ label: `${e.name} expires in ${Math.max(0, daysFromNow(e.validUntil))} days`, cta: "Renew", to: "/evidence", tone: "amber" as const })),
     ...per.filter((x) => x.st.status === "ready").map((x) => ({ label: `${x.r.name} is ready to publish`, cta: "Publish", to: `/products/${x.r.id}`, tone: "grey" as const })),
   ];
@@ -93,7 +93,7 @@ export function Dashboard() {
     { key: "draft", title: "Draft", rows: per.filter((x) => x.st.status === "draft"), to: (x) => `/products/${x.r.id}` },
     { key: "ready", title: "Ready to publish", rows: per.filter((x) => x.st.status === "ready"), to: (x) => `/products/${x.r.id}` },
     { key: "pub", title: "Published", rows: per.filter((x) => (x.st.status === "published" || x.st.status === "revoked") && !x.st.reissue), to: (x) => x.st.passport ? `/passports/${x.st.passport.id}` : `/products/${x.r.id}` },
-    { key: "re", title: "Needs reissue", rows: per.filter((x) => x.st.reissue), to: (x) => `/passports/${x.st.passport!.id}` },
+    { key: "re", title: "Needs reissue", rows: per.filter((x) => x.st.reissue), to: (x) => `/passports/${x.st.passport!.id}/compare` },
   ];
   const Thumb = ({ r }: { r: ProductRecord }) => r.image ? <img src={r.image} alt="" className="size-10 shrink-0 rounded-lg object-cover" /> : <ProductVisual category={r.category} className="size-10 shrink-0 rounded-lg" iconClass="size-6" />;
 
