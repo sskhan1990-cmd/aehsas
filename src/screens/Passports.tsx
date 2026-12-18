@@ -34,55 +34,52 @@ export function Passports() {
   const sections = r ? [["Summary", !!r.name && !!r.category], ["Materials", r.materialIds.length > 0], ["Factory", !!r.factoryId], ["Artisans", r.artisanIds.length > 0], ["Evidence", evidenceForRecord(db, r).length > 0], ["Claims", claimsFor(db, r.id).length > 0]] as [string, boolean][] : [];
   return (
     <>
-      <PageHeader title="Passports" subtitle="Preview, share and manage the passport for each product and batch."
-        actions={p && <Button variant="outline" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />View public page</Button>} />
+      <PageHeader title="Passports" subtitle="Preview, share and manage the passport for each product and batch." />
       {w.passports.length === 0 ? <Card><Empty icon={<QrCode className="size-6" />} title="No passports yet" body="Publish a ready product to create its first passport." action={<Button onClick={() => navigate("/products")}>Go to products</Button>} /></Card> : (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-          <div>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:items-start">
+          <div className="lg:sticky lg:top-4">
             <ListToolbar stacked q={L.q} onQ={L.setQ} placeholder="Search name or ID" filters={[{ key: "s", label: "All statuses", options: [{ value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }, { value: "revoked", label: "Revoked" }] }]} values={L.values} onValue={L.setValue} count={shown.length} total={w.passports.length}
-              extra={<select aria-label="Sort passports" value={`${cur.key}:${cur.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }} className={cn(filterSelect, "w-full")}><option value="updated:desc">Recently published</option><option value="name:asc">Name A to Z</option><option value="views:desc">Most viewed</option></select>} />
-            
-            <ul className="space-y-3 lg:max-h-[calc(100vh-18rem)] lg:overflow-y-auto lg:pr-1" aria-label="Passports">
-              {shown.length === 0 && <li className="rounded-2xl border border-border px-6 py-10 text-center text-sm text-muted-foreground">No passports match.</li>}
-              {shown.map((x) => { const rr = rec(x.recordId); const on = x.id === p?.id; return (
-                <li key={x.id}><button aria-current={on} onClick={() => setSelId(x.id)} className={cn("block w-full rounded-2xl border p-4 text-left transition-colors", on ? "border-foreground bg-muted/50" : "border-border hover:bg-muted/40")}>
-                  <div className="flex items-center justify-between gap-2"><span className="mono truncate text-sm text-muted-foreground">{x.id}</span><Chip tone={x.status === "revoked" ? "red" : "navy"}>{x.status === "revoked" ? "Revoked" : "Published"}</Chip></div>
-                  <div className="mt-2.5 flex items-center gap-3">{rr?.image ? <img src={rr.image} alt="" className="size-11 shrink-0 rounded-xl object-cover" /> : <ProductVisual category={rr?.category} className="size-11 shrink-0 rounded-xl" iconClass="size-6" />}<div className="min-w-0"><p className="truncate text-base font-medium tracking-[-0.01em]">{rr?.name}</p>{needsReissue(db, x) && <p className="mt-0.5 flex items-center gap-1.5 text-sm text-warning"><RefreshCw className="size-3.5" />Needs reissue</p>}</div></div>
-                  <div className="mt-3 flex items-center gap-3"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-foreground" style={{ width: `${pct(rr)}%` }} /></div><span className="tnum text-xs text-muted-foreground">{pct(rr)}%</span></div>
+              extra={<select aria-label="Sort passports" value={`${cur.key}:${cur.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }} className={cn(filterSelect, "w-full")}><option value="updated:desc">Newest</option><option value="name:asc">Name A to Z</option><option value="views:desc">Most viewed</option></select>} />
+            <ul className="space-y-1.5 lg:max-h-[calc(100vh-17rem)] lg:overflow-y-auto" aria-label="Passports">
+              {shown.length === 0 && <li className="rounded-xl border border-border px-6 py-10 text-center text-sm text-muted-foreground">No passports match.</li>}
+              {shown.map((x) => { const rr = rec(x.recordId); const on = x.id === p?.id; const re = needsReissue(db, x); return (
+                <li key={x.id}><button aria-current={on} onClick={() => setSelId(x.id)} className={cn("flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition-colors", on ? "border-foreground bg-muted/50" : "border-transparent hover:bg-muted/50")}>
+                  {rr?.image ? <img src={rr.image} alt="" className="size-10 shrink-0 rounded-lg object-cover" /> : <ProductVisual category={rr?.category} className="size-10 shrink-0 rounded-lg" iconClass="size-6" />}
+                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{rr?.name}</span><span className="block truncate text-xs text-muted-foreground">v{latest(x).n} · {fmtDate(latest(x).publishedAt)}</span></span>
+                  {x.status === "revoked" ? <Chip tone="red">Revoked</Chip> : re ? <Chip tone="amber">Reissue</Chip> : <Chip tone="green">Live</Chip>}
                 </button></li>); })}
             </ul>
           </div>
           {p && r && (
-            <div className="min-w-0 space-y-5">
-              <Card className="overflow-hidden">
-                <div className="flex items-center justify-between border-b border-border px-7 py-5"><h2 className="text-lg font-medium">Passport preview</h2><span className="mono text-sm text-muted-foreground">{p.id}</span></div>
-                <div className="grid gap-6 p-7 md:grid-cols-[1fr_200px]">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Product</p><h3 className="text-2xl font-medium leading-tight tracking-[-0.01em]">{r.name}</h3>
-                    <div className="mt-5 grid grid-cols-2 gap-3">
-                      {[["Version", `v${latest(p).n}`], ["Last published", fmtDate(latest(p).publishedAt)], ["Readiness", `${pct(r)}%`], ["Public views", String(p.views)]].map(([k, v]) => <div key={k} className="rounded-2xl border border-border px-4 py-3"><p className="text-sm text-muted-foreground">{k}</p><p className="tnum mt-0.5 text-lg font-medium">{v}</p></div>)}
-                    </div>
-                    <ul className="mt-5 flex flex-wrap gap-2">{sections.map(([k, ok]) => <li key={k} className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm", ok ? "border-border" : "border-dashed border-border text-muted-foreground")}>{k}{ok ? <Check className="size-3.5" /> : <span className="text-xs">empty</span>}</li>)}</ul>
-                  </div>
-                  <div className="rounded-2xl border border-border p-5 text-center"><div role="img" aria-label="QR code for this passport" className="mx-auto aspect-square w-full max-w-[150px] [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: qrSvg }} /><p className="mono mt-3 text-xs text-muted-foreground">{r.kind === "batch" ? "Batch QR" : "Product QR"}</p></div>
+            <Card className="min-w-0 overflow-hidden">
+              <div className="flex flex-wrap items-start justify-between gap-4 p-6">
+                <div className="flex min-w-0 items-center gap-4">
+                  {r.image ? <img src={r.image} alt="" className="size-14 shrink-0 rounded-xl object-cover" /> : <ProductVisual category={r.category} className="size-14 shrink-0 rounded-xl" iconClass="size-8" />}
+                  <div className="min-w-0"><h2 className="truncate text-xl font-semibold tracking-[-0.02em]">{r.name}</h2><p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"><span className="mono">{p.id}</span><span aria-hidden>·</span><span>{r.kind === "batch" ? "Batch" : "Product"}</span></p></div>
                 </div>
-                {needsReissue(db, p) && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-warning-soft px-7 py-4 text-sm text-warning"><span className="inline-flex items-center gap-2 font-medium"><RefreshCw className="size-4" />This passport has changes that are not public yet.</span><Button size="sm" onClick={() => navigate(`/passports/${p.id}`)}>Review changes</Button></div>}
-                <div className="flex flex-wrap gap-2 border-t border-border px-7 py-5">
-                  <Button variant="outline" onClick={() => setQr(true)}><Download className="size-4" />QR and label</Button>
-                  <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(publicLink(p.id)); toast.success("Link copied"); }}><Copy className="size-4" />Copy link</Button>
-                  <Button variant="outline" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />Public page</Button>
-                  <Button className="sm:ml-auto" onClick={() => navigate(`/passports/${p.id}`)}>Manage versions</Button>
+                <Button onClick={() => navigate(`/passports/${p.id}`)}>Manage versions</Button>
+              </div>
+              {needsReissue(db, p) && <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border bg-warning-soft px-6 py-3 text-sm text-warning"><span className="inline-flex items-center gap-2 font-medium"><RefreshCw className="size-4" />This passport has changes that are not public yet.</span><Button size="sm" onClick={() => navigate(`/passports/${p.id}`)}>Review changes</Button></div>}
+              <div className="grid gap-6 border-t border-border p-6 md:grid-cols-[minmax(0,1fr)_176px]">
+                <div className="min-w-0 space-y-5">
+                  <div><p className="mb-1.5 text-sm font-medium">Public link</p>
+                    <div className="flex items-center gap-2"><div className="mono min-w-0 flex-1 truncate rounded-xl border border-border bg-muted/50 px-3.5 py-2.5 text-sm">{publicLink(p.id)}</div>
+                      <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(publicLink(p.id)); toast.success("Link copied"); }}><Copy className="size-4" />Copy</Button>
+                      <Button variant="outline" size="icon" aria-label="Open public page" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" /></Button></div>
+                    <p className="mt-1.5 text-xs text-muted-foreground">Anyone with the link or QR sees the latest published version. The link never changes.</p></div>
+                  <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+                    {[["Version", `v${latest(p).n}`], ["Last published", fmtDate(latest(p).publishedAt)], ["Readiness", `${pct(r)}%`], ["Public views", String(p.views)]].map(([k, v]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="tnum mt-0.5 font-medium">{v}</dd></div>)}
+                  </dl>
+                  <div><p className="mb-2 text-sm font-medium">Included in this passport</p>
+                    <ul className="flex flex-wrap gap-2">{sections.map(([k, ok]) => <li key={k} className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm", ok ? "border-border" : "border-dashed border-border text-muted-foreground")}>{k}{ok ? <Check className="size-3.5" /> : <span className="text-xs">empty</span>}</li>)}</ul></div>
                 </div>
-              </Card>
-              <Card className="p-7">
-                <h2 className="text-lg font-medium">Publishing</h2><p className="mt-1 text-sm text-muted-foreground">Anyone with the link or QR can view the current version. The link never changes between versions.</p>
-                <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                  {[["Public link", "Live", p.status === "published"], ["Versions", `${p.versions.length} published`, true], ["Compliance pack", "Build from this passport", true]].map(([k, v, on], i) => (
-                    <button key={String(k)} onClick={() => i === 2 ? navigate(`/packs?select=${p.id}`) : i === 1 ? navigate(`/passports/${p.id}`) : undefined} className={cn("rounded-2xl border p-4 text-left transition-colors hover:bg-muted/50", i === 0 && on ? "border-foreground bg-muted/40" : "border-border")}>
-                      <p className="font-medium">{k}</p><p className="mt-1 text-sm text-muted-foreground">{v}</p></button>))}
+                <div className="text-center">
+                  <div role="img" aria-label="QR code for this passport" className="mx-auto aspect-square w-full max-w-[160px] rounded-xl border border-border p-3 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+                  <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => setQr(true)}><Download className="size-4" />QR and label</Button>
+                  <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={() => navigate(`/packs?select=${p.id}`)}>Compliance pack</Button>
                 </div>
-              </Card>
-            </div>
+              </div>
+            </Card>
           )}
         </div>
       )}
