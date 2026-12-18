@@ -44,11 +44,11 @@ export function Products() {
   return (
     <>
       <PageHeader title="Products" subtitle="Products and batches in one list. Each gets its own passport."
-        actions={<div className="flex gap-2"><Button variant="outline" disabled={!w.canWrite} onClick={() => navigate("/import")}><Upload className="size-4" />Import</Button><Button disabled={!w.canWrite} onClick={() => setAdd(true)}><Plus className="size-4" />New product</Button></div>} />
+        actions={<div className="flex gap-2"><Button variant="outline" disabled={!w.canWrite} onClick={() => navigate("/import")}><Upload className="size-4" />Import</Button><Button disabled={!w.canWrite} onClick={() => setAdd(true)}><Plus className="size-4" />Add product</Button></div>} />
       {w.records.length > 0 && <ListToolbar q={L.q} onQ={L.setQ} placeholder="Search products" filters={[{ key: "s", label: "All statuses", options: [{ value: "draft", label: "Draft" }, { value: "ready", label: "Ready to publish" }, { value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }] }, { key: "c", label: "All categories", options: optionsOf(base, (r) => r.category) }, { key: "k", label: "All types", options: [{ value: "product", label: "Products" }, { value: "batch", label: "Batches" }] }]}
         values={L.values} onValue={L.setValue} count={shown.length} total={base.length}
         extra={<>{sortSelect}{toggle}<Checkbox checked={showArchived} onChange={setShowArchived} label="Archived" /></>} />}
-      {w.records.length === 0 ? <Card><Empty title="Create your first product" body="Add a product or a batch, fill the readiness checklist, then publish a passport." action={w.canWrite ? <Button onClick={() => setAdd(true)}><Plus className="size-4" />New product</Button> : undefined} /></Card>
+      {w.records.length === 0 ? <Card><Empty title="Add your first product" body="Add a product or a batch, fill the readiness checklist, then publish a passport." action={w.canWrite ? <Button onClick={() => setAdd(true)}><Plus className="size-4" />Add product</Button> : undefined} /></Card>
         : shown.length === 0 ? <Card><div className="px-6 py-16 text-center"><p className="font-semibold">Nothing matches</p><p className="mt-1 text-sm text-muted-foreground">Try a different search or clear the filters.</p></div></Card>
         : view === "grid" ? (
           <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-label="Products and batches">
@@ -87,7 +87,7 @@ function AddRecord({ open, onClose }: { open: boolean; onClose: () => void }) {
   const go = () => { if (!name.trim()) return setErr("Give it a name."); const id = createRecord(kind, name.trim(), cat); if (id) { onClose(); navigate(`/products/${id}`); } };
   return (
     <Modal open={open} onClose={onClose} dirty={!!name.trim()} title="Add product or batch" description="This choice cannot be changed later."
-      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={go}>Create and continue</Button></>}>
+      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={go}>Add and continue</Button></>}>
       <div className="space-y-5">
         <div className="grid grid-cols-2 gap-3">
           {(["product", "batch"] as const).map((k) => (

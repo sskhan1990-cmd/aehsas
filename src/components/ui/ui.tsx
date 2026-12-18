@@ -12,9 +12,9 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(({ variant = "prim
     className={cn(
       "inline-flex items-center justify-center gap-2 rounded-xl font-medium whitespace-nowrap transition-colors active:scale-[0.99] disabled:pointer-events-none",
       size === "sm" ? "h-9 px-4 text-sm" : size === "lg" ? "h-11 px-6 text-base" : size === "icon" ? "size-10 p-0 text-sm" : "h-10 px-5 text-sm",
-      variant === "primary" && "bg-primary text-white hover:bg-primary-hover disabled:bg-[#919191]",
+      variant === "primary" && "bg-primary text-white hover:bg-primary-hover hover:shadow-md disabled:bg-[#919191]",
       variant === "navy" && "bg-white text-foreground hover:bg-white/90",
-      variant === "outline" && "border border-border bg-white text-foreground hover:bg-muted disabled:text-muted-foreground disabled:opacity-60",
+      variant === "outline" && "border border-border bg-white text-foreground hover:border-foreground/30 hover:bg-muted disabled:text-muted-foreground disabled:opacity-60",
       variant === "secondary" && "bg-muted text-foreground hover:bg-[#ececec] disabled:text-muted-foreground disabled:opacity-60",
       variant === "ghost" && "text-foreground hover:bg-muted disabled:text-muted-foreground disabled:opacity-60",
       variant === "danger" && "bg-destructive text-white hover:opacity-90 disabled:bg-[#919191]",

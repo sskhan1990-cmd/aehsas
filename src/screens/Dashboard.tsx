@@ -82,7 +82,7 @@ export function Dashboard() {
   const steps = [
     { label: "Add a factory", done: w.factories.some((f) => !f.archived), to: "/factories" },
     { label: "Add a material", done: w.materials.some((m) => !m.archived), to: "/materials" },
-    { label: "Create a product", done: w.records.length > 0, to: "/products" },
+    { label: "Add a product", done: w.records.length > 0, to: "/products" },
     { label: "Make a product ready", done: w.records.some((r) => isReady(r)), to: "/products" },
     { label: "Publish your first passport", done: w.passports.length > 0, to: "/passports" },
   ];
@@ -108,7 +108,7 @@ export function Dashboard() {
     <div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div><h1 className="text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{greet()}{first ? `, ${first}` : ""}</h1><p className="mt-1 text-sm text-muted-foreground">{status}</p></div>
-        <div className="flex gap-2"><Button variant="outline" onClick={() => navigate("/passports")}>View passports</Button><Button disabled={!w.canWrite} onClick={() => navigate("/products?new=1")}>New product</Button></div>
+        <div className="flex gap-2"><Button variant="outline" onClick={() => navigate("/passports")}>View passports</Button><Button disabled={!w.canWrite} onClick={() => navigate("/products?new=1")}>Add product</Button></div>
       </div>
 
       {!complete && (
@@ -127,7 +127,7 @@ export function Dashboard() {
           <ul className="divide-y divide-border border-t border-border">
             {acts.length === 0 && <li className="flex flex-col items-center gap-2 px-5 py-12 text-center"><span className="flex size-10 items-center justify-center rounded-full bg-success-soft text-success"><Check className="size-5" /></span><p className="font-medium">All clear</p><p className="text-sm text-muted-foreground">Nothing needs your attention right now.</p></li>}
             {acts.slice(0, 6).map((a, i) => (
-              <li key={i}><button onClick={() => navigate(a.to)} className="group flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-muted/50">
+              <li key={i}><button onClick={() => navigate(a.to)} className="group flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-muted">
                 <span aria-hidden className={cn("size-2 shrink-0 rounded-full", a.tone === "red" ? "bg-destructive" : a.tone === "amber" ? "bg-warning" : "bg-muted-foreground/40")} />
                 <span className="min-w-0 flex-1 truncate">{a.label}</span>
                 <span className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground group-hover:text-foreground">{a.cta}<ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" /></span></button></li>))}
@@ -154,7 +154,7 @@ export function Dashboard() {
                 <ul className="space-y-2 rounded-xl bg-muted/60 p-2">
                   {c.rows.length === 0 && <li className="px-2 py-6 text-center text-sm text-muted-foreground">None</li>}
                   {c.rows.slice(0, 4).map((x) => (
-                    <li key={x.r.id}><button onClick={() => navigate(c.to(x))} title={x.items.filter((i) => !i.ok).map((i) => i.label).join(", ") ? `Missing: ${x.items.filter((i) => !i.ok).map((i) => i.label).join(", ")}` : "Complete"} className="flex w-full items-center gap-3 rounded-lg border border-border bg-white p-2.5 text-left transition hover:border-foreground/40">
+                    <li key={x.r.id}><button onClick={() => navigate(c.to(x))} title={x.items.filter((i) => !i.ok).map((i) => i.label).join(", ") ? `Missing: ${x.items.filter((i) => !i.ok).map((i) => i.label).join(", ")}` : "Complete"} className="flex w-full items-center gap-3 rounded-lg border border-border bg-white p-2.5 text-left transition hover:border-foreground/40 hover:shadow-sm">
                       <Thumb r={x.r} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{x.r.name}</span><span className="block truncate text-xs text-muted-foreground">{x.st.status === "revoked" ? "Revoked" : x.pct === 100 ? "Complete" : `${x.items.filter((i) => !i.ok).length} to do`}</span></span>
                       {x.st.status !== "revoked" && <Mini pct={x.pct} />}</button></li>))}
                   {c.rows.length > 4 && <li><button onClick={() => navigate("/products")} className="w-full px-2 py-1.5 text-center text-sm text-muted-foreground hover:text-foreground">{c.rows.length - 4} more</button></li>}
