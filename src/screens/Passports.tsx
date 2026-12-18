@@ -66,8 +66,7 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
   return (
     <>
       <button onClick={() => navigate("/passports")} className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Passports</button>
-      <PageHeader title={r?.name ?? p.id} subtitle={`${p.id}  ·  Version ${cur.n}, published ${fmtDate(cur.publishedAt)}`} actions={<>
-        <PassportChip p={p} />
+      <PageHeader title={r?.name ?? p.id} subtitle={<span className="flex flex-wrap items-center gap-x-3 gap-y-2"><PassportChip p={p} /><span><span className="mono">{p.id}</span>  ·  Version {cur.n}, published {fmtDate(cur.publishedAt)}</span></span>} actions={<>
         <Button variant="outline" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />Open</Button>
         <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(link); toast.success("Link copied"); }}><Copy className="size-4" />Copy link</Button>
         {canReissue && <Button variant="accent" onClick={() => navigate(`/passports/${p.id}/compare`)}><RefreshCw className="size-4" />Reissue as version {cur.n + 1}</Button>}
@@ -82,7 +81,7 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
         {p.status === "revoked" && <Banner tone="red"><Ban className="size-4" />Revoked {fmtDate(p.revokedAt)}. Reason: {p.revokeReason}. The public page shows a withdrawn notice.</Banner>}
         {reissue && !compare && <Banner tone="amber" action={<Button size="sm" onClick={() => navigate(`/passports/${p.id}/compare`)}>Compare changes</Button>}><RefreshCw className="size-4" />This passport has {d.length} unpublished change{d.length > 1 ? "s" : ""}. The public page still shows version {cur.n}.</Banner>}
         <div className="flex flex-wrap items-center justify-between gap-3"><ViewToggle id={p.id} on={!!compare} />
-          {!compare && <div className="w-full sm:w-72"><Select aria-label="Version to preview" value={draft ? "draft" : String(ver!.n)} onChange={(e) => setPick(e.target.value)}>
+          {!compare && <div className="w-full sm:w-72"><Select aria-label="Version to preview" className="h-10 text-sm" value={draft ? "draft" : String(ver!.n)} onChange={(e) => setPick(e.target.value)}>
             {reissue && <option value="draft">Draft, not published yet</option>}
             {[...p.versions].reverse().map((v) => <option key={v.n} value={v.n}>{v.n === cur.n ? `Live, version ${v.n}` : `Version ${v.n}, ${fmtDate(v.publishedAt)}`}</option>)}
           </Select></div>}</div>
@@ -162,9 +161,9 @@ function CompareBody({ p }: { p: Passport }) {
       <div className="space-y-4">
         <Card className="sticky top-0 z-10 overflow-hidden">
           <div className="grid gap-3 p-4 md:grid-cols-[200px_1fr_1fr] md:items-end">
-            <div className="flex h-12 items-center gap-3"><Toggle checked={only} onChange={setOnly} label="Hide common specs" /><span className="text-sm font-medium">Hide common specs</span></div>
-            <Field label="Compare">{(x) => <Select {...x} value={norm(a)} onChange={(e) => setA(e.target.value)}>{opts}</Select>}</Field>
-            <Field label="With">{(x) => <Select {...x} value={norm(b)} onChange={(e) => setB(e.target.value)}>{opts}</Select>}</Field>
+            <div className="flex h-10 items-center gap-3"><Toggle checked={only} onChange={setOnly} label="Hide common specs" /><span className="text-sm font-medium">Hide common specs</span></div>
+            <Field label="Compare">{(x) => <Select {...x} className="h-10 text-sm" value={norm(a)} onChange={(e) => setA(e.target.value)}>{opts}</Select>}</Field>
+            <Field label="With">{(x) => <Select {...x} className="h-10 text-sm" value={norm(b)} onChange={(e) => setB(e.target.value)}>{opts}</Select>}</Field>
           </div>
           <p className="border-t border-border bg-muted/50 px-4 py-2.5 text-sm text-muted-foreground" role="status">{keys.size === 0 ? "These two are identical." : `${keys.size} of ${total} fields differ.`}{only && keys.size < total ? " Showing only what differs." : ""}</p>
         </Card>

@@ -226,9 +226,9 @@ export function Avatar({ name, src, size = 36 }: { name: string; src?: string; s
     : <span style={{ width: size, height: size, fontSize: size * 0.36 }} className="inline-flex shrink-0 items-center justify-center rounded-full bg-muted font-medium text-foreground">{ini}</span>;
 }
 
-export const PageHeader = ({ title, subtitle, actions, eyebrow }: { title: string; subtitle?: string; actions?: ReactNode; eyebrow?: null }) => (
+export const PageHeader = ({ title, subtitle, actions, eyebrow }: { title: string; subtitle?: ReactNode; actions?: ReactNode; eyebrow?: null }) => (
   <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-    <div><h1 className="flex min-h-12 items-center text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{title}</h1>{subtitle && <p className="max-w-2xl text-sm text-muted-foreground">{subtitle}</p>}</div>
+    <div><h1 className="flex min-h-12 items-center text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{title}</h1>{subtitle && <div className="max-w-2xl text-sm text-muted-foreground">{subtitle}</div>}</div>
     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
   </div>
 );

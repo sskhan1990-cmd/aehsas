@@ -67,12 +67,12 @@ function Team() {
   const bad = !/^\S+@\S+\.\S+$/.test(email);
   return (
     <>
-      <ListToolbar q={tq} onQ={setTq} placeholder="Search members" filters={[{ key: "r", label: "Role", options: (Object.keys(ROLE_LABEL) as Role[]).map((r) => ({ value: r, label: ROLE_LABEL[r] })) }]} values={{ r: tr }} onValue={(_, v) => setTr(v)} count={w.users.filter((u) => (!tr || u.role === tr) && `${u.name} ${u.email}`.toLowerCase().includes(tq.toLowerCase())).length} total={w.users.length} extra={<Button disabled={!w.canWrite} onClick={() => { setEmail(""); setInv(true); }}><UserPlus className="size-4" />Invite member</Button>} />
+      <ListToolbar q={tq} onQ={setTq} placeholder="Search members" filters={[{ key: "r", label: "Role", options: (Object.keys(ROLE_LABEL) as Role[]).map((r) => ({ value: r, label: ROLE_LABEL[r] })) }]} values={{ r: tr }} onValue={(_, v) => setTr(v)} count={w.users.filter((u) => (!tr || u.role === tr) && `${u.name} ${u.email}`.toLowerCase().includes(tq.toLowerCase())).length} total={w.users.length} extra={<Button size="sm" disabled={!w.canWrite} onClick={() => { setEmail(""); setInv(true); }}><UserPlus className="size-4" />Invite member</Button>} />
       <Card className="divide-y divide-border">
         {w.users.filter((u) => (!tr || u.role === tr) && `${u.name} ${u.email}`.toLowerCase().includes(tq.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name)).map((u) => (
           <div key={u.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
             <Avatar name={u.name} /><div className="min-w-0 flex-1"><p className="font-semibold">{u.name}{u.id === w.me.user?.id && <span className="ml-2 text-xs font-normal text-muted-foreground">You</span>}</p><p className="text-sm text-muted-foreground">{u.email}</p></div>
-            <Select aria-label={`Role for ${u.name}`} className="w-36" disabled={!w.canWrite || u.id === w.me.user?.id} value={u.role} onChange={(e) => setMemberRole(u.id, e.target.value as Role)}>{(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</Select>
+            <Select aria-label={`Role for ${u.name}`} className="h-10 w-36 text-sm" disabled={!w.canWrite || u.id === w.me.user?.id} value={u.role} onChange={(e) => setMemberRole(u.id, e.target.value as Role)}>{(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</Select>
             <Button size="sm" variant="ghost" aria-label={`Remove ${u.name}`} disabled={!w.canWrite || u.id === w.me.user?.id} onClick={() => removeMember(u.id)}><Trash2 className="size-4" /></Button>
           </div>
         ))}
