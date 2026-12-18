@@ -211,7 +211,7 @@ export function ProductEditor({ id }: { id: string }) {
               ))}</ul></div>}
             <div className="mt-5 space-y-2">
               <Button className="w-full" variant="outline" disabled={locked || !dirty} onClick={doSave}>{dirty ? "Save draft" : "Saved"}</Button>
-              <Button className="w-full" disabled={locked || missing.length > 0 || stops.length > 0 || !!codeErr || (st.passport && st.passport.status === "published" && !st.reissue && !dirty)} title={missing.length ? `Missing: ${missing.map((m) => m.label).join(", ")}` : undefined}
+              <Button variant="accent" className="w-full" disabled={locked || missing.length > 0 || stops.length > 0 || !!codeErr || (st.passport && st.passport.status === "published" && !st.reissue && !dirty)} title={missing.length ? `Missing: ${missing.map((m) => m.label).join(", ")}` : undefined}
                 onClick={() => { if (dirty && !doSave()) return; setPub(true); }}><Rocket className="size-4" />{st.passport ? "Reissue passport" : "Publish"}</Button>
               {missing.length > 0 && <p className="flex gap-1.5 text-xs text-muted-foreground"><AlertCircle className="mt-0.5 size-3.5 shrink-0" />{stops.length > 0 ? "Publish is blocked until the checks above are fixed." : "Publish unlocks when every required item is done."}</p>}
               {st.reissue && <p className="text-xs font-medium text-warning">Public fields changed since the last version.</p>}
@@ -236,7 +236,7 @@ function PublishDialog({ open, onClose, recordId, name, reissue }: { open: boole
   const go = () => { setBusy(true); setErr(""); setTimeout(() => { const r = publish(recordId, ack); setBusy(false); if (r.ok) setDone(r.passportId!); else { setErr(r.error ?? "Publishing failed. Your live passport is unchanged."); toast.error("Publishing failed"); } }, 350); };
   return (
     <Modal open={open} onClose={onClose} title={done ? "Passport is live" : reissue ? "Reissue passport" : "Publish passport"} description={done ? undefined : name}
-      footer={done ? <><Button variant="outline" onClick={() => { onClose(); navigate(`/passports/${done}`); }}>Open passport</Button><Button onClick={onClose}>Done</Button></> : <><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!ack || busy} onClick={go}>{busy ? "Publishing" : reissue ? "Reissue" : "Publish"}</Button></>}>
+      footer={done ? <><Button variant="outline" onClick={() => { onClose(); navigate(`/passports/${done}`); }}>Open passport</Button><Button onClick={onClose}>Done</Button></> : <><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="accent" disabled={!ack || busy} onClick={go}>{busy ? "Publishing" : reissue ? "Reissue" : "Publish"}</Button></>}>
       {done ? (
         <div className="space-y-3 text-sm"><div className="flex items-center gap-3 rounded-2xl bg-success-soft p-4 text-success"><Check className="size-5" strokeWidth={3} /><b>Version published</b></div>
           <p className="text-muted-foreground">Public link</p><p className="mono break-all rounded-xl bg-muted px-3 py-2">{(location.hostname === "passport.aehsas.io" ? "passport.aehsas.io" : location.host)}/p/{done}</p></div>

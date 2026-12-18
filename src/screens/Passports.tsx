@@ -8,8 +8,10 @@ import { useWs, PassportChip } from "./common";
 import type { ProductRecord } from "@/lib/types";
 import { navigate } from "@/lib/router";
 import { dismissReissue, publish, revoke } from "@/lib/store";
-import { canManage, claimsFor, evidenceForRecord, readinessItems, fmtDate, fmtDateTime, latest, needsReissue, passportDiff, ROLE_LABEL } from "@/lib/rules";
-import { Banner, Button, Card, Chip, Confirm, Empty, Field, ListToolbar, filterSelect, Modal, PageHeader, Select, Textarea, cn, useListState } from "@/components/ui/ui";
+import { canManage, claimsFor, evidenceForRecord, readinessItems, fmtDate, fmtDateTime, buildSnapshot, latest, needsReissue, passportDiff, ROLE_LABEL } from "@/lib/rules";
+import { FIELD_LABELS } from "@/lib/rules";
+import type { Passport, Snapshot } from "@/lib/types";
+import { Banner, Segmented, Button, Card, Chip, Confirm, Empty, Field, ListToolbar, filterSelect, Modal, PageHeader, Select, Textarea, cn, useListState } from "@/components/ui/ui";
 
 /** One public address for every QR, label, PDF and copy button. Uses the canonical domain only when it is the live host. */
 export const publicBase = () => (typeof location !== "undefined" && location.hostname === "passport.aehsas.io" ? "https://passport.aehsas.io" : typeof location !== "undefined" ? location.origin : "https://passport.aehsas.io");
@@ -131,10 +133,7 @@ export function PassportDetail({ id }: { id: string }) {
         </Card>
       </div>
       <QrDialog open={qr} onClose={() => setQr(false)} id={p.id} name={r?.name ?? ""} />
-      <Modal open={diff} onClose={() => setDiff(false)} wide title="Review changes" description={`Changes since version ${latest(p).n}`}
-        footer={<><Button variant="outline" onClick={() => { setDiff(false); setDis(true); }} disabled={!w.canWrite}>Dismiss</Button><Button disabled={!w.canWrite} onClick={doReissue}>Reissue as version {latest(p).n + 1}</Button></>}>
-        <div className="space-y-3">{d.map((x) => <div key={x.key} className="rounded-2xl border border-border p-3 text-sm"><p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{x.label}</p><p className="mt-1 text-muted-foreground line-through">{x.from}</p><p className="font-semibold text-success">{x.to}</p></div>)}</div>
-      </Modal>
+      <ReviewChanges open={diff} onClose={() => setDiff(false)} p={p} d={d} canWrite={w.canWrite} onDismiss={() => { setDiff(false); setDis(true); }} onReissue={doReissue} />
       <Confirm open={dis} onClose={() => setDis(false)} title="Dismiss these changes?" confirmLabel="Dismiss" reason="Reason" body={<p>The public passport stays at version {latest(p).n}. The flag returns if the data changes again.</p>} onConfirm={(reason) => { dismissReissue(p.id, reason); toast.success("Changes dismissed"); }} />
       <Confirm open={rev} onClose={() => setRev(false)} title="Revoke this passport?" confirmLabel="Revoke passport" danger reason="Reason for revoking" body={<p>The public page will show that the manufacturer withdrew this passport. This cannot be undone.</p>} onConfirm={(reason) => revoke(p.id, reason)} />
     </>
@@ -164,3 +163,67 @@ function QrDialog({ open, onClose, id, name }: { open: boolean; onClose: () => v
   );
 }
 void Textarea;
+
+const GROUPS: { title: string; keys: (keyof Snapshot)[] }[] = [
+  { title: "Product", keys: ["name", "category", "code", "image", "productionDate", "dimensions", "weight", "quantity", "batchCode"] },
+  { title: "Where and what it is made from", keys: ["factory", "factoryCountry", "materials"] },
+  { title: "Safety, care and end of life", keys: ["substances", "care", "recycling", "repair", "disassembly"] },
+];
+
+function Val({ k, v, tone }: { k: keyof Snapshot; v: unknown; tone?: "old" | "new" }) {
+  const cls = tone === "old" ? "text-muted-foreground line-through decoration-muted-foreground/60" : tone === "new" ? "font-medium text-success" : "text-foreground";
+  if (k === "image") return v ? <img src={String(v)} alt="" className={cn("size-16 rounded-xl border border-border object-cover", tone === "old" && "opacity-50")} /> : <span className="text-muted-foreground">No image</span>;
+  if (k === "materials") {
+    const m = (v as Snapshot["materials"]) ?? [];
+    if (!m.length) return <span className="text-muted-foreground">None</span>;
+    return <ul className="space-y-1">{m.map((x, i) => <li key={i} className={cls}>{x.name}<span className="text-muted-foreground no-underline"> · {x.type}{x.origin ? ` · ${x.origin}` : ""}</span></li>)}</ul>;
+  }
+  const t = String(v ?? "").trim();
+  return t ? <span className={cn("whitespace-pre-wrap", cls)}>{t}</span> : <span className="text-muted-foreground">None</span>;
+}
+
+function ReviewChanges({ open, onClose, p, d, canWrite, onDismiss, onReissue }: { open: boolean; onClose: () => void; p: Passport; d: { key: string }[]; canWrite: boolean; onDismiss: () => void; onReissue: () => void }) {
+  const [view, setView] = useState<"changed" | "all">("changed");
+  useEffect(() => { if (open) setView("changed"); }, [open]);
+  const cur = latest(p).snapshot; const keys = new Set(d.map((x) => x.key));
+  const next = useWsNext(p);
+  const total = GROUPS.reduce((n, g) => n + g.keys.length, 0);
+  const groups = GROUPS.map((g) => ({ ...g, keys: g.keys.filter((k) => view === "all" || keys.has(k)) })).filter((g) => g.keys.length);
+  return (
+    <Modal open={open} onClose={onClose} wide="full" title="Review changes" description={`Compare what is public now (version ${latest(p).n}) with what version ${latest(p).n + 1} will show.`}
+      footer={<><Button variant="outline" onClick={onDismiss} disabled={!canWrite}>Dismiss changes</Button><Button variant="accent" disabled={!canWrite} onClick={onReissue}>Reissue as version {latest(p).n + 1}</Button></>}>
+      <div className="sticky -top-5 z-10 -mx-6 -mt-5 mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-white px-6 py-3">
+        <Segmented label="What to show" value={view} onChange={setView} options={[{ value: "changed", label: "Changed information", count: keys.size }, { value: "all", label: "All information", count: total }]} />
+        <p className="text-sm text-muted-foreground">{keys.size} of {total} fields changed</p>
+      </div>
+      <div className="hidden grid-cols-[180px_1fr_1fr] gap-6 px-1 pb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground md:grid"><span />
+        <span>Public now, version {latest(p).n}</span><span>Version {latest(p).n + 1}</span></div>
+      <div className="space-y-6">
+        {groups.map((g) => (
+          <section key={g.title}>
+            <h3 className="mb-2 text-sm font-semibold">{g.title}</h3>
+            <div className="divide-y divide-border rounded-2xl border border-border">
+              {g.keys.map((k) => {
+                const ch = keys.has(k);
+                return (
+                  <div key={k} className={cn("grid gap-x-6 gap-y-2 px-4 py-3.5 text-sm md:grid-cols-[180px_1fr_1fr]", ch && "bg-warning-soft/50")}>
+                    <div className="flex items-start gap-2"><span className="text-muted-foreground">{FIELD_LABELS[k]}</span>{ch && <Chip tone="amber">Changed</Chip>}</div>
+                    {ch ? (<>
+                      <div><p className="mb-1 text-xs text-muted-foreground md:hidden">Public now</p><Val k={k} v={cur[k]} tone="old" /></div>
+                      <div><p className="mb-1 text-xs text-muted-foreground md:hidden">Version {latest(p).n + 1}</p><Val k={k} v={next?.[k]} tone="new" /></div>
+                    </>) : <div className="md:col-span-2"><Val k={k} v={cur[k]} /></div>}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+        {!groups.length && <p className="py-10 text-center text-sm text-muted-foreground">Nothing has changed.</p>}
+      </div>
+    </Modal>
+  );
+}
+function useWsNext(p: Passport): Snapshot | undefined {
+  const { db } = useWs(); const r = db.records.find((x) => x.id === p.recordId);
+  return r ? buildSnapshot(db, r) : undefined;
+}

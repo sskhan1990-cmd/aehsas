@@ -5,7 +5,7 @@ import { twMerge } from "tailwind-merge";
 
 export const cn = (...a: Parameters<typeof clsx>) => twMerge(clsx(a));
 
-type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "outline" | "secondary" | "ghost" | "danger" | "link" | "navy"; size?: "sm" | "md" | "lg" | "icon" };
+type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "accent" | "outline" | "secondary" | "ghost" | "danger" | "link" | "navy"; size?: "sm" | "md" | "lg" | "icon" };
 /** Follows the design system: Primary, Outline, Secondary, Ghost, Destructive, Link. Sizes Small, Default, Large, Icon. */
 export const Button = forwardRef<HTMLButtonElement, BtnProps>(({ variant = "primary", size = "md", className, type = "button", ...p }, ref) => (
   <button ref={ref} type={type} {...p}
@@ -14,6 +14,7 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(({ variant = "prim
       size === "sm" ? "h-9 gap-1.5 px-3.5 text-sm" : size === "lg" ? "h-11 px-5 text-base" : size === "icon" ? "size-10 p-0 text-sm" : "h-10 px-4 text-sm",
       // Primary: solid dark. One per screen, the main action.
       variant === "primary" && "bg-primary text-white hover:bg-primary-hover hover:shadow-md active:bg-black active:shadow-none disabled:bg-[#b8b8b8]",
+      variant === "accent" && "bg-coral text-white hover:bg-[#e00b41] hover:shadow-md active:bg-[#c70a3a] active:shadow-none disabled:bg-[#b8b8b8]",
       variant === "navy" && "bg-white text-foreground hover:bg-white/90",
       // Secondary: outline. Supporting actions next to a primary.
       variant === "outline" && "border border-[#d4d4d4] bg-white text-foreground hover:border-foreground hover:bg-muted active:bg-[#ececec] disabled:border-border disabled:text-muted-foreground disabled:opacity-60",
@@ -115,7 +116,7 @@ function useDialog(open: boolean, onClose: () => void) {
   return ref;
 }
 
-export function Modal({ open, onClose, title, description, children, footer, wide, dirty }: { open: boolean; onClose: () => void; title: string; description?: string; children: ReactNode; footer?: ReactNode; wide?: boolean; dirty?: boolean }) {
+export function Modal({ open, onClose, title, description, children, footer, wide, dirty }: { open: boolean; onClose: () => void; title: string; description?: string; children: ReactNode; footer?: ReactNode; wide?: boolean | "full"; dirty?: boolean }) {
   const [ask, setAsk] = useState(false);
   const tryClose = () => (dirty ? setAsk(true) : onClose());
   useEffect(() => { if (!open) setAsk(false); }, [open]);
@@ -124,12 +125,12 @@ export function Modal({ open, onClose, title, description, children, footer, wid
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 animate-in fade-in sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && tryClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} className={cn("relative flex max-h-[92vh] w-full flex-col rounded-t-3xl bg-white shadow-2xl animate-in slide-in-from-bottom-4 sm:rounded-3xl", wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} className={cn("relative flex max-h-[92vh] w-full flex-col rounded-t-3xl bg-white shadow-2xl animate-in slide-in-from-bottom-4 sm:rounded-3xl", wide === "full" ? "h-[92vh] sm:max-w-5xl" : wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
         <div className="flex items-start justify-between gap-4 px-6 pt-6">
           <div><h2 id={tid} className="text-lg font-semibold tracking-tight">{title}</h2>{description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}</div>
           <button aria-label="Close" onClick={tryClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><X className="size-5" /></button>
         </div>
-        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
         {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-border px-6 py-4">{footer}</div>}
         {ask && <DiscardBar onKeep={() => setAsk(false)} onDiscard={() => { setAsk(false); onClose(); }} />}
       </div>
