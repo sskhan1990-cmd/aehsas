@@ -10,7 +10,7 @@ import { ProductEditor, Products } from "@/screens/Products";
 import { Factories, Materials } from "@/screens/Libraries";
 import { Artisans } from "@/screens/Artisans";
 import { ClaimsPage, EvidencePage } from "@/screens/Proof";
-import { PassportDetail, PassportCompare, Passports } from "@/screens/Passports";
+import { PassportDetail, Passports } from "@/screens/Passports";
 import { Packs } from "@/screens/Packs";
 import { Settings } from "@/screens/Settings";
 import { PublicPassport } from "@/screens/PublicPassport";
@@ -29,7 +29,7 @@ function Routes({ path }: { path: string }) {
   if (p === "/evidence") return <EvidencePage />;
   if (p === "/claims") return <ClaimsPage />;
   if (p === "/passports") return <Passports />;
-  if ((m = match(p, "/passports/:id/compare"))) return <PassportCompare key={m.id} id={m.id} />;
+  if ((m = match(p, "/passports/:id/compare"))) return <PassportDetail key={m.id} id={m.id} search={p} compare />;
   if ((m = match(p, "/passports/:id"))) return <PassportDetail key={m.id} id={m.id} search={p} />;
   if (p === "/packs") return <Packs />;
   if (p === "/settings") return <Settings />;

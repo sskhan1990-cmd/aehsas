@@ -42,11 +42,11 @@ export function Passports() {
 
 const dl = (name: string, text: string) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = name; a.click(); URL.revokeObjectURL(a.href); };
 
-function ViewToggle({ id, value }: { id: string; value: "preview" | "compare" }) {
-  return <Segmented label="Passport view" value={value} onChange={(v) => navigate(v === "compare" ? `/passports/${id}/compare` : `/passports/${id}`)} options={[{ value: "preview", label: "Preview" }, { value: "compare", label: "Compare versions" }]} />;
+function ViewToggle({ id, on }: { id: string; on: boolean }) {
+  return <label className="inline-flex cursor-pointer items-center gap-3 text-sm font-medium"><Toggle checked={on} onChange={(v) => navigate(v ? `/passports/${id}/compare` : `/passports/${id}`, true)} label="Compare versions" />Compare versions</label>;
 }
 
-export function PassportDetail({ id, search }: { id: string; search: string }) {
+export function PassportDetail({ id, search, compare }: { id: string; search: string; compare?: boolean }) {
   const w = useWs(); const { db, me } = w;
   const p = db.passports.find((x) => x.id === id && x.wsId === me.wsId);
   const [qr, setQr] = useState(false); const [rev, setRev] = useState(false);
@@ -80,13 +80,13 @@ export function PassportDetail({ id, search }: { id: string; search: string }) {
       </>} />
       <div className="space-y-4">
         {p.status === "revoked" && <Banner tone="red"><Ban className="size-4" />Revoked {fmtDate(p.revokedAt)}. Reason: {p.revokeReason}. The public page shows a withdrawn notice.</Banner>}
-        {reissue && <Banner tone="amber" action={<Button size="sm" onClick={() => navigate(`/passports/${p.id}/compare`)}>Compare changes</Button>}><RefreshCw className="size-4" />This passport has {d.length} unpublished change{d.length > 1 ? "s" : ""}. The public page still shows version {cur.n}.</Banner>}
-        <div className="flex flex-wrap items-center justify-between gap-3"><ViewToggle id={p.id} value="preview" />
-          <div className="w-full sm:w-72"><Select aria-label="Version to preview" value={draft ? "draft" : String(ver!.n)} onChange={(e) => setPick(e.target.value)}>
+        {reissue && !compare && <Banner tone="amber" action={<Button size="sm" onClick={() => navigate(`/passports/${p.id}/compare`)}>Compare changes</Button>}><RefreshCw className="size-4" />This passport has {d.length} unpublished change{d.length > 1 ? "s" : ""}. The public page still shows version {cur.n}.</Banner>}
+        <div className="flex flex-wrap items-center justify-between gap-3"><ViewToggle id={p.id} on={!!compare} />
+          {!compare && <div className="w-full sm:w-72"><Select aria-label="Version to preview" value={draft ? "draft" : String(ver!.n)} onChange={(e) => setPick(e.target.value)}>
             {reissue && <option value="draft">Draft, not published yet</option>}
             {[...p.versions].reverse().map((v) => <option key={v.n} value={v.n}>{v.n === cur.n ? `Live, version ${v.n}` : `Version ${v.n}, ${fmtDate(v.publishedAt)}`}</option>)}
-          </Select></div></div>
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+          </Select></div>}</div>
+        {compare ? <CompareBody p={p} /> : <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-muted/40">
             <div className="flex items-center justify-between gap-3 border-b border-border bg-white px-5 py-3 text-sm">
               <span className="font-medium">{draft ? "Draft preview" : isLive ? "What the public sees now" : `Version ${ver!.n} as it was published`}</span>
@@ -119,7 +119,7 @@ export function PassportDetail({ id, search }: { id: string; search: string }) {
               </ul>
             </Card>
           </div>
-        </div>
+        </div>}
       </div>
       <QrDialog open={qr} onClose={() => setQr(false)} id={p.id} name={r?.name ?? ""} />
       <Confirm open={rev} onClose={() => setRev(false)} title="Revoke this passport?" confirmLabel="Revoke passport" danger reason="Reason for revoking" body={<p>The public page will show that the manufacturer withdrew this passport. This cannot be undone.</p>} onConfirm={(reason) => revoke(p.id, reason)} />
@@ -135,15 +135,13 @@ function PassportQrSmall({ id }: { id: string }) {
 
 type Side = "draft" | string;
 
-export function PassportCompare({ id }: { id: string }) {
+function CompareBody({ p }: { p: Passport }) {
   const w = useWs(); const { db, me } = w; const sp = query(usePath());
-  const p = db.passports.find((x) => x.id === id && x.wsId === me.wsId);
   const next = useWsNext(p);
   const reissue = !!p && needsReissue(db, p);
   const [a, setA] = useState<Side>(sp.get("a") ?? "live");
   const [b, setB] = useState<Side>(sp.get("b") ?? (reissue ? "draft" : "prev"));
   const [only, setOnly] = useState(true); const [ack, setAck] = useState(false); const [dis, setDis] = useState(false);
-  if (!p) return <Empty title="Passport not found" action={<Button onClick={() => navigate("/passports")}>Back to passports</Button>} />;
   const r = db.records.find((x) => x.id === p.recordId); const cur = latest(p);
   const resolve = (s: Side): { snap: Snapshot; label: string; n?: number } | null => {
     if (s === "draft") return next && reissue ? { snap: next, label: `Draft, version ${cur.n + 1}` } : null;
@@ -161,8 +159,6 @@ export function PassportCompare({ id }: { id: string }) {
   const doReissue = () => { if (!r) return; const x = publish(r.id, true); if (x.ok) { toast.success(`Version ${cur.n + 1} published`); navigate(`/passports/${p.id}`); } else toast.error(x.error ?? "Failed"); };
   return (
     <>
-      <button onClick={() => navigate(`/passports/${p.id}`)} className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />{r?.name ?? p.id}</button>
-      <PageHeader title="Compare versions" subtitle={`${r?.name ?? ""}  ·  ${p.id}`} actions={<ViewToggle id={p.id} value="compare" />} />
       <div className="space-y-4">
         <Card className="sticky top-0 z-10 overflow-hidden">
           <div className="grid gap-3 p-4 md:grid-cols-[200px_1fr_1fr] md:items-end">
