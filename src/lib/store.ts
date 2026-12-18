@@ -311,3 +311,30 @@ export function dismissChecklist() { const me = whoAmI(); session = { ...session
 
 export { diffSnapshots };
 export type { Evidence };
+
+/** Everything this workspace owns, as one file. Other companies and user logins are never included. */
+const TABLES = ["factories", "artisans", "materials", "evidence", "claims", "records", "passports", "packs"] as const;
+export function exportBackup(): { name: string; json: string } | null {
+  const me = whoAmI(); if (!me.wsId) return null;
+  const ws = db.workspaces.find((w) => w.id === me.wsId); if (!ws) return null;
+  const data: Record<string, unknown[]> = {};
+  for (const t of TABLES) data[t] = (db[t] as { wsId: string }[]).filter((x) => x.wsId === me.wsId);
+  const stamp = new Date().toISOString().slice(0, 10);
+  audit("Downloaded backup", ws.name); emit();
+  return { name: `aehsas-backup-${stamp}.json`, json: JSON.stringify({ app: "aehsas", format: 1, exportedAt: new Date().toISOString(), wsId: me.wsId, workspaceName: ws.name, data }, null, 2) };
+}
+export function restoreBackup(text: string): { ok: boolean; error?: string; counts?: Record<string, number> } {
+  if (!canWrite()) return { ok: false, error: "Not allowed" };
+  const me = whoAmI(); if (!me.wsId) return { ok: false, error: "No workspace" };
+  let f: any; try { f = JSON.parse(text); } catch { return { ok: false, error: "This is not a valid backup file." }; }
+  if (f?.app !== "aehsas" || f.format !== 1 || !f.data) return { ok: false, error: "This is not an AEhsas backup file." };
+  if (f.wsId !== me.wsId) return { ok: false, error: `This backup belongs to ${f.workspaceName ?? "another company"}. Sign in to that company to restore it.` };
+  const next: any = { ...db }; const counts: Record<string, number> = {};
+  for (const t of TABLES) {
+    const rows = Array.isArray(f.data[t]) ? f.data[t] : [];
+    if (rows.some((r: any) => r?.wsId !== me.wsId || typeof r?.id !== "string")) return { ok: false, error: "The backup file is damaged. Nothing was changed." };
+    next[t] = [...(db[t] as { wsId: string }[]).filter((x) => x.wsId !== me.wsId), ...rows]; counts[t] = rows.length;
+  }
+  patch(next); audit("Restored backup", `${f.workspaceName ?? ""}, from ${String(f.exportedAt ?? "").slice(0, 10)}`); emit();
+  return { ok: true, counts };
+}

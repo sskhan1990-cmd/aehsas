@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Check, Trash2, UserPlus } from "lucide-react";
+import { Check, Download, Trash2, Upload, UserPlus } from "lucide-react";
+import { toast } from "sonner";
 import { useWs } from "./common";
 import { navigate, query, usePath } from "@/lib/router";
-import { demoSetRole, demoSetState, inviteUser, removeMember, resetDemo, setMemberRole, updateWorkspace } from "@/lib/store";
+import { demoSetRole, demoSetState, exportBackup, restoreBackup, inviteUser, removeMember, resetDemo, setMemberRole, updateWorkspace } from "@/lib/store";
 import { canManage, daysFromNow, fmtDate, fmtDateTime, ROLE_LABEL, stateLabel } from "@/lib/rules";
 import type { Role } from "@/lib/types";
-import { Avatar, Button, Card, Chip, Empty, Field, Input, Modal, PageHeader, Select, Segmented, ListToolbar, UnderlineTabs } from "@/components/ui/ui";
+import { Avatar, Button, Card, Chip, Empty, Field, Input, Modal, PageHeader, Select, Segmented, ListToolbar, UnderlineTabs, Confirm, cn } from "@/components/ui/ui";
 
 type Tab = "company" | "team" | "billing" | "audit";
 
@@ -24,16 +25,40 @@ export function Settings() {
   );
 }
 
+function BackupCard() {
+  const w = useWs(); const can = w.canWrite && canManage(w.me.role);
+  const [file, setFile] = useState<{ name: string; text: string } | null>(null);
+  const download = () => { const b = exportBackup(); if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([b.json], { type: "application/json" })); a.download = b.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 500); toast.success("Backup downloaded"); };
+  const pick = (f?: File) => { if (!f) return; f.text().then((text) => setFile({ name: f.name, text })); };
+  return (
+    <Card className="max-w-2xl p-6">
+      <h2 className="text-lg font-semibold">Backup</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Your data lives in this browser. Download a copy now and then, and before clearing browser data or changing computer. The file holds your products, materials, factories, artisans, evidence, claims, passports and packs.</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button variant="outline" onClick={download}><Download className="size-4" />Download backup</Button>
+        <label className={cn("inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-white px-6 text-base font-medium hover:bg-muted", !can && "pointer-events-none opacity-50")}><Upload className="size-4" />Restore from file<input type="file" accept="application/json,.json" className="sr-only" disabled={!can} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} /></label>
+      </div>
+      {!can && <p className="mt-3 text-xs text-muted-foreground">Only an Owner or Admin can restore a backup.</p>}
+      <Confirm open={!!file} onClose={() => setFile(null)} title="Restore this backup?" confirmLabel="Restore backup" danger
+        body={<p>This replaces your current products, passports and other data with the contents of <b>{file?.name}</b>. Anything added since that backup was made will be lost. Download a backup of the current data first if you are unsure.</p>}
+        onConfirm={() => { const r = restoreBackup(file!.text); if (r.ok) toast.success("Backup restored"); else toast.error(r.error ?? "Could not restore"); }} />
+    </Card>
+  );
+}
+
 function Company() {
   const w = useWs(); const ws = w.me.ws!; const [f, setF] = useState({ name: ws.name, country: ws.country, address: ws.address });
   const can = w.canWrite && canManage(w.me.role);
   return (
+    <div className="space-y-4">
     <Card className="max-w-2xl space-y-4 p-6">
       <Field label="Company name" required>{(a) => <Input {...a} disabled={!can} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
       <Field label="Country">{(a) => <Input {...a} disabled={!can} value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} />}</Field>
       <Field label="Address">{(a) => <Input {...a} disabled={!can} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />}</Field>
       {can ? <Button disabled={!f.name.trim()} onClick={() => updateWorkspace(f)}>Save company</Button> : <p className="text-xs text-muted-foreground">Only an Owner or Admin can edit company details.</p>}
     </Card>
+    <BackupCard />
+    </div>
   );
 }
 
