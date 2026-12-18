@@ -26,17 +26,16 @@ export function Products() {
   const L = useListState(base, {
     search: (r) => [r.name, r.code, r.category, r.batchCode].filter(Boolean).join(" "),
     filters: [
-      { key: "s", label: "All statuses", options: [{ value: "draft", label: "Draft" }, { value: "ready", label: "Ready to publish" }, { value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }], get: (r) => { const s = recordStatus(db, r); return [s.status, s.reissue ? "reissue" : ""]; } },
-      { key: "c", label: "All categories", options: optionsOf(base, (r) => r.category), get: (r) => r.category },
-      { key: "k", label: "Products and batches", options: [{ value: "product", label: "Products" }, { value: "batch", label: "Batches" }], get: (r) => r.kind },
+      { key: "s", label: "Status", options: [{ value: "draft", label: "Draft" }, { value: "ready", label: "Ready to publish" }, { value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }], get: (r) => { const s = recordStatus(db, r); return [s.status, s.reissue ? "reissue" : ""]; } },
+      { key: "c", label: "Category", options: optionsOf(base, (r) => r.category), get: (r) => r.category },
+      { key: "k", label: "Kind", options: [{ value: "product", label: "Products" }, { value: "batch", label: "Batches" }], get: (r) => r.kind },
     ],
     sorters: { name: (r) => r.name, updated: (r) => r.updatedAt, ready: (r) => pctReady(r, w.factories.length), code: (r) => r.code },
     initialSort: { key: "updated", dir: "desc" },
   });
   const shown = L.out; const cur = L.sort ?? { key: "updated", dir: "desc" as const };
-  const sortSelect = view === "grid" && (
-    <select aria-label="Sort products" value={`${cur.key}:${cur.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }} className={filterSelect}>
-      <option value="updated:desc">Recently updated</option><option value="name:asc">Name A to Z</option><option value="name:desc">Name Z to A</option><option value="ready:desc">Most ready</option><option value="ready:asc">Least ready</option></select>);
+  const sortOptions = [{ value: "updated:desc", label: "Recently updated" }, { value: "updated:asc", label: "Least recently updated" }, { value: "name:asc", label: "Name, A to Z" }, { value: "name:desc", label: "Name, Z to A" }, { value: "ready:desc", label: "Most ready" }, { value: "ready:asc", label: "Least ready" }];
+  const sortProp = { value: `${cur.key}:${cur.dir}`, onChange: (v: string) => { const [key, dir] = v.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }, options: sortOptions };
   const toggle = (
     <div role="group" aria-label="View" className="inline-flex rounded-2xl border border-border bg-white p-1">
       {([["grid", LayoutGrid, "Grid view"], ["list", List, "List view"]] as const).map(([v, Icon, label]) => <button key={v} aria-label={label} aria-pressed={view === v} onClick={() => pick(v)} className={cn("flex size-9 items-center justify-center rounded-xl transition-colors", view === v ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}><Icon className="size-[18px]" /></button>)}
@@ -45,9 +44,9 @@ export function Products() {
     <>
       <PageHeader title="Products" subtitle="Products and batches in one list. Each gets its own passport."
         actions={<div className="flex gap-2"><Button variant="outline" disabled={!w.canWrite} onClick={() => navigate("/import")}><Upload className="size-4" />Import</Button><Button disabled={!w.canWrite} onClick={() => setAdd(true)}><Plus className="size-4" />Add product</Button></div>} />
-      {w.records.length > 0 && <ListToolbar q={L.q} onQ={L.setQ} placeholder="Search products" filters={[{ key: "s", label: "All statuses", options: [{ value: "draft", label: "Draft" }, { value: "ready", label: "Ready to publish" }, { value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }] }, { key: "c", label: "All categories", options: optionsOf(base, (r) => r.category) }, { key: "k", label: "All types", options: [{ value: "product", label: "Products" }, { value: "batch", label: "Batches" }] }]}
+      {w.records.length > 0 && <ListToolbar q={L.q} onQ={L.setQ} placeholder="Search products" filters={[{ key: "s", label: "Status", options: [{ value: "draft", label: "Draft" }, { value: "ready", label: "Ready to publish" }, { value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }] }, { key: "c", label: "Category", options: optionsOf(base, (r) => r.category) }, { key: "k", label: "Type", options: [{ value: "product", label: "Products" }, { value: "batch", label: "Batches" }] }]}
         values={L.values} onValue={L.setValue} count={shown.length} total={base.length}
-        extra={<>{sortSelect}{toggle}<Checkbox checked={showArchived} onChange={setShowArchived} label="Archived" /></>} />}
+        sort={sortProp} extra={<><Checkbox checked={showArchived} onChange={setShowArchived} label="Archived" />{toggle}</>} />}
       {w.records.length === 0 ? <Card><Empty title="Add your first product" body="Add a product or a batch, fill the readiness checklist, then publish a passport." action={w.canWrite ? <Button onClick={() => setAdd(true)}><Plus className="size-4" />Add product</Button> : undefined} /></Card>
         : shown.length === 0 ? <Card><div className="px-6 py-16 text-center"><p className="font-semibold">Nothing matches</p><p className="mt-1 text-sm text-muted-foreground">Try a different search or clear the filters.</p></div></Card>
         : view === "grid" ? (
@@ -66,7 +65,7 @@ export function Products() {
                 </div></button></li>); })}
           </ul>
         ) : (
-          <DataTable ariaLabel="Products and batches" rows={shown} onRowClick={(r) => navigate(`/products/${r.id}`)} empty={<Empty title="No products" body="" />}
+          <DataTable ariaLabel="Products and batches" sortCtl={{ sort: L.sort, toggle: L.toggle, setSort: L.setSort }} rows={shown} onRowClick={(r) => navigate(`/products/${r.id}`)} empty={<Empty title="No products" body="" />}
             cols={[
               { key: "n", sort: (x) => x.name, header: "Name", render: (r) => <div className="flex items-center gap-3"><Thumb src={r.image} category={r.category} /><span><span className="font-medium">{r.name}</span>{r.kind === "batch" && <span className="block text-xs text-muted-foreground">Batch{r.batchCode ? ` ${r.batchCode}` : ""}{r.quantity ? ` · ${r.quantity} units` : ""}</span>}</span></div> },
               { key: "c", sort: (x) => x.code, header: "Code", render: (r) => <span className="mono text-sm">{r.code}</span> },

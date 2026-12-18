@@ -83,6 +83,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 @layer base { button { font: inherit; cursor: pointer; } }
+@layer base { b, strong { font-weight: 500; } }
 @layer base { :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; } }
 [aria-current="page"]:focus-visible { outline-offset: -3px; outline-color: #fff; }
 ::selection { background: rgba(23, 23, 23, 0.14); }

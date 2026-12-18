@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useId, useMemo, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
-import { ArrowDown, ArrowUp, Check, ChevronsUpDown, FileText, Inbox, Search, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronsUpDown, FileText, Inbox, Search, Upload, X } from "lucide-react";
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -207,8 +207,8 @@ export function Avatar({ name, src, size = 36 }: { name: string; src?: string; s
 }
 
 export const PageHeader = ({ title, subtitle, actions, eyebrow }: { title: string; subtitle?: string; actions?: ReactNode; eyebrow?: null }) => (
-  <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-    <div><h1 className="text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{title}</h1>{subtitle && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{subtitle}</p>}</div>
+  <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div><h1 className="flex min-h-10 items-center text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{title}</h1>{subtitle && <p className="max-w-2xl text-sm text-muted-foreground">{subtitle}</p>}</div>
     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
   </div>
 );
@@ -216,24 +216,47 @@ export const PageHeader = ({ title, subtitle, actions, eyebrow }: { title: strin
 export type Col<T> = { key: string; header: string; render: (r: T) => ReactNode; className?: string; hide?: "lg" | "xl" | "wide" | "xxl"; sort?: (r: T) => string | number | null | undefined };
 export type ListFilter<T> = { key: string; label: string; options: { value: string; label: string }[]; get: (r: T) => string | string[] | undefined };
 
-/** Search box, filter dropdowns and a result count. Shared by tables and the product grid. */
-export function ListToolbar({ q, onQ, placeholder, filters, values, onValue, count, total, extra, stacked }: { stacked?: boolean; q: string; onQ: (v: string) => void; placeholder: string; filters: { key: string; label: string; options: { value: string; label: string }[] }[]; values: Record<string, string>; onValue: (k: string, v: string) => void; count: number; total: number; extra?: ReactNode }) {
-  const active = !!q || Object.values(values).some(Boolean);
+/** One dropdown control for filters and sort. A native select sits invisibly on top, so pickers, keyboard and screen readers behave natively. */
+export function Pill({ label, value, onChange, options, allLabel, icon, valueOnly, className }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; allLabel?: string | null; icon?: ReactNode; valueOnly?: boolean; className?: string }) {
+  const sel = options.find((o) => o.value === value); const on = !!value && !!sel;
   return (
-    <div className={cn("mb-4", stacked ? "grid grid-cols-2 gap-2" : "flex flex-wrap items-center gap-x-2.5 gap-y-3")} role="search">
-      <div className={cn("relative", stacked ? "col-span-2" : "min-w-[220px] flex-[1_1_260px] sm:max-w-[360px]")}>
-        <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <input type="search" aria-label={placeholder} value={q} onChange={(e) => onQ(e.target.value)} placeholder={placeholder} className={cn(fieldBase, "h-10 pl-10")} />
-      </div>
-      {filters.map((f) => (
-        <select key={f.key} aria-label={f.label} value={values[f.key] ?? ""} onChange={(e) => onValue(f.key, e.target.value)} className={cn(fieldBase, CHEVRON, stacked ? "h-10 min-w-0 cursor-pointer" : "h-10 w-auto max-w-[200px] shrink-0 cursor-pointer", values[f.key] && "border-foreground")}>
-          <option value="">{f.label}</option>{f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-      ))}
-      {active && <button onClick={() => { onQ(""); filters.forEach((f) => onValue(f.key, "")); }} className="h-10 rounded-xl px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Clear</button>}
-      <div className={cn(stacked ? "contents" : "ml-auto flex items-center gap-5")}>{extra}<span className={cn("text-sm text-muted-foreground tnum", stacked && "col-span-2")} aria-live="polite">{active ? `${count} of ${total}` : `${total} ${total === 1 ? "item" : "items"}`}</span></div>
-    </div>
+    <label className={cn("relative inline-flex h-10 max-w-full shrink-0 cursor-pointer items-center gap-2 rounded-xl border bg-white pl-3.5 pr-3 text-sm transition-colors hover:border-foreground/60 focus-within:border-foreground focus-within:ring-4 focus-within:ring-foreground/10", on && !valueOnly ? "border-foreground bg-muted font-medium" : "border-[#d4d4d4]", className)}>
+      {icon}
+      <span className={cn("min-w-0 flex-1 truncate", valueOnly && "font-medium")}>{on ? (valueOnly ? sel!.label : <><span className="font-normal text-muted-foreground">{label}</span> {sel!.label}</>) : label}</span>
+      <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 size-full cursor-pointer opacity-0">
+        {allLabel !== null && <option value="">{allLabel ?? `Any ${label.toLowerCase()}`}</option>}
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </label>
   );
+}
+
+/** The one toolbar every list uses: search, filters, sort, then page extras and a count. `stacked` is for narrow columns. */
+export function ListToolbar({ q, onQ, placeholder, filters, values, onValue, count, total, extra, stacked, sort }: { stacked?: boolean; q: string; onQ: (v: string) => void; placeholder: string; filters: { key: string; label: string; options: { value: string; label: string }[] }[]; values: Record<string, string>; onValue: (k: string, v: string) => void; count: number; total: number; extra?: ReactNode; sort?: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; allLabel?: string | null } }) {
+  const active = !!q || Object.values(values).some(Boolean);
+  const clear = () => { onQ(""); filters.forEach((f) => onValue(f.key, "")); };
+  const pw = stacked ? "w-full" : "";
+  const search = (
+    <div className={cn("relative", stacked ? "w-full" : "w-full sm:w-[280px]")}>
+      <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <input type="search" aria-label={placeholder} value={q} onChange={(e) => onQ(e.target.value)} placeholder={placeholder} className={cn(fieldBase, "h-10 border-[#d4d4d4] pl-10")} />
+    </div>);
+  const pills = filters.map((f) => <Pill key={f.key} label={f.label} value={values[f.key] ?? ""} onChange={(v) => onValue(f.key, v)} options={f.options} className={pw} />);
+  const sortPill = sort && <Pill label="Sort" icon={<ArrowUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />} valueOnly value={sort.value} onChange={sort.onChange} options={sort.options} allLabel={sort.allLabel ?? null} className={pw} />;
+  const countEl = <span className="whitespace-nowrap text-sm text-muted-foreground tnum" aria-live="polite">{active ? `${count} of ${total}` : `${total} ${total === 1 ? "item" : "items"}`}</span>;
+  const clearBtn = active && <button onClick={clear} className="h-10 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">Clear</button>;
+  if (stacked) return (
+    <div className="mb-4 space-y-2" role="search">
+      {search}
+      <div className="grid grid-cols-2 gap-2">{pills}{sortPill}</div>
+      <div className="flex min-h-6 items-center justify-between px-0.5">{countEl}{active && <button onClick={clear} className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">Clear filters</button>}</div>
+    </div>);
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-2" role="search">
+      {search}{pills}{clearBtn}
+      <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-2">{sortPill}{extra}{countEl}</div>
+    </div>);
 }
 
 /** Applies search, filters and sort. Used by DataTable and by pages that draw their own layout. */
@@ -253,39 +276,39 @@ export function useListState<T>(rows: T[], opts: { search?: (r: T) => string; fi
 
 export const filterSelect = cn(fieldBase, CHEVRON, "h-10 w-auto max-w-[200px] shrink-0 cursor-pointer");
 /** Below 640px a table becomes a list of cards: first column as the title, the next few as label and value lines. */
-function MobileList<T extends { id: string }>({ rows, cols, onRowClick, sort, setSort, ariaLabel }: { rows: T[]; cols: Col<T>[]; onRowClick?: (r: T) => void; sort: { key: string; dir: "asc" | "desc" } | null; setSort: (s: { key: string; dir: "asc" | "desc" }) => void; ariaLabel: string }) {
-  const [head, ...rest] = cols; const shownCols = rest.filter((c) => c.header).slice(0, 4); const sortable = cols.filter((c) => c.sort);
+function MobileList<T extends { id: string }>({ rows, cols, onRowClick, ariaLabel }: { rows: T[]; cols: Col<T>[]; onRowClick?: (r: T) => void; ariaLabel: string }) {
+  const [head, ...rest] = cols; const shownCols = rest.filter((c) => c.header).slice(0, 4);
   return (
     <div className="sm:hidden">
-      {sortable.length > 0 && <label className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">Sort by
-        <select aria-label="Sort by" value={sort ? `${sort.key}:${sort.dir}` : ""} onChange={(e) => { const [key, dir] = e.target.value.split(":"); setSort({ key, dir: dir as "asc" | "desc" }); }} className={cn(fieldBase, CHEVRON, "h-10 w-auto flex-1 text-foreground")}>
-          <option value="" disabled>Choose</option>{sortable.flatMap((c) => [<option key={c.key + "a"} value={`${c.key}:asc`}>{c.header}, A to Z</option>, <option key={c.key + "d"} value={`${c.key}:desc`}>{c.header}, Z to A</option>])}
-        </select></label>}
       <ul aria-label={ariaLabel} className="space-y-3">
         {rows.map((r) => (
           <li key={r.id}><div role={onRowClick ? "button" : undefined} tabIndex={onRowClick ? 0 : undefined} onClick={() => onRowClick?.(r)} onKeyDown={(e) => { if (onRowClick && e.key === "Enter") onRowClick(r); }} className="rounded-2xl border border-border bg-white p-4 text-sm">
             <div className="font-medium">{head.render(r)}</div>
-            <dl className="mt-3 space-y-2">{shownCols.map((c) => <div key={c.key} className="flex items-center justify-between gap-4"><dt className="text-muted-foreground">{c.header}</dt><dd className="min-w-0 text-right">{c.render(r)}</dd></div>)}</dl>
+            <dl className="mt-3 space-y-2">{shownCols.map((c) => <div key={c.key} className="flex items-center justify-between gap-4"><dt className="text-muted-foreground">{c.header}</dt><dd className="flex min-w-0 flex-wrap justify-end gap-1 text-right">{c.render(r)}</dd></div>)}</dl>
           </div></li>))}
       </ul>
     </div>
   );
 }
+const sortWords = (h: string): [string, string] => /updated|until|date|created|expir/i.test(h) ? ["oldest first", "newest first"] : /ready|used|view|count|claims|products/i.test(h) ? ["lowest first", "highest first"] : ["A to Z", "Z to A"];
 const HIDE: Record<string, string> = { "": "", lg: "hidden lg:table-cell", xl: "hidden xl:table-cell", wide: "hidden min-[1400px]:table-cell", xxl: "hidden min-[1600px]:table-cell" };
-export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, selectable, selected, onSelect, empty, ariaLabel, search, searchPlaceholder, filters, toolbarExtra, initialSort }: {
+export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, selectable, selected, onSelect, empty, ariaLabel, search, searchPlaceholder, filters, toolbarExtra, initialSort, sortCtl }: {
+  sortCtl?: { sort: { key: string; dir: "asc" | "desc" } | null; toggle: (k: string) => void; setSort: (s: { key: string; dir: "asc" | "desc" } | null) => void };
   rows: T[]; cols: Col<T>[]; onRowClick?: (r: T) => void; selectable?: boolean; selected?: string[]; onSelect?: (ids: string[]) => void; empty: ReactNode; ariaLabel: string;
   search?: (r: T) => string; searchPlaceholder?: string; filters?: ListFilter<T>[]; toolbarExtra?: ReactNode; initialSort?: { key: string; dir: "asc" | "desc" };
 }) {
   const sorters = Object.fromEntries(cols.filter((c) => c.sort).map((c) => [c.key, c.sort!]));
-  const L = useListState(rows, { search, filters, sorters, initialSort });
-  const shown = L.out;
+  const L = useListState(rows, { search, filters, sorters: sortCtl ? {} : sorters, initialSort });
+  const shown = L.out; const sort = sortCtl ? sortCtl.sort : L.sort; const toggleSort = sortCtl ? sortCtl.toggle : L.toggle;
+  const sortOpts = cols.filter((c) => c.sort).flatMap((c) => { const k = sortWords(c.header); return [{ value: `${c.key}:asc`, label: `${c.header}, ${k[0]}` }, { value: `${c.key}:desc`, label: `${c.header}, ${k[1]}` }]; });
   if (!rows.length) return <>{toolbarExtra && <div className="mb-4 flex justify-end">{toolbarExtra}</div>}<Card>{empty}</Card></>;
   const all = selectable && selected && shown.length > 0 && shown.every((r) => selected.includes(r.id));
   const showBar = !!search || !!filters?.length;
   return (
     <>
-      {showBar && <ListToolbar q={L.q} onQ={L.setQ} placeholder={searchPlaceholder ?? "Search"} filters={filters ?? []} values={L.values} onValue={L.setValue} count={shown.length} total={rows.length} extra={toolbarExtra} />}
-      {shown.length > 0 && <MobileList rows={shown} cols={cols} onRowClick={onRowClick} sort={L.sort} setSort={L.setSort} ariaLabel={ariaLabel} />}
+      {showBar && <ListToolbar q={L.q} onQ={L.setQ} placeholder={searchPlaceholder ?? "Search"} filters={filters ?? []} values={L.values} onValue={L.setValue} count={shown.length} total={rows.length} extra={toolbarExtra}
+        sort={sortOpts.length ? { value: L.sort ? `${L.sort.key}:${L.sort.dir}` : "", onChange: (v) => { if (!v) L.setSort(null); else { const [key, dir] = v.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); } }, options: sortOpts, allLabel: "Default order" } : undefined} />}
+      {shown.length > 0 && <MobileList rows={shown} cols={cols} onRowClick={onRowClick} ariaLabel={ariaLabel} />}
       <Card className="hidden overflow-hidden sm:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm" aria-label={ariaLabel}>
@@ -293,9 +316,9 @@ export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, se
               <tr className="border-b border-border text-sm font-medium text-muted-foreground">
                 {selectable && <th className="w-12 px-5 py-4"><Checkbox checked={!!all} onChange={(v) => onSelect?.(v ? shown.map((r) => r.id) : [])} label={<span className="sr-only">Select all</span>} /></th>}
                 {cols.map((c) => {
-                  const on = L.sort?.key === c.key;
-                  return <th key={c.key} scope="col" aria-sort={on ? (L.sort!.dir === "asc" ? "ascending" : "descending") : c.sort ? "none" : undefined} className={cn("whitespace-nowrap px-3.5 py-3.5 font-medium", HIDE[c.hide ?? ""], c.className)}>
-                    {c.sort ? <button onClick={() => L.toggle(c.key)} className={cn("-mx-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-muted hover:text-foreground", on && "text-foreground")}>{c.header}{on ? (L.sort!.dir === "asc" ? <ArrowUp aria-hidden className="size-3.5" /> : <ArrowDown aria-hidden className="size-3.5" />) : <ChevronsUpDown aria-hidden className="size-3.5 opacity-40" />}</button> : c.header}
+                  const on = sort?.key === c.key;
+                  return <th key={c.key} scope="col" aria-sort={on ? (sort!.dir === "asc" ? "ascending" : "descending") : c.sort ? "none" : undefined} className={cn("whitespace-nowrap px-3.5 py-3.5 font-medium", HIDE[c.hide ?? ""], c.className)}>
+                    {c.sort ? <button onClick={() => toggleSort(c.key)} className={cn("-mx-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-muted hover:text-foreground", on && "text-foreground")}>{c.header}{on ? (sort!.dir === "asc" ? <ArrowUp aria-hidden className="size-3.5" /> : <ArrowDown aria-hidden className="size-3.5" />) : <ChevronsUpDown aria-hidden className="size-3.5 opacity-40" />}</button> : c.header}
                   </th>;
                 })}
               </tr>
@@ -305,7 +328,7 @@ export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, se
                 <tr key={r.id} tabIndex={onRowClick ? 0 : undefined} onClick={() => onRowClick?.(r)} onKeyDown={(e) => { if (onRowClick && (e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); onRowClick(r); } }}
                   className={cn("border-b border-border/70 last:border-0 transition-colors", onRowClick && "cursor-pointer hover:bg-muted/60 focus-visible:bg-muted")}>
                   {selectable && <td className="px-5 py-4"><Checkbox checked={!!selected?.includes(r.id)} onChange={(v) => onSelect?.(v ? [...(selected ?? []), r.id] : (selected ?? []).filter((x) => x !== r.id))} label={<span className="sr-only">Select row</span>} /></td>}
-                  {cols.map((c) => <td key={c.key} className={cn("whitespace-nowrap px-3.5 py-3.5 align-middle", HIDE[c.hide ?? ""], c.className)}>{c.render(r)}</td>)}
+                  {cols.map((c) => <td key={c.key} className={cn("h-16 whitespace-nowrap px-3.5 py-2 align-middle", HIDE[c.hide ?? ""], c.className)}>{c.render(r)}</td>)}
                 </tr>
               ))}
             </tbody>

@@ -30,7 +30,7 @@ export function RecordChip({ r }: { r: ProductRecord }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       {s.status === "draft" && <Chip>Draft</Chip>}
-      {s.status === "ready" && <Chip tone="outlineGreen">Ready to publish</Chip>}
+      {s.status === "ready" && <Chip tone="green">Ready to publish</Chip>}
       {s.status === "published" && <Chip tone="navy">Published</Chip>}
       {s.status === "revoked" && <Chip tone="red">Revoked</Chip>}
       {s.reissue && <Chip tone="amber"><RefreshCw className="size-3" />Needs reissue</Chip>}

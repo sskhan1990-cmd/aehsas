@@ -23,7 +23,7 @@ export function Passports() {
   const rec = (id: string) => db.records.find((r) => r.id === id);
   const L = useListState(w.passports, {
     search: (p) => `${p.id} ${rec(p.recordId)?.name ?? ""} ${rec(p.recordId)?.code ?? ""}`,
-    filters: [{ key: "s", label: "All statuses", options: [{ value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }, { value: "revoked", label: "Revoked" }], get: (p) => [p.status, needsReissue(db, p) ? "reissue" : ""] }],
+    filters: [{ key: "s", label: "Status", options: [{ value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }, { value: "revoked", label: "Revoked" }], get: (p) => [p.status, needsReissue(db, p) ? "reissue" : ""] }],
     sorters: { updated: (p) => latest(p).publishedAt, name: (p) => rec(p.recordId)?.name ?? "", views: (p) => p.views },
     initialSort: { key: "updated", dir: "desc" },
   });
@@ -40,8 +40,8 @@ export function Passports() {
       {w.passports.length === 0 ? <Card><Empty icon={<QrCode className="size-6" />} title="No passports yet" body="Publish a ready product to create its first passport." action={<Button onClick={() => navigate("/products")}>Go to products</Button>} /></Card> : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:items-start">
           <div className="lg:sticky lg:top-4">
-            <ListToolbar stacked q={L.q} onQ={L.setQ} placeholder="Search name or ID" filters={[{ key: "s", label: "All statuses", options: [{ value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }, { value: "revoked", label: "Revoked" }] }]} values={L.values} onValue={L.setValue} count={shown.length} total={w.passports.length}
-              extra={<select aria-label="Sort passports" value={`${cur.key}:${cur.dir}`} onChange={(e) => { const [key, dir] = e.target.value.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }} className={cn(filterSelect, "w-full")}><option value="updated:desc">Newest</option><option value="name:asc">Name A to Z</option><option value="views:desc">Most viewed</option></select>} />
+            <ListToolbar stacked q={L.q} onQ={L.setQ} placeholder="Search name or ID" filters={[{ key: "s", label: "Status", options: [{ value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }, { value: "revoked", label: "Revoked" }] }]} values={L.values} onValue={L.setValue} count={shown.length} total={w.passports.length}
+              sort={{ value: `${cur.key}:${cur.dir}`, onChange: (v) => { const [key, dir] = v.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }, options: [{ value: "updated:desc", label: "Newest" }, { value: "name:asc", label: "Name, A to Z" }, { value: "views:desc", label: "Most viewed" }] }} />
             <ul className="space-y-1.5 lg:max-h-[calc(100vh-17rem)] lg:overflow-y-auto" aria-label="Passports">
               {shown.length === 0 && <li className="rounded-xl border border-border px-6 py-10 text-center text-sm text-muted-foreground">No passports match.</li>}
               {shown.map((x) => { const rr = rec(x.recordId); const on = x.id === p?.id; const re = needsReissue(db, x); return (

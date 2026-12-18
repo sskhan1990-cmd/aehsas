@@ -7,8 +7,9 @@ export const DECLARATION =
 export const today = () => new Date().toISOString().slice(0, 10);
 export const nowIso = () => new Date().toISOString();
 export const uid = (p: string) => `${p}_${Math.random().toString(36).slice(2, 10)}`;
-export const fmtDate = (d?: string) => (d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "None");
-export const fmtDateTime = (d?: string) => (d ? new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "None");
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const fmtDate = (d?: string) => { if (!d) return "None"; const x = new Date(d); return `${x.getDate()} ${MON[x.getMonth()]} ${x.getFullYear()}`; };
+export const fmtDateTime = (d?: string) => (d ? `${fmtDate(d)}, ${new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : "None");
 export const daysFromNow = (d: string) => Math.ceil((new Date(d).getTime() - Date.now()) / 86400000);
 export const addDays = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
 

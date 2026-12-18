@@ -106,8 +106,8 @@ export function Dashboard() {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{greet()}{first ? `, ${first}` : ""}</h1><p className="mt-1 text-sm text-muted-foreground">{status}</p></div>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div><h1 className="flex min-h-10 items-center text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{greet()}{first ? `, ${first}` : ""}</h1><p className="text-sm text-muted-foreground">{status}</p></div>
         <div className="flex gap-2"><Button variant="outline" onClick={() => navigate("/passports")}>View passports</Button><Button disabled={!w.canWrite} onClick={() => navigate("/products?new=1")}><Plus className="size-4" />Add product</Button></div>
       </div>
 
@@ -135,36 +135,38 @@ export function Dashboard() {
           {acts.length > 6 && <p className="border-t border-border px-5 py-3 text-sm text-muted-foreground">{acts.length - 6} more in Products, Evidence and Passports.</p>}
         </Card>
 
-        <Card className="p-5">
-          <h2 className="text-base font-semibold">Data completeness</h2>
-          <div className="py-5"><Ring value={overall} /></div>
+        <Card>
+          <div className="flex h-14 items-center px-5"><h2 className="text-base font-semibold">Data completeness</h2></div>
+          <div className="px-5 pb-5"><div className="pb-5 pt-1"><Ring value={overall} /></div>
           <div className="space-y-3">{areas.map((a) => (
             <div key={a.label}><div className="flex items-baseline justify-between text-sm"><span className="text-muted-foreground">{a.label}</span><span className="tnum font-medium">{a.value}%</span></div>
               <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-foreground transition-all duration-700" style={{ width: `${a.value}%` }} /></div></div>))}</div>
+        </div>
         </Card>
       </div>
 
-      <Card className="mt-4 p-5">
-        <div className="flex items-center justify-between"><h2 className="text-base font-semibold">Products</h2><button onClick={() => navigate("/products")} className="text-sm font-medium text-muted-foreground hover:text-foreground">View all</button></div>
-        {records.length === 0 ? <p className="py-10 text-center text-sm text-muted-foreground">No products yet. Create one to start your first passport.</p> : (
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Card className="mt-4">
+        <div className="flex h-14 items-center justify-between px-5"><h2 className="text-base font-semibold">Products</h2><button onClick={() => navigate("/products")} className="text-sm font-medium text-muted-foreground hover:text-foreground">View all</button></div>
+        {records.length === 0 ? <p className="px-5 py-10 text-center text-sm text-muted-foreground">No products yet. Create one to start your first passport.</p> : (
+          <div className="mx-5 mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {cols.map((c) => (
-              <div key={c.key} className="min-w-0">
-                <div className="mb-2 flex items-center justify-between text-sm"><span className="font-medium">{c.title}</span><span className="tnum text-muted-foreground">{c.rows.length}</span></div>
-                <ul className="space-y-2 rounded-xl bg-muted/60 p-2">
+              <div key={c.key} className="min-w-0 rounded-xl bg-muted/60 p-2">
+                <div className="flex h-8 items-center justify-between px-2 text-sm"><span className="font-medium">{c.title}</span><span className="tnum text-muted-foreground">{c.rows.length}</span></div>
+                <ul className="space-y-2">
                   {c.rows.length === 0 && <li className="px-2 py-6 text-center text-sm text-muted-foreground">None</li>}
                   {c.rows.slice(0, 4).map((x) => (
-                    <li key={x.r.id}><button onClick={() => navigate(c.to(x))} title={x.items.filter((i) => !i.ok).map((i) => i.label).join(", ") ? `Missing: ${x.items.filter((i) => !i.ok).map((i) => i.label).join(", ")}` : "Complete"} className="flex w-full items-center gap-3 rounded-lg border border-border bg-white p-2.5 text-left transition hover:border-foreground/40 hover:shadow-sm">
+                    <li key={x.r.id}><button onClick={() => navigate(c.to(x))} title={x.items.filter((i) => !i.ok).map((i) => i.label).join(", ") ? `Missing: ${x.items.filter((i) => !i.ok).map((i) => i.label).join(", ")}` : "Complete"} className="flex h-16 w-full items-center gap-3 rounded-lg border border-border bg-white px-2.5 text-left transition hover:border-foreground/40 hover:shadow-sm">
                       <Thumb r={x.r} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{x.r.name}</span><span className="block truncate text-xs text-muted-foreground">{x.st.status === "revoked" ? "Revoked" : x.pct === 100 ? "Complete" : `${x.items.filter((i) => !i.ok).length} to do`}</span></span>
-                      {x.st.status !== "revoked" && <Mini pct={x.pct} />}</button></li>))}
-                  {c.rows.length > 4 && <li><button onClick={() => navigate("/products")} className="w-full px-2 py-1.5 text-center text-sm text-muted-foreground hover:text-foreground">{c.rows.length - 4} more</button></li>}
+                      <span className="flex size-8 shrink-0 items-center justify-center">{x.st.status !== "revoked" && <Mini pct={x.pct} />}</span></button></li>))}
+                  {c.rows.length > 4 && <li><button onClick={() => navigate("/products")} className="h-8 w-full px-2 text-center text-sm text-muted-foreground hover:text-foreground">{c.rows.length - 4} more</button></li>}
                 </ul>
               </div>))}
           </div>)}
       </Card>
 
-      <Card className="mt-4 p-5">
-        <div className="flex items-center justify-between"><h2 className="text-base font-semibold">Evidence renewals</h2><button onClick={() => navigate("/evidence")} className="text-sm font-medium text-muted-foreground hover:text-foreground">View evidence</button></div>
+      <Card className="mt-4">
+        <div className="flex h-14 items-center justify-between px-5"><h2 className="text-base font-semibold">Evidence renewals</h2><button onClick={() => navigate("/evidence")} className="text-sm font-medium text-muted-foreground hover:text-foreground">View evidence</button></div>
+<div className="px-5 pb-5">
         {dated.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No evidence with an expiry date yet.</p> : (
           <>
             {expired.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="text-sm text-muted-foreground">Expired</span>{expired.map((x) => <button key={x.e.id} onClick={() => navigate("/evidence")}><Chip tone="red">{x.e.name}</Chip></button>)}</div>}
@@ -175,6 +177,7 @@ export function Dashboard() {
             </div>
             <ul className="mt-2 divide-y divide-border">{soon.slice(0, 3).map((x) => <li key={x.e.id} className="flex items-baseline justify-between gap-3 py-2 text-sm"><span className="truncate">{x.e.name}</span><span className="shrink-0 text-muted-foreground">{fmtDate(x.e.validUntil)} · {x.d === 0 ? "today" : `in ${x.d} days`}</span></li>)}{soon.length === 0 && <li className="text-sm text-muted-foreground">Nothing expires in the next twelve months.</li>}</ul>
           </>)}
+</div>
       </Card>
       <p className="mt-6 text-center text-xs text-muted-foreground">Data is declared by you. AEhsas does not verify it.</p>
     </div>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Search, Trash2 } from "lucide-react";
+import { Check, Trash2, UserPlus } from "lucide-react";
 import { useWs } from "./common";
 import { navigate, query, usePath } from "@/lib/router";
 import { demoSetRole, demoSetState, inviteUser, removeMember, resetDemo, setMemberRole, updateWorkspace } from "@/lib/store";
@@ -42,7 +42,7 @@ function Team() {
   const bad = !/^\S+@\S+\.\S+$/.test(email);
   return (
     <>
-      <ListToolbar q={tq} onQ={setTq} placeholder="Search members" filters={[{ key: "r", label: "All roles", options: (Object.keys(ROLE_LABEL) as Role[]).map((r) => ({ value: r, label: ROLE_LABEL[r] })) }]} values={{ r: tr }} onValue={(_, v) => setTr(v)} count={w.users.filter((u) => (!tr || u.role === tr) && `${u.name} ${u.email}`.toLowerCase().includes(tq.toLowerCase())).length} total={w.users.length} extra={<Button disabled={!w.canWrite} onClick={() => { setEmail(""); setInv(true); }}>Invite member</Button>} />
+      <ListToolbar q={tq} onQ={setTq} placeholder="Search members" filters={[{ key: "r", label: "Role", options: (Object.keys(ROLE_LABEL) as Role[]).map((r) => ({ value: r, label: ROLE_LABEL[r] })) }]} values={{ r: tr }} onValue={(_, v) => setTr(v)} count={w.users.filter((u) => (!tr || u.role === tr) && `${u.name} ${u.email}`.toLowerCase().includes(tq.toLowerCase())).length} total={w.users.length} extra={<Button disabled={!w.canWrite} onClick={() => { setEmail(""); setInv(true); }}><UserPlus className="size-4" />Invite member</Button>} />
       <Card className="divide-y divide-border">
         {w.users.filter((u) => (!tr || u.role === tr) && `${u.name} ${u.email}`.toLowerCase().includes(tq.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name)).map((u) => (
           <div key={u.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
@@ -85,7 +85,8 @@ function Audit() {
   const rows = w.audit.filter((a) => (t === "all" || (t === "support" ? a.support : !a.support)) && `${a.actor} ${a.action} ${a.detail}`.toLowerCase().includes(aq.toLowerCase())).sort((a, b) => (asc ? 1 : -1) * a.at.localeCompare(b.at));
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-3"><div className="relative min-w-[220px] flex-1"><Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input type="search" aria-label="Search audit log" value={aq} onChange={(e) => setAq(e.target.value)} placeholder="Search the audit log" className="h-11 w-full rounded-2xl border border-border bg-white pl-10 pr-3 text-sm focus:border-foreground focus:outline-none focus:ring-4 focus:ring-foreground/10" /></div><Button variant="outline" onClick={() => setAsc(!asc)}>{asc ? "Oldest first" : "Newest first"}</Button><Segmented label="Filter audit log" value={t} onChange={setT} options={[{ value: "all", label: "Everything" }, { value: "team", label: "Your team" }, { value: "support", label: "AEhsas support" }]} /></div>
+      <ListToolbar q={aq} onQ={setAq} placeholder="Search the audit log" filters={[{ key: "t", label: "Actor", options: [{ value: "team", label: "Your team" }, { value: "support", label: "AEhsas support" }] }]} values={{ t: t === "all" ? "" : t }} onValue={(_, v) => setT(v || "all")}
+        count={rows.length} total={w.audit.length} sort={{ value: asc ? "asc" : "desc", onChange: (v) => setAsc(v === "asc"), options: [{ value: "desc", label: "Newest first" }, { value: "asc", label: "Oldest first" }] }} />
       <Card className="divide-y divide-border">
         {rows.length === 0 && <Empty title="No entries" />}
         {rows.map((a) => <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm"><p><b>{a.support ? "AEhsas support" : a.actor}</b> {a.action.toLowerCase()}{a.detail ? `, ${a.detail}` : ""}</p><p className="text-xs text-muted-foreground">{fmtDateTime(a.at)}</p></div>)}
