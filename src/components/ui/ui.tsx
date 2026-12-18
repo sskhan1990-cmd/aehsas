@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useId, useMemo, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
-import { ArrowDown, ArrowUp, Check, ChevronsUpDown, Inbox, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronsUpDown, FileText, Inbox, Search, Upload, X } from "lucide-react";
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -11,7 +11,7 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(({ variant = "prim
   <button ref={ref} type={type} {...p}
     className={cn(
       "inline-flex items-center justify-center gap-2 rounded-xl font-medium whitespace-nowrap transition-colors active:scale-[0.99] disabled:pointer-events-none",
-      size === "sm" ? "h-9 px-4 text-sm" : size === "lg" ? "h-11 px-6 text-base" : size === "icon" ? "size-10 p-0 text-sm" : "h-10 px-5 text-sm",
+      size === "sm" ? "h-9 gap-1.5 px-3.5 text-sm" : size === "lg" ? "h-11 px-5 text-base" : size === "icon" ? "size-10 p-0 text-sm" : "h-10 px-4 text-sm",
       // Primary: solid dark. One per screen, the main action.
       variant === "primary" && "bg-primary text-white hover:bg-primary-hover hover:shadow-md active:bg-black active:shadow-none disabled:bg-[#b8b8b8]",
       variant === "navy" && "bg-white text-foreground hover:bg-white/90",
@@ -339,14 +339,21 @@ export function FileDrop({ label, accept, value, onChange, hint }: { label: stri
   return (
     <div className="space-y-1.5">
       <span className="text-sm font-medium">{label}</span>
-      <label htmlFor={id} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); read(e.dataTransfer.files[0]); }}
-        className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground transition-colors hover:border-primary hover:bg-primary-soft/40">
-        {value && value.startsWith("data:image") ? <img src={value} alt="" className="size-10 rounded-lg object-cover" /> : null}
-        <span>{value ? "Replace file" : "Drop a file or click to upload"}</span>
-        <input id={id} type="file" accept={accept} className="sr-only" onChange={(e) => read(e.target.files?.[0])} />
-      </label>
+      <input id={id} type="file" accept={accept} className="sr-only" onChange={(e) => { read(e.target.files?.[0]); e.target.value = ""; }} />
+      {value ? (
+        <div className="flex items-center gap-3 rounded-xl border border-border p-2.5">
+          {value.startsWith("data:image") ? <img src={value} alt="" className="size-11 shrink-0 rounded-lg object-cover" /> : <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><FileText className="size-5" /></span>}
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">{value.startsWith("data:image") ? "Image attached" : "File attached"}</span>
+          <label htmlFor={id} className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#d4d4d4] bg-white px-3.5 text-sm font-medium transition-colors hover:border-foreground hover:bg-muted">Replace</label>
+          <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive-soft" onClick={() => onChange(undefined)}>Remove</Button>
+        </div>
+      ) : (
+        <label htmlFor={id} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); read(e.dataTransfer.files[0]); }}
+          className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#c4c4c4] bg-muted/40 px-4 py-4 text-sm text-muted-foreground transition-colors hover:border-foreground hover:bg-muted hover:text-foreground">
+          <Upload className="size-4" />Drop a file or click to upload
+        </label>
+      )}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-      {value && <button className="text-xs font-medium text-destructive hover:underline" onClick={() => onChange(undefined)}>Remove</button>}
     </div>
   );
 }

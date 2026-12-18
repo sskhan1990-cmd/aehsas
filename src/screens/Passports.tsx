@@ -57,7 +57,7 @@ export function Passports() {
                   {r.image ? <img src={r.image} alt="" className="size-14 shrink-0 rounded-xl object-cover" /> : <ProductVisual category={r.category} className="size-14 shrink-0 rounded-xl" iconClass="size-8" />}
                   <div className="min-w-0"><h2 className="truncate text-xl font-semibold tracking-[-0.02em]">{r.name}</h2><p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"><span className="mono">{p.id}</span><span aria-hidden>·</span><span>{r.kind === "batch" ? "Batch" : "Product"}</span></p></div>
                 </div>
-                <Button onClick={() => navigate(`/passports/${p.id}`)}>Manage versions</Button>
+                <Button variant={needsReissue(db, p) ? "outline" : "primary"} onClick={() => navigate(`/passports/${p.id}`)}>Manage versions</Button>
               </div>
               {needsReissue(db, p) && <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border bg-warning-soft px-6 py-3 text-sm text-warning"><span className="inline-flex items-center gap-2 font-medium"><RefreshCw className="size-4" />This passport has changes that are not public yet.</span><Button size="sm" onClick={() => navigate(`/passports/${p.id}`)}>Review changes</Button></div>}
               <div className="grid gap-6 border-t border-border p-6 md:grid-cols-[minmax(0,1fr)_176px]">
@@ -76,7 +76,7 @@ export function Passports() {
                 <div className="text-center">
                   <div role="img" aria-label="QR code for this passport" className="mx-auto aspect-square w-full max-w-[160px] rounded-xl border border-border p-3 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: qrSvg }} />
                   <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => setQr(true)}><Download className="size-4" />QR and label</Button>
-                  <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={() => navigate(`/packs?select=${p.id}`)}>Compliance pack</Button>
+                  <Button variant="outline" size="sm" className="mt-2 w-full" onClick={() => navigate(`/packs?select=${p.id}`)}><PackageCheck className="size-4" />Compliance pack</Button>
                 </div>
               </div>
             </Card>
@@ -104,7 +104,7 @@ export function PassportDetail({ id }: { id: string }) {
       <PageHeader title={r?.name ?? p.id} subtitle={p.id} actions={<>
         <PassportChip p={p} /><Button variant="outline" onClick={() => setQr(true)}><QrCode className="size-4" />QR and label</Button>
         <Button variant="outline" onClick={() => dl(`${p.id}.json`, JSON.stringify({ id: p.id, status: p.status, version: latest(p).n, data: latest(p).snapshot }, null, 2))}><Download className="size-4" />Export passport</Button>
-        {p.status === "published" && w.canWrite && canManage(me.role) && <Button variant="ghost" className="text-destructive" onClick={() => setRev(true)}><Ban className="size-4" />Revoke</Button>}</>} />
+        {p.status === "published" && w.canWrite && canManage(me.role) && <Button variant="ghost" className="text-destructive hover:bg-destructive-soft" onClick={() => setRev(true)}><Ban className="size-4" />Revoke</Button>}</>} />
       <div className="space-y-4">
         {p.status === "revoked" && <Banner tone="red"><Ban className="size-4" />Revoked {fmtDate(p.revokedAt)}. Reason: {p.revokeReason}. The public page shows a withdrawn notice.</Banner>}
         {reissue && <Banner tone="amber" action={<div className="flex gap-2"><Button size="sm" onClick={() => setDiff(true)}>Review changes</Button></div>}><RefreshCw className="size-4" />This passport has {d.length} unpublished change{d.length > 1 ? "s" : ""}. The public page still shows version {latest(p).n}.</Banner>}

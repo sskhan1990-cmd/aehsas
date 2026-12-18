@@ -32,7 +32,7 @@ export function LinkedEvidence({ kind, id, bare }: { kind: LinkKind; id: string;
           <Chip tone={toneOf(evidenceStatus(e))}>{labelOf(evidenceStatus(e))}</Chip></li>)}
       </ul>
       {w.canWrite && free.length > 0 && <div className="flex gap-2"><Select aria-label={`Link existing evidence to this ${noun}`} value={pick} onChange={(e) => setPick(e.target.value)}><option value="">Link existing evidence</option>{free.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</Select>
-        <Button size="sm" disabled={!pick} onClick={() => { linkEvidence(pick, kind, id, true); setPick(""); }}><Link2 className="size-4" />Link</Button></div>}
+        <Button disabled={!pick} onClick={() => { linkEvidence(pick, kind, id, true); setPick(""); }}><Link2 className="size-4" />Link</Button></div>}
     </div>
   );
   return bare ? <div className="rounded-2xl border border-border p-4">{body}</div> : <Card className="p-5">{body}</Card>;
@@ -64,7 +64,7 @@ export function EvidenceDraftEditor({ kind, value, onChange }: { kind: LinkKind;
       </ul>
       {open && <NewDocForm kind={kind} onAdd={add} onCancel={() => setOpen(false)} />}
       {free.length > 0 && <div className="flex gap-2"><Select aria-label="Link existing evidence" value={pick} onChange={(e) => setPick(e.target.value)}><option value="">Link existing evidence</option>{free.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</Select>
-        <Button size="sm" disabled={!pick} onClick={() => { onChange({ ...value, linkIds: [...value.linkIds, pick] }); setPick(""); }}><Link2 className="size-4" />Link</Button></div>}
+        <Button disabled={!pick} onClick={() => { onChange({ ...value, linkIds: [...value.linkIds, pick] }); setPick(""); }}><Link2 className="size-4" />Link</Button></div>}
     </div>
   );
 }

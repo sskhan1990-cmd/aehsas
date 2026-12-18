@@ -154,7 +154,7 @@ export function Sidebar({ onNavigate, collapsed = false, onToggle }: { onNavigat
           {d < 2 && <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{ws.state === "trial" ? "Free trial" : "Plan"}</p>}
           {ws.state === "trial" && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-coral" style={{ width: `${used}%` }} /></div>}
           <p className="mt-2 text-sm font-medium">{ws.state === "trial" ? `Your trial ends in ${days} ${days === 1 ? "day" : "days"}` : planLine}</p>
-          {mgr && d < 2 && <button onClick={() => { navigate("/settings?tab=billing"); onNavigate?.(); }} className="mt-2.5 w-full rounded-xl bg-foreground py-2 text-xs font-medium text-white transition hover:bg-foreground/90">{ws.state === "active" ? "Manage plan" : "Choose a plan"}</button>}
+          {mgr && d < 2 && <Button size="sm" className="mt-2.5 w-full" onClick={() => { navigate("/settings?tab=billing"); onNavigate?.(); }}>{ws.state === "active" ? "Manage plan" : "Choose a plan"}</Button>}
         </div>
       ))}
     </div>
