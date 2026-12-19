@@ -1,6 +1,6 @@
 import { ProductVisual } from "@/components/ProductVisual";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Ban, Copy, Download, ExternalLink, FileText, PackageCheck, QrCode, RefreshCw } from "lucide-react";
+import { ArrowLeft, Ban, GitCompare, Copy, Download, ExternalLink, FileText, PackageCheck, QrCode, RefreshCw } from "lucide-react";
 import QRCode from "qrcode";
 import { jsPDF } from "jspdf";
 import { toast } from "sonner";
@@ -66,7 +66,9 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
   const claims = isLive || draft ? liveClaims(db, p.recordId) : [];
   const arts = isLive || draft ? displayArtisans(db, p.recordId) : [];
   const versionOpts = <>{reissue && <option value="draft">Draft, not published yet</option>}{[...p.versions].reverse().map((v) => <option key={v.n} value={keyOf(v.n)}>{v.n === cur.n ? `Live, version ${v.n}` : `Version ${v.n}, ${fmtDate(v.publishedAt)}`}</option>)}</>;
-  const againstOpts = <><option value="none">No comparison</option>{reissue && viewKey !== "draft" && <option value="draft">Draft, not published yet</option>}{[...p.versions].reverse().filter((v) => keyOf(v.n) !== viewKey).map((v) => <option key={v.n} value={keyOf(v.n)}>{v.n === cur.n ? `Live, version ${v.n}` : `Version ${v.n}, ${fmtDate(v.publishedAt)}`}</option>)}</>;
+  const older = p.versions.filter((x) => x.n < (ver?.n ?? 0)).map((x) => x.n).pop();
+  const defaultAgainst = viewKey === "draft" ? "live" : older !== undefined ? keyOf(older) : reissue ? "draft" : "";
+  const againstOpts = <>{reissue && viewKey !== "draft" && <option value="draft">Draft, not published yet</option>}{[...p.versions].reverse().filter((v) => keyOf(v.n) !== viewKey).map((v) => <option key={v.n} value={keyOf(v.n)}>{v.n === cur.n ? `Live, version ${v.n}` : `Version ${v.n}, ${fmtDate(v.publishedAt)}`}</option>)}</>;
   const startReissue = () => { setPick("draft"); setAgainst("live"); setTimeout(() => document.getElementById("reissue-bar")?.scrollIntoView({ behavior: "smooth", block: "end" }), 60); };
   const canReissue = w.canWrite && reissue && p.status === "published";
   return (
@@ -86,10 +88,12 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
       <div className="space-y-4">
         {p.status === "revoked" && <Banner tone="red"><Ban className="size-4" />Revoked {fmtDate(p.revokedAt)}. Reason: {p.revokeReason}. The public page shows a withdrawn notice.</Banner>}
         {reissue && <Banner tone="amber"><RefreshCw className="size-4" />This passport has {d.length} unpublished change{d.length > 1 ? "s" : ""}. The public page still shows version {cur.n}.</Banner>}
-        <div className="flex flex-wrap items-end gap-3" data-testid="version-controls">
-          <div className="w-full sm:w-64"><Field label="Version">{(a) => <Select {...a} value={viewKey} onChange={(e) => { setPick(e.target.value); if (e.target.value === againstKey) setAgainst("none"); }}>{versionOpts}</Select>}</Field></div>
-          <div className="w-full sm:w-64"><Field label="Compare with">{(a) => <Select {...a} value={againstKey} onChange={(e) => setAgainst(e.target.value)}>{againstOpts}</Select>}</Field></div>
-          {comparing && <div className="flex h-10 items-center sm:ml-auto"><Checkbox checked={only} onChange={setOnly} label="Hide common specs" /></div>}
+        <div className="flex flex-wrap items-center gap-3" data-testid="version-controls">
+          <label className="sr-only" htmlFor="pp-version">Version</label>
+          <div className="w-full sm:w-64"><Select id="pp-version" aria-label="Version" value={viewKey} onChange={(e) => { setPick(e.target.value); if (e.target.value === againstKey) setAgainst("none"); }}>{versionOpts}</Select></div>
+          <Button variant={comparing ? "primary" : "outline"} aria-pressed={comparing} disabled={!comparing && !defaultAgainst} onClick={() => setAgainst(comparing ? "none" : defaultAgainst)}><GitCompare className="size-4" />Compare</Button>
+          {comparing && <><span className="text-sm text-muted-foreground">with</span><div className="w-full sm:w-64"><Select aria-label="Compare with" value={againstKey} onChange={(e) => setAgainst(e.target.value)}>{againstOpts}</Select></div>
+            <div className="flex h-10 items-center sm:ml-auto"><Checkbox checked={only} onChange={setOnly} label="Hide common specs" /></div></>}
         </div>
         {comparing ? <CompareBody p={p} view={viewKey} against={againstKey} only={only} /> : <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-muted/40">

@@ -164,7 +164,15 @@ function AllPassports() {
 
 function AuditAll() {
   const db = useDB();
-  return (<><PageHeader title="Audit log" subtitle="Every action, including platform admin actions." /><Card className="divide-y divide-border">{db.audit.map((a) => <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"><p><b>{a.actor}</b> {a.action.toLowerCase()}{a.detail ? `, ${a.detail}` : ""} {a.wsId && <Chip className="ml-1">{db.workspaces.find((w) => w.id === a.wsId)?.name}</Chip>} {a.support && <Chip tone="navy" className="ml-1">Support</Chip>}</p><p className="text-xs text-muted-foreground">{fmtDateTime(a.at)}</p></div>)}</Card></>);
+  const wsName = (id?: string | null) => db.workspaces.find((w) => w.id === id)?.name ?? "";
+  return (<><PageHeader title="Audit log" subtitle="Every action, including platform admin actions." />
+    <DataTable ariaLabel="Platform audit log" rows={db.audit} empty={<Empty title="No entries" />} search={(a) => `${a.actor} ${a.action} ${a.detail} ${wsName(a.wsId)}`} searchPlaceholder="Search the audit log" initialSort={{ key: "at", dir: "desc" }}
+      cols={[
+        { key: "at", header: "When", sort: (a) => a.at, render: (a) => <span className="text-muted-foreground">{fmtDateTime(a.at)}</span> },
+        { key: "who", header: "Actor", sort: (a) => a.actor, render: (a) => <b>{a.actor}</b> },
+        { key: "act", header: "Action", sort: (a) => a.action, className: "whitespace-normal", render: (a) => <span>{a.action}{a.detail ? <span className="text-muted-foreground">{`, ${a.detail}`}</span> : null}{a.support && <Chip tone="navy" className="ml-2">Support</Chip>}</span> },
+        { key: "ws", header: "Workspace", sort: (a) => wsName(a.wsId), render: (a) => wsName(a.wsId) || <span className="text-muted-foreground">Platform</span> },
+      ]} /></>);
 }
 
 function PlatformSettings() {

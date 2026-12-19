@@ -348,7 +348,7 @@ export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, se
                 <tr key={r.id} tabIndex={onRowClick ? 0 : undefined} onClick={() => onRowClick?.(r)} onKeyDown={(e) => { if (onRowClick && (e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); onRowClick(r); } }}
                   className={cn("border-b border-border/70 last:border-0 transition-colors", onRowClick && "cursor-pointer hover:bg-muted/60 focus-visible:bg-muted")}>
                   {selectable && <td className="px-5 py-4"><Checkbox checked={!!selected?.includes(r.id)} onChange={(v) => onSelect?.(v ? [...(selected ?? []), r.id] : (selected ?? []).filter((x) => x !== r.id))} label={<span className="sr-only">Select row</span>} /></td>}
-                  {cols.map((c) => <td key={c.key} className={cn("h-14 whitespace-nowrap px-3.5 py-2 align-middle", HIDE[c.hide ?? ""], c.className)}>{c.render(r)}</td>)}
+                  {cols.map((c) => <td key={c.key} className={cn("h-14 whitespace-nowrap px-3.5 py-0 align-middle", HIDE[c.hide ?? ""], c.className)}>{c.render(r)}</td>)}
                 </tr>
               ))}
             </tbody>

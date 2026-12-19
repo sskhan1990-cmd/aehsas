@@ -89,16 +89,16 @@ export function ImportPage() {
             {counts.error > 0 && <p className="mt-3 text-sm text-muted-foreground">Rows with errors will not be imported. Fix them in your file and upload again, or import the rest now and use the report to fix the others.</p>}
             <div className="mt-4 overflow-x-auto rounded-2xl border border-border">
               <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="bg-muted/60 text-xs uppercase tracking-wider text-muted-foreground"><tr><th className="px-3 py-2.5">Tab</th><th className="px-3 py-2.5">Row</th><th className="px-3 py-2.5">Name</th><th className="px-3 py-2.5">Status</th><th className="px-3 py-2.5">Details</th><th className="px-3 py-2.5">Action</th></tr></thead>
-                <tbody className="divide-y divide-border">
+                <thead className="border-b border-border text-sm font-medium text-muted-foreground"><tr><th className="px-3.5 py-3.5">Tab</th><th className="px-3.5 py-3.5">Row</th><th className="px-3.5 py-3.5">Name</th><th className="px-3.5 py-3.5">Status</th><th className="px-3.5 py-3.5">Details</th><th className="px-3.5 py-3.5">Action</th></tr></thead>
+                <tbody>
                   {shown.slice(0, 500).map((r) => (
-                    <tr key={r.key} className="align-top">
-                      <td className="px-3 py-2.5 text-muted-foreground">{r.sheet}</td><td className="px-3 py-2.5 mono">{r.row}</td><td className="px-3 py-2.5 font-semibold">{r.label}</td>
-                      <td className="px-3 py-2.5"><Chip tone={tone(r.status)}>{word(r.status)}</Chip></td>
-                      <td className="px-3 py-2.5 text-sm">
+                    <tr key={r.key} className="border-b border-border/70 align-top last:border-0">
+                      <td className="px-3.5 py-3.5 text-muted-foreground">{r.sheet}</td><td className="px-3.5 py-3.5 mono">{r.row}</td><td className="px-3.5 py-3.5 font-semibold">{r.label}</td>
+                      <td className="px-3.5 py-3.5"><Chip tone={tone(r.status)}>{word(r.status)}</Chip></td>
+                      <td className="px-3.5 py-3.5 text-sm">
                         {r.errors.map((e, i) => <p key={i} className="text-destructive">{e}</p>)}{r.note && <p className="text-warning">{r.note}</p>}{r.warnings.map((e, i) => <p key={i} className="text-muted-foreground">{e}</p>)}{!r.errors.length && !r.note && !r.warnings.length && <span className="text-muted-foreground">Ready</span>}
                       </td>
-                      <td className="px-3 py-2.5">{r.status === "duplicate" ? <Select aria-label={`Action for row ${r.row}`} className="h-9 w-32" value={dec[r.key] ?? "skip"} onChange={(e) => setDec({ ...dec, [r.key]: e.target.value as any })}><option value="skip">Skip</option><option value="overwrite">Overwrite</option></Select> : <span className="text-muted-foreground">{r.status === "new" ? "Create draft" : "Not imported"}</span>}</td>
+                      <td className="px-3.5 py-3.5">{r.status === "duplicate" ? <Select aria-label={`Action for row ${r.row}`} className="h-9 w-32" value={dec[r.key] ?? "skip"} onChange={(e) => setDec({ ...dec, [r.key]: e.target.value as any })}><option value="skip">Skip</option><option value="overwrite">Overwrite</option></Select> : <span className="text-muted-foreground">{r.status === "new" ? "Create draft" : "Not imported"}</span>}</td>
                     </tr>
                   ))}
                 </tbody>

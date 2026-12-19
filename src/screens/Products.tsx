@@ -105,7 +105,7 @@ function AddRecord({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 // Must live at module scope. Defined inside the editor it became a new component type on every keystroke, remounting the inputs and dropping focus.
 function Thumb({ src, category }: { src?: string; category?: string }) {
-  return src ? <img src={src} alt="" className="size-11 shrink-0 rounded-xl object-cover" /> : <ProductVisual category={category} className="size-11 shrink-0 rounded-xl" iconClass="size-6" />;
+  return src ? <img src={src} alt="" className="size-10 shrink-0 rounded-xl object-cover" /> : <ProductVisual category={category} className="size-10 shrink-0 rounded-xl" iconClass="size-6" />;
 }
 const F = ({ f, children }: { f: string; children: React.ReactNode }) => <div data-f={f}>{children}</div>;
 

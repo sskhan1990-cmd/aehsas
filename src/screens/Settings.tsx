@@ -6,7 +6,7 @@ import { navigate, query, usePath } from "@/lib/router";
 import { demoSetRole, demoSetState, exportBackup, restoreBackup, inviteUser, removeMember, resetDemo, setMemberRole, updateWorkspace } from "@/lib/store";
 import { canManage, daysFromNow, fmtDate, fmtDateTime, ROLE_LABEL, stateLabel } from "@/lib/rules";
 import type { Role } from "@/lib/types";
-import { Avatar, Button, Card, Chip, Empty, Field, Input, Modal, PageHeader, Select, Segmented, ListToolbar, UnderlineTabs, Confirm, cn } from "@/components/ui/ui";
+import { Avatar, Button, Card, Chip, DataTable, Empty, Field, Input, Modal, PageHeader, Select, Segmented, ListToolbar, UnderlineTabs, Confirm, cn } from "@/components/ui/ui";
 
 type Tab = "company" | "team" | "billing" | "audit";
 
@@ -63,23 +63,21 @@ function Company() {
 }
 
 function Team() {
-  const w = useWs(); const [inv, setInv] = useState(false); const [email, setEmail] = useState(""); const [role, setRole] = useState<Role>("editor"); const [tq, setTq] = useState(""); const [tr, setTr] = useState("");
+  const w = useWs(); const [inv, setInv] = useState(false); const [email, setEmail] = useState(""); const [role, setRole] = useState<Role>("editor");
   const bad = !/^\S+@\S+\.\S+$/.test(email);
+  const roleOpts = (Object.keys(ROLE_LABEL) as Role[]).map((r) => ({ value: r, label: ROLE_LABEL[r] }));
   return (
     <>
-      <ListToolbar q={tq} onQ={setTq} placeholder="Search members" filters={[{ key: "r", label: "Role", options: (Object.keys(ROLE_LABEL) as Role[]).map((r) => ({ value: r, label: ROLE_LABEL[r] })) }]} values={{ r: tr }} onValue={(_, v) => setTr(v)} count={w.users.filter((u) => (!tr || u.role === tr) && `${u.name} ${u.email}`.toLowerCase().includes(tq.toLowerCase())).length} total={w.users.length} extra={<Button disabled={!w.canWrite} onClick={() => { setEmail(""); setInv(true); }}><UserPlus className="size-4" />Invite member</Button>} />
-      <Card className="divide-y divide-border">
-        {w.users.filter((u) => (!tr || u.role === tr) && `${u.name} ${u.email}`.toLowerCase().includes(tq.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name)).map((u) => (
-          <div key={u.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
-            <Avatar name={u.name} /><div className="min-w-0 flex-1"><p className="font-semibold">{u.name}{u.id === w.me.user?.id && <span className="ml-2 text-xs font-normal text-muted-foreground">You</span>}</p><p className="text-sm text-muted-foreground">{u.email}</p></div>
-            <Select aria-label={`Role for ${u.name}`} className="h-10 w-36 text-sm" disabled={!w.canWrite || u.id === w.me.user?.id} value={u.role} onChange={(e) => setMemberRole(u.id, e.target.value as Role)}>{(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</Select>
-            <Button variant="ghost" aria-label={`Remove ${u.name}`} disabled={!w.canWrite || u.id === w.me.user?.id} onClick={() => removeMember(u.id)}><Trash2 className="size-4" /></Button>
-          </div>
-        ))}
-      </Card>
+      <DataTable ariaLabel="Team members" rows={w.users} empty={<Empty title="No members" />} search={(u) => `${u.name} ${u.email}`} searchPlaceholder="Search members" initialSort={{ key: "n", dir: "asc" }}
+        filters={[{ key: "r", label: "Role", options: roleOpts, get: (u) => u.role }]}
+        cols={[
+          { key: "n", header: "Member", sort: (u) => u.name, render: (u) => <span className="flex items-center gap-3"><Avatar name={u.name} /><span className="min-w-0"><b className="block">{u.name}{u.id === w.me.user?.id && <span className="ml-2 text-xs font-normal text-muted-foreground">You</span>}</b><span className="block text-xs text-muted-foreground">{u.email}</span></span></span> },
+          { key: "r", header: "Role", sort: (u) => ROLE_LABEL[u.role], render: (u) => <Select aria-label={`Role for ${u.name}`} className="h-8 w-36 text-sm" disabled={!w.canWrite || u.id === w.me.user?.id} value={u.role} onChange={(e) => setMemberRole(u.id, e.target.value as Role)}>{roleOpts.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}</Select> },
+          { key: "x", header: "", className: "w-16 text-right", render: (u) => <Button size="icon-sm" variant="ghost" aria-label={`Remove ${u.name}`} disabled={!w.canWrite || u.id === w.me.user?.id} onClick={() => removeMember(u.id)}><Trash2 className="size-4" /></Button> },
+        ]} />
       <Modal open={inv} onClose={() => setInv(false)} title="Invite a member" footer={<><Button variant="outline" onClick={() => setInv(false)}>Cancel</Button><Button disabled={bad} onClick={() => { inviteUser(email, role); setInv(false); }}>Send invite</Button></>}>
         <div className="space-y-4"><Field label="Email" required>{(a) => <Input {...a} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
-          <Field label="Role">{(a) => <Select {...a} value={role} onChange={(e) => setRole(e.target.value as Role)}>{(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</Select>}</Field></div>
+          <Field label="Role">{(a) => <Select {...a} value={role} onChange={(e) => setRole(e.target.value as Role)}>{roleOpts.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}</Select>}</Field></div>
       </Modal>
     </>
   );
@@ -105,18 +103,15 @@ function Billing() {
 }
 
 function Audit() {
-  const w = useWs(); const [t, setT] = useState("all");
-  const [aq, setAq] = useState(""); const [asc, setAsc] = useState(false);
-  const rows = w.audit.filter((a) => (t === "all" || (t === "support" ? a.support : !a.support)) && `${a.actor} ${a.action} ${a.detail}`.toLowerCase().includes(aq.toLowerCase())).sort((a, b) => (asc ? 1 : -1) * a.at.localeCompare(b.at));
+  const w = useWs();
   return (
-    <>
-      <ListToolbar q={aq} onQ={setAq} placeholder="Search the audit log" filters={[{ key: "t", label: "Actor", options: [{ value: "team", label: "Your team" }, { value: "support", label: "AEhsas support" }] }]} values={{ t: t === "all" ? "" : t }} onValue={(_, v) => setT(v || "all")}
-        count={rows.length} total={w.audit.length} sort={{ value: asc ? "asc" : "desc", onChange: (v) => setAsc(v === "asc"), options: [{ value: "desc", label: "Newest first" }, { value: "asc", label: "Oldest first" }] }} />
-      <Card className="divide-y divide-border">
-        {rows.length === 0 && <Empty title="No entries" />}
-        {rows.map((a) => <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm"><p><b>{a.support ? "AEhsas support" : a.actor}</b> {a.action.toLowerCase()}{a.detail ? `, ${a.detail}` : ""}</p><p className="text-xs text-muted-foreground">{fmtDateTime(a.at)}</p></div>)}
-      </Card>
-    </>
+    <DataTable ariaLabel="Audit log" rows={w.audit} empty={<Empty title="No entries" />} search={(a) => `${a.actor} ${a.action} ${a.detail}`} searchPlaceholder="Search the audit log" initialSort={{ key: "at", dir: "desc" }}
+      filters={[{ key: "t", label: "Actor", options: [{ value: "team", label: "Your team" }, { value: "support", label: "AEhsas support" }], get: (a) => (a.support ? "support" : "team") }]}
+      cols={[
+        { key: "at", header: "When", sort: (a) => a.at, render: (a) => <span className="text-muted-foreground">{fmtDateTime(a.at)}</span> },
+        { key: "who", header: "Actor", sort: (a) => (a.support ? "AEhsas support" : a.actor), render: (a) => <b>{a.support ? "AEhsas support" : a.actor}</b> },
+        { key: "act", header: "Action", sort: (a) => a.action, className: "whitespace-normal", render: (a) => <span>{a.action}{a.detail ? <span className="text-muted-foreground">{`, ${a.detail}`}</span> : null}</span> },
+      ]} />
   );
 }
 
