@@ -20,6 +20,7 @@ export function EvidencePage() {
   const rows = w.evidence.filter((e) => !!e.archived === showArch);
   const path = usePath();
   useEffect(() => { // /evidence?new=factory:ID opens a new document that is already linked
+    const open = query(path).get("open"); if (open) { const e = w.evidence.find((x) => x.id === open); history.replaceState(null, "", "/evidence"); if (e) { setFile(undefined); setEdit(e); } return; }
     const n = query(path).get("new"); if (!n || !w.me.wsId) return;
     const [k, tid] = n.split(":"); const b = blank();
     if (k === "factory") { b.factoryIds = [tid]; b.type = "Management system certificate"; } else if (k === "record") b.recordIds = [tid]; else if (k === "material") b.materialIds = [tid];

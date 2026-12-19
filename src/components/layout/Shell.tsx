@@ -8,8 +8,8 @@ import { Banner, Button, cn } from "../ui/ui";
 
 export function Logo({ light }: { light?: boolean }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <div className="flex size-9 items-center justify-center rounded-xl bg-coral"><ShieldCheck className="size-5 text-white" strokeWidth={2.4} /></div>
+    <div className="flex items-center gap-3">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-coral"><ShieldCheck className="size-5 text-white" strokeWidth={2.4} /></div>
       <span className={cn("text-xl font-semibold tracking-tight", light && "text-white")}>AEhsas</span>
     </div>
   );

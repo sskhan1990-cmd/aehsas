@@ -3,15 +3,15 @@ export type WsState = "trial" | "active" | "lapsed" | "cancelled" | "suspended";
 export type Assurance = "supplier" | "reviewed" | "independent";
 
 export interface User { id: string; name: string; email: string; role: Role; wsId: string | null; platformAdmin?: boolean; lastSignIn: string; disabled?: boolean }
-export interface Workspace { id: string; name: string; country: string; address: string; state: WsState; trialEnds: string; createdAt: string; lastActive: string; note?: string }
-export interface Factory { id: string; wsId: string; name: string; country: string; address: string; contact: string; role: string; archived?: boolean }
+export interface Workspace { id: string; name: string; country: string; address: string; state: WsState; trialEnds: string; createdAt: string; lastActive: string; note?: string; customKinds?: { material: string[]; component: string[] }; hiddenKinds?: string[] }
+export interface Factory { id: string; wsId: string; name: string; country: string; address: string; contact: string; role: string; roles?: string[]; archived?: boolean }
 export interface Artisan {
   id: string; wsId: string; publicName: string; code: string; role: string; factoryId: string; story: string;
   photo?: string; video?: string; idCard?: boolean; consentForm?: boolean;
   consent: "given" | "withdrawn" | "none"; visibility: "name" | "photo" | "all";
   archived?: boolean; archivedAt?: string;
 }
-export interface Material { id: string; wsId: string; name: string; type: "material" | "component"; origin: string; composition?: string; kind?: string; kindOther?: string; facts?: Record<string, string>; archived?: boolean; updatedAt: string }
+export interface Material { id: string; wsId: string; name: string; type: "material" | "component"; origin: string; composition?: string; kind?: string; kindOther?: string; facts?: Record<string, string>; care?: string; recycling?: string; repair?: string; disassembly?: string; archived?: boolean; updatedAt: string }
 export interface Evidence {
   id: string; wsId: string; name: string; type: string; assurance: Assurance; issuer: string; reportNo: string;
   validUntil: string; factoryIds?: string[]; recordIds?: string[]; materialIds?: string[]; file?: string; fileName?: string; reviewedBy?: string; reviewedRole?: string; reviewedAt?: string; archived?: boolean; updatedAt: string;

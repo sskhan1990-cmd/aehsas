@@ -4,9 +4,9 @@ import { Archive, Plus, RotateCcw, Upload } from "lucide-react";
 import { useWs } from "./common";
 import { navigate } from "@/lib/router";
 import { archive, newId, restore, save } from "@/lib/store";
-import { fmtDate, nowIso } from "@/lib/rules";
+import { FACTORY_ROLES, factoryRoles, fmtDate, nowIso } from "@/lib/rules";
 import type { Factory, Material } from "@/lib/types";
-import { MaterialClass, MaterialDetails } from "./MaterialFields";
+import { MaterialClass, MaterialDetails, MaterialUse } from "./MaterialFields";
 import { compositionError } from "@/lib/rules";
 import { kindLabel } from "@/lib/materialKinds";
 import { Button, Checkbox, Chip, Confirm, DataTable, Drawer, Empty, Field, Input, PageHeader, Segmented, Select, Textarea, useDirty, optionsOf } from "@/components/ui/ui";
@@ -33,6 +33,7 @@ export function Materials() {
           <Field label="Origin">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.origin} onChange={(e) => setEdit({ ...edit, origin: e.target.value })} placeholder="Country" />}</Field>
           <Field label={edit.type === "component" ? "Made of" : "Composition"} error={compositionError(edit) || undefined} hint={edit.type === "component" ? "The base material, for example brass, or stainless steel A2." : "What it is made of, for example 100% solid oak, or 80% wool and 20% polyamide."}>{(a) => <Textarea {...a} rows={3} disabled={!w.canWrite} value={edit.composition ?? ""} onChange={(e) => setEdit({ ...edit, composition: e.target.value })} placeholder={edit.type === "component" ? "Zinc plated steel" : "100% solid oak"} />}</Field>
           <MaterialDetails type={edit.type} disabled={!w.canWrite} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
+          <MaterialUse disabled={!w.canWrite} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
           {!isNew && <div><p className="text-sm font-medium">Used in</p><div className="mt-2 flex flex-wrap gap-2">{usedIn(edit).length ? usedIn(edit).map((r) => <Chip key={r.id} tone="blue" className="normal-case tracking-normal">{r.name}</Chip>) : <p className="text-sm text-muted-foreground">Not used yet.</p>}</div></div>}
           {isNew ? <EvidenceDraftEditor kind="material" value={draft} onChange={setDraft} /> : <LinkedEvidence kind="material" id={edit.id} bare />}
         </>}
@@ -52,8 +53,8 @@ export function Factories() {
   return (
     <>
       <PageHeader title="Factories" subtitle="Where your products are made. A factory is required before a product can be ready." actions={<Button disabled={!w.canWrite} onClick={() => setEdit(blank())}><Plus className="size-4" />Add factory</Button>} />
-            <DataTable ariaLabel="Factories" toolbarExtra={<Checkbox checked={showArch} onChange={setShowArch} label="Archived" />} search={(x) => [x.name, x.country, x.address, x.contact, x.role].filter(Boolean).join(" ")} searchPlaceholder="Search factories" filters={[{ key: "c", label: "Country", options: optionsOf(rows, (x) => x.country), get: (x) => x.country }, { key: "r", label: "Role", options: optionsOf(rows, (x) => x.role), get: (x) => x.role }]} rows={rows} onRowClick={setEdit} empty={<Empty title="Add your first factory" body="Every passport names the factory that made the product." action={w.canWrite ? <Button onClick={() => setEdit(blank())}><Plus className="size-4" />Add factory</Button> : undefined} />}
-        cols={[{ key: "n", sort: (x) => x.name, header: "Name", render: (f) => <b>{f.name}</b> }, { key: "c", sort: (x) => x.country, header: "Country", render: (f) => f.country }, { key: "r", sort: (x) => x.role, header: "Role", render: (f) => f.role || "None" }, { key: "p", hide: "xl", sort: (x) => prods(x), header: "Products", render: (f) => prods(f) }, { key: "co", hide: "wide", sort: (x) => x.contact, header: "Contact", render: (f) => <span className="text-muted-foreground">{f.contact || "None"}</span> }]} />
+            <DataTable ariaLabel="Factories" toolbarExtra={<Checkbox checked={showArch} onChange={setShowArch} label="Archived" />} search={(x) => [x.name, x.country, x.address, x.contact, factoryRoles(x).join(" ")].filter(Boolean).join(" ")} searchPlaceholder="Search factories" filters={[{ key: "c", label: "Country", options: optionsOf(rows, (x) => x.country), get: (x) => x.country }, { key: "r", label: "Role", options: [...new Set(rows.flatMap(factoryRoles))].sort().map((v) => ({ value: v, label: v })), get: (x) => factoryRoles(x) }]} rows={rows} onRowClick={setEdit} empty={<Empty title="Add your first factory" body="Every passport names the factory that made the product." action={w.canWrite ? <Button onClick={() => setEdit(blank())}><Plus className="size-4" />Add factory</Button> : undefined} />}
+        cols={[{ key: "n", sort: (x) => x.name, header: "Name", render: (f) => <b>{f.name}</b> }, { key: "c", sort: (x) => x.country, header: "Country", render: (f) => f.country }, { key: "r", sort: (x) => factoryRoles(x).join(", "), header: "Roles", className: "whitespace-normal", render: (f) => factoryRoles(f).length ? <span className="flex flex-wrap gap-1">{factoryRoles(f).map((r) => <Chip key={r} tone="grey" className="normal-case tracking-normal">{r}</Chip>)}</span> : "None" }, { key: "p", hide: "xl", sort: (x) => prods(x), header: "Products", render: (f) => prods(f) }, { key: "co", hide: "wide", sort: (x) => x.contact, header: "Contact", render: (f) => <span className="text-muted-foreground">{f.contact || "None"}</span> }]} />
       <Drawer open={!!edit} dirty={dirty} onClose={() => setEdit(null)} title={isNew ? "Add factory" : edit?.name || "Factory"}
         footer={edit && <><span role="status" className="mr-auto self-center text-sm text-muted-foreground">{err}</span>{!isNew && w.canWrite && (edit.archived ? <Button variant="outline" onClick={() => { restore("factories", edit.id, "factory"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="outline" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !!err} onClick={() => save("factories", edit, "factory") && (isNew && commitDraft("factory", edit.id, edit.wsId, draft), setEdit(null))}>Save</Button></>}>
         {edit && <>
@@ -61,7 +62,8 @@ export function Factories() {
           <Field label="Country" required>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.country} onChange={(e) => setEdit({ ...edit, country: e.target.value })} />}</Field>
           <Field label="Address">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.address} onChange={(e) => setEdit({ ...edit, address: e.target.value })} />}</Field>
           <Field label="Contact">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.contact} onChange={(e) => setEdit({ ...edit, contact: e.target.value })} />}</Field>
-          <Field label="Role">{(a) => <Select {...a} disabled={!w.canWrite} value={edit.role} onChange={(e) => setEdit({ ...edit, role: e.target.value })}><option value="">Choose</option>{["Assembly", "Assembly and finishing", "Timber milling", "Upholstery", "Finishing", "Packaging"].map((r) => <option key={r}>{r}</option>)}</Select>}</Field>
+          <fieldset className="space-y-2"><legend className="text-sm font-medium">Roles <span className="font-normal text-muted-foreground">(tick every job this factory does)</span></legend>
+            <div className="grid gap-1.5 sm:grid-cols-2">{[...FACTORY_ROLES, ...factoryRoles(edit).filter((r) => !FACTORY_ROLES.includes(r))].map((r) => <Checkbox key={r} disabled={!w.canWrite} checked={factoryRoles(edit).includes(r)} onChange={(v) => { const cur = factoryRoles(edit); const next = v ? [...cur, r] : cur.filter((x) => x !== r); setEdit({ ...edit, roles: next, role: next.join(", ") }); }} label={r} />)}</div></fieldset>
           {isNew ? <EvidenceDraftEditor kind="factory" value={draft} onChange={setDraft} /> : <LinkedEvidence kind="factory" id={edit.id} bare />}
         </>}
       </Drawer>

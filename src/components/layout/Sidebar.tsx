@@ -122,18 +122,18 @@ export function Sidebar({ onNavigate, collapsed = false, onToggle }: { onNavigat
   const planLine = !ws ? "" : ws.state === "trial" ? `${days} ${days === 1 ? "day" : "days"} left` : ws.state === "active" ? "Active plan" : ws.state === "lapsed" ? "Lapsed, read only" : ws.state === "cancelled" ? "Cancelled" : "Suspended";
   return (
     <div className={cn("flex h-full flex-col", collapsed ? "px-3" : "px-4", d ? "py-3.5" : "py-5")}>
-      <div className={cn("flex items-center", collapsed ? "flex-col gap-2" : "justify-between px-1")}>
-        {collapsed ? <div className="flex size-9 items-center justify-center rounded-xl bg-coral"><svg viewBox="0 0 24 24" className="size-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" /><path d="M9 12l2 2 4-4" /></svg></div> : <Logo />}
+      <div className={cn("flex items-center", collapsed ? "flex-col gap-2" : "justify-between px-2")}>
+        {collapsed ? <div className="flex size-10 items-center justify-center rounded-xl bg-coral"><svg viewBox="0 0 24 24" className="size-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" /><path d="M9 12l2 2 4-4" /></svg></div> : <Logo />}
         {onToggle && <button onClick={onToggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} className="group relative hidden size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-white hover:text-foreground lg:flex">{collapsed ? <PanelLeftOpen className="size-[18px]" /> : <PanelLeftClose className="size-[18px]" />}<Tip show={collapsed}>Expand</Tip></button>}
       </div>
       <div className={d >= 2 ? "mt-2" : d ? "mt-3" : "mt-5"}><AccountMenu collapsed={collapsed} onNavigate={onNavigate} /></div>
       <nav aria-label="Main" className={cn("-mx-2 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-1 [scrollbar-width:none]", d >= 2 ? "mt-2" : d ? "mt-3" : "mt-5")}>
         {NAV.map((g, i) => (
           <div key={i} className={cn("space-y-1", i > 0 && "border-t border-border", i > 0 && (d >= 2 ? "mt-1 pt-1" : d ? "mt-1.5 pt-1.5" : "mt-2 pt-2"))}>
-            {g.label && !collapsed && <p className={cn("px-3.5 pb-0.5 pt-0.5 text-xs font-medium text-muted-foreground")}>{g.label}</p>}
+            {g.label && !collapsed && <p className={cn("pl-[19px] pb-0.5 pt-0.5 text-xs font-medium text-muted-foreground")}>{g.label}</p>}
             {g.items.filter((it) => !it.roles || it.roles.includes(me.role)).map((it) => (
               <a key={it.path} href={it.path} aria-current={active(it.path) ? "page" : undefined} aria-label={collapsed ? it.label : undefined} onClick={(e) => { e.preventDefault(); navigate(it.path); onNavigate?.(); }}
-                className={cn("group relative flex items-center rounded-2xl text-sm font-medium transition-all", collapsed ? (d ? "size-10" : "size-12") + " mx-auto justify-center" : d >= 1 ? "gap-3 px-3.5 py-1.5" : "gap-3 px-3.5 py-2.5", active(it.path) ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+                className={cn("group relative flex items-center rounded-2xl text-sm font-medium transition-all", collapsed ? (d ? "size-10" : "size-12") + " mx-auto justify-center" : d >= 1 ? "gap-3 pl-[19px] pr-3.5 py-1.5" : "gap-3 pl-[19px] pr-3.5 py-2.5", active(it.path) ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
                 <it.icon className={cn("size-[18px] shrink-0", active(it.path) && "text-coral")} strokeWidth={2.1} />{!collapsed && it.label}<Tip show={collapsed}>{it.label}</Tip>
               </a>
             ))}
@@ -142,7 +142,7 @@ export function Sidebar({ onNavigate, collapsed = false, onToggle }: { onNavigat
       </nav>
       {ws && (() => { const it = SETTINGS_ITEM; const on = active(it.path); return (
         <a href={it.path} aria-current={on ? "page" : undefined} aria-label={collapsed ? it.label : undefined} onClick={(e) => { e.preventDefault(); navigate("/settings?tab=company"); onNavigate?.(); }}
-          className={cn("group relative mt-2 flex items-center rounded-2xl text-sm font-medium transition-all", collapsed ? "mx-auto size-11 justify-center" : d >= 2 ? "gap-3 px-3.5 py-1.5" : "gap-3 px-3.5 py-2.5", on ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+          className={cn("group relative mt-2 flex items-center rounded-2xl text-sm font-medium transition-all", collapsed ? "mx-auto size-11 justify-center" : d >= 2 ? "gap-3 pl-[19px] pr-3.5 py-1.5" : "gap-3 pl-[19px] pr-3.5 py-2.5", on ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
           <it.icon className={cn("size-[18px] shrink-0", on && "text-coral")} strokeWidth={2.1} />{!collapsed && it.label}<Tip show={collapsed}>{it.label}</Tip>
         </a>); })()}
       {ws && (collapsed ? (

@@ -198,3 +198,32 @@ export function claimsTouchedByExpiry(db: DB, recordId: string) {
 }
 
 export const stateLabel: Record<string, string> = { trial: "Trial", active: "Active", lapsed: "Lapsed", cancelled: "Cancelled", suspended: "Suspended" };
+
+const USE_KEYS = ["care", "recycling", "repair", "disassembly"] as const;
+const lineOf = (name: string, text: string) => `${name}: ${text.trim()}`;
+/** Copies what a material says about care, recycling, repair and disassembly into the product. Adds lines for newly picked materials and takes out the lines of removed ones. Anything the user typed stays. */
+export function applyMaterialsToProduct(db: DB, r: ProductRecord, nextIds: string[]): { patch: Partial<ProductRecord>; filled: string[] } {
+  const get = (id: string) => db.materials.find((m) => m.id === id);
+  const added = nextIds.filter((id) => !r.materialIds.includes(id)).map(get).filter(Boolean) as Material[];
+  const removed = r.materialIds.filter((id) => !nextIds.includes(id)).map(get).filter(Boolean) as Material[];
+  const out: Partial<ProductRecord> = { materialIds: nextIds }; const filled: string[] = [];
+  for (const k of USE_KEYS) {
+    let lines = (r[k] ?? "").split("\n").filter((l) => l.trim());
+    for (const m of removed) { const t = m[k]?.trim(); if (t) lines = lines.filter((l) => l.trim() !== lineOf(m.name, t)); }
+    let did = false;
+    for (const m of added) { const t = m[k]?.trim(); if (t && !lines.some((l) => l.includes(t))) { lines.push(lineOf(m.name, t)); did = true; } }
+    if (did) filled.push(k);
+    const joined = lines.join("\n"); if (joined !== (r[k] ?? "")) out[k] = joined;
+  }
+  const flagged = added.filter((m) => m.facts?.svhc === "Yes");
+  if (flagged.length) {
+    const note = flagged.map((m) => lineOf(m.name, `${m.facts?.svhcName?.trim() || "Candidate List substance above 0.1%"}`)).join("\n");
+    if (r.substances !== "present") { out.substances = "present"; out.substancesNote = [r.substancesNote, note].filter(Boolean).join("\n"); filled.push("substances"); }
+    else if (!flagged.every((m) => (r.substancesNote ?? "").includes(m.name))) { out.substancesNote = [r.substancesNote, note].filter(Boolean).join("\n"); filled.push("substances"); }
+  }
+  return { patch: out, filled };
+}
+
+export const FACTORY_ROLES = ["Timber milling", "Panel cutting", "Assembly", "Upholstery", "Finishing", "Packaging"];
+/** A factory can do several jobs. Older records stored one free text role, so read both shapes. */
+export const factoryRoles = (f: { role?: string; roles?: string[] }): string[] => (f.roles && f.roles.length ? f.roles : (f.role ?? "").split(/,|\band\b/i).map((x) => x.trim()).filter(Boolean).map((x) => FACTORY_ROLES.find((r) => r.toLowerCase() === x.toLowerCase()) ?? x));

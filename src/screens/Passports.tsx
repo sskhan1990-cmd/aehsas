@@ -42,26 +42,32 @@ export function Passports() {
 
 const dl = (name: string, text: string) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = name; a.click(); URL.revokeObjectURL(a.href); };
 
-function ViewToggle({ id, on }: { id: string; on: boolean }) {
-  return <label className="inline-flex cursor-pointer items-center gap-3 text-sm font-medium"><Toggle checked={on} onChange={(v) => navigate(v ? `/passports/${id}/compare` : `/passports/${id}`, true)} label="Compare versions" />Compare versions</label>;
-}
-
 export function PassportDetail({ id, search, compare }: { id: string; search: string; compare?: boolean }) {
   const w = useWs(); const { db, me } = w;
   const p = db.passports.find((x) => x.id === id && x.wsId === me.wsId);
   const [qr, setQr] = useState(false); const [rev, setRev] = useState(false);
-  const [pick, setPick] = useState<string>(query(search).get("v") ?? "live");
+  const sp0 = query(search);
+  const [pick, setPick] = useState<string>(sp0.get("v") ?? (compare ? (p && needsReissue(db, p) ? "draft" : "live") : "live"));
+  const [against, setAgainst] = useState<string>(sp0.get("c") ?? (compare ? (p && needsReissue(db, p) ? "live" : p && p.versions.length > 1 ? String(p.versions[p.versions.length - 2].n) : "none") : "none"));
+  const [only, setOnly] = useState(false);
   const next = useWsNext(p);
   if (!p) return <Empty title="Passport not found" action={<Button onClick={() => navigate("/passports")}>Back to passports</Button>} />;
   const r = db.records.find((x) => x.id === p.recordId);
   const d = passportDiff(db, p); const reissue = needsReissue(db, p); const cur = latest(p);
   const link = publicLink(p.id);
-  const draft = pick === "draft" && reissue && !!next;
-  const ver = draft ? undefined : p.versions.find((x) => String(x.n) === pick) ?? cur;
+  const keyOf = (n: number) => (n === cur.n ? "live" : String(n));
+  const known = (k: string) => (k === "draft" ? reissue && !!next : k === "live" || p.versions.some((x) => String(x.n) === k));
+  const viewKey = known(pick) ? (pick === String(cur.n) ? "live" : pick) : "live"; const againstKey = against !== "none" && known(against) && against !== viewKey ? against : "none";
+  const comparing = againstKey !== "none";
+  const draft = viewKey === "draft";
+  const ver = draft ? undefined : p.versions.find((x) => keyOf(x.n) === viewKey) ?? cur;
   const isLive = !draft && ver!.n === cur.n;
   const snap = draft ? next! : ver!.snapshot;
   const claims = isLive || draft ? liveClaims(db, p.recordId) : [];
   const arts = isLive || draft ? displayArtisans(db, p.recordId) : [];
+  const versionOpts = <>{reissue && <option value="draft">Draft, not published yet</option>}{[...p.versions].reverse().map((v) => <option key={v.n} value={keyOf(v.n)}>{v.n === cur.n ? `Live, version ${v.n}` : `Version ${v.n}, ${fmtDate(v.publishedAt)}`}</option>)}</>;
+  const againstOpts = <><option value="none">No comparison</option>{reissue && viewKey !== "draft" && <option value="draft">Draft, not published yet</option>}{[...p.versions].reverse().filter((v) => keyOf(v.n) !== viewKey).map((v) => <option key={v.n} value={keyOf(v.n)}>{v.n === cur.n ? `Live, version ${v.n}` : `Version ${v.n}, ${fmtDate(v.publishedAt)}`}</option>)}</>;
+  const startReissue = () => { setPick("draft"); setAgainst("live"); setTimeout(() => document.getElementById("reissue-bar")?.scrollIntoView({ behavior: "smooth", block: "end" }), 60); };
   const canReissue = w.canWrite && reissue && p.status === "published";
   return (
     <>
@@ -69,7 +75,7 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
       <PageHeader title={r?.name ?? p.id} subtitle={<span className="flex flex-wrap items-center gap-x-3 gap-y-2"><PassportChip p={p} /><span><span className="mono">{p.id}</span>  ·  Version {cur.n}, published {fmtDate(cur.publishedAt)}</span></span>} actions={<>
         <Button variant="outline" onClick={() => window.open(`/p/${p.id}`, "_blank")}><ExternalLink className="size-4" />View public page</Button>
         <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(link); toast.success("Link copied"); }}><Copy className="size-4" />Copy link</Button>
-        {canReissue && !compare && <Button variant="accent" onClick={() => navigate(`/passports/${p.id}/compare`)}><RefreshCw className="size-4" />Reissue as version {cur.n + 1}</Button>}
+        {canReissue && <Button variant="accent" onClick={startReissue}><RefreshCw className="size-4" />Reissue as version {cur.n + 1}</Button>}
         <Menu label="More actions" items={[
           { label: "QR and label", icon: <QrCode className="size-4" />, onClick: () => setQr(true) },
           { label: "Export passport", icon: <Download className="size-4" />, onClick: () => dl(`${p.id}.json`, JSON.stringify({ id: p.id, status: p.status, version: cur.n, data: cur.snapshot }, null, 2)) },
@@ -79,13 +85,13 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
       </>} />
       <div className="space-y-4">
         {p.status === "revoked" && <Banner tone="red"><Ban className="size-4" />Revoked {fmtDate(p.revokedAt)}. Reason: {p.revokeReason}. The public page shows a withdrawn notice.</Banner>}
-        {reissue && !compare && <Banner tone="amber"><RefreshCw className="size-4" />This passport has {d.length} unpublished change{d.length > 1 ? "s" : ""}. The public page still shows version {cur.n}.</Banner>}
-        <div className="flex flex-wrap items-center justify-between gap-3"><ViewToggle id={p.id} on={!!compare} />
-          {!compare && <div className="w-full sm:w-72"><Select aria-label="Version to preview" value={draft ? "draft" : String(ver!.n)} onChange={(e) => setPick(e.target.value)}>
-            {reissue && <option value="draft">Draft, not published yet</option>}
-            {[...p.versions].reverse().map((v) => <option key={v.n} value={v.n}>{v.n === cur.n ? `Live, version ${v.n}` : `Version ${v.n}, ${fmtDate(v.publishedAt)}`}</option>)}
-          </Select></div>}</div>
-        {compare ? <CompareBody p={p} /> : <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        {reissue && <Banner tone="amber"><RefreshCw className="size-4" />This passport has {d.length} unpublished change{d.length > 1 ? "s" : ""}. The public page still shows version {cur.n}.</Banner>}
+        <div className="flex flex-wrap items-end gap-3" data-testid="version-controls">
+          <div className="w-full sm:w-64"><Field label="Version">{(a) => <Select {...a} value={viewKey} onChange={(e) => { setPick(e.target.value); if (e.target.value === againstKey) setAgainst("none"); }}>{versionOpts}</Select>}</Field></div>
+          <div className="w-full sm:w-64"><Field label="Compare with">{(a) => <Select {...a} value={againstKey} onChange={(e) => setAgainst(e.target.value)}>{againstOpts}</Select>}</Field></div>
+          {comparing && <div className="flex h-10 items-center sm:ml-auto"><Checkbox checked={only} onChange={setOnly} label="Hide common specs" /></div>}
+        </div>
+        {comparing ? <CompareBody p={p} view={viewKey} against={againstKey} only={only} /> : <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-muted/40">
             <div className="flex items-center justify-between gap-3 border-b border-border bg-white px-5 py-3 text-sm">
               <span className="font-medium">{draft ? "Draft preview" : isLive ? "What the public sees now" : `Version ${ver!.n} as it was published`}</span>
@@ -109,7 +115,7 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
                 {[...p.versions].reverse().map((v) => (
                   <li key={v.n} className="py-3">
                     <div className="flex items-center justify-between gap-2"><span className="flex items-center gap-2"><span className="mono font-medium">v{v.n}</span>{v.n === cur.n ? <Chip tone={p.status === "revoked" ? "red" : "green"}>{p.status === "revoked" ? "Revoked" : "Current"}</Chip> : <Chip>Superseded</Chip>}</span>
-                      <span className="flex gap-1"><Button size="sm" variant="outline" onClick={() => setPick(String(v.n))}>View</Button>
+                      <span className="flex gap-1"><Button size="sm" variant="outline" onClick={() => { setPick(keyOf(v.n)); if (against === keyOf(v.n)) setAgainst("none"); }}>View</Button>
                         <Button size="sm" variant="outline" aria-label={`Download declaration for version ${v.n}`} title="Download declaration" onClick={() => dl(`${p.id}-v${v.n}-declaration.txt`, `Passport ${p.id} version ${v.n}\nSigned by ${v.signerName}, ${v.signerRole}\n${v.publishedAt}\n\n${v.declaration}`)}><FileText className="size-4" /></Button></span></div>
                     <p className="mt-1 text-xs text-muted-foreground">{fmtDateTime(v.publishedAt)}</p>
                     <p className="truncate text-xs text-muted-foreground">Signed by {v.signerName}, {ROLE_LABEL[v.signerRole as keyof typeof ROLE_LABEL] ?? v.signerRole}</p>
@@ -134,39 +140,31 @@ function PassportQrSmall({ id }: { id: string }) {
 
 type Side = "draft" | string;
 
-function CompareBody({ p }: { p: Passport }) {
-  const w = useWs(); const { db, me } = w; const sp = query(usePath());
+function CompareBody({ p, view, against, only }: { p: Passport; view: string; against: string; only: boolean }) {
+  const w = useWs(); const { db, me } = w;
   const next = useWsNext(p);
   const reissue = !!p && needsReissue(db, p);
-  const [a, setA] = useState<Side>(sp.get("a") ?? "live");
-  const [b, setB] = useState<Side>(sp.get("b") ?? (reissue ? "draft" : "prev"));
-  const [only, setOnly] = useState(false); const [ack, setAck] = useState(false); const [dis, setDis] = useState(false);
+  const a = against; const b = view;
+  const [ack, setAck] = useState(false); const [dis, setDis] = useState(false);
   const r = db.records.find((x) => x.id === p.recordId); const cur = latest(p);
   const resolve = (s: Side): { snap: Snapshot; label: string; n?: number } | null => {
     if (s === "draft") return next && reissue ? { snap: next, label: `Draft, version ${cur.n + 1}` } : null;
     if (s === "live") return { snap: cur.snapshot, label: `Live, version ${cur.n}`, n: cur.n };
-    if (s === "prev") { const v = p.versions[p.versions.length - 2] ?? cur; return { snap: v.snapshot, label: `Version ${v.n}`, n: v.n }; }
     const v = p.versions.find((x) => String(x.n) === s); return v ? { snap: v.snapshot, label: `Version ${v.n}`, n: v.n } : null;
   };
   const A = resolve(a) ?? resolve("live")!; const B = resolve(b) ?? resolve("live")!;
   const keys = new Set(diffSnapshots(A.snap, B.snap).map((x) => x.key));
   const total = GROUPS.reduce((n, g) => n + g.keys.length, 0);
   const groups = GROUPS.map((g) => ({ ...g, keys: g.keys.filter((k) => !only || keys.has(k)) })).filter((g) => g.keys.length);
-  const opts = <>{reissue && <option value="draft">Draft, not published yet</option>}{[...p.versions].reverse().map((v) => <option key={v.n} value={v.n === cur.n ? "live" : String(v.n)}>{v.n === cur.n ? `Live, version ${v.n}` : `Version ${v.n}, ${fmtDate(v.publishedAt)}`}</option>)}</>;
-  const norm = (s: Side) => (s === "prev" ? String(p.versions[p.versions.length - 2]?.n ?? "live") : s);
   const signing = a === "live" && b === "draft" && reissue && p.status === "published";
   const doReissue = () => { if (!r) return; const x = publish(r.id, true); if (x.ok) { toast.success(`Version ${cur.n + 1} published`); navigate(`/passports/${p.id}`); } else toast.error(x.error ?? "Failed"); };
   return (
     <>
       <div className="space-y-4">
-        <Card className="sticky top-0 z-10 overflow-hidden">
-          <div className="grid gap-3 px-5 py-3 md:grid-cols-[200px_1fr_1fr] md:items-center">
-            <Checkbox checked={only} onChange={setOnly} label="Hide common specs" />
-            <Select aria-label="First version" value={norm(a)} onChange={(e) => setA(e.target.value)}>{opts}</Select>
-            <Select aria-label="Second version" value={norm(b)} onChange={(e) => setB(e.target.value)}>{opts}</Select>
-          </div>
-          <p className="border-t border-border bg-muted/50 px-5 py-2.5 text-sm text-muted-foreground" role="status">{keys.size === 0 ? "These two are identical." : `${keys.size} of ${total} fields differ.`}{only && keys.size < total ? " Showing only what differs." : ""}</p>
-        </Card>
+        <div className="overflow-hidden rounded-2xl border border-border bg-white">
+          <div className="hidden gap-x-6 border-b border-border bg-muted/50 px-5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground md:grid md:grid-cols-[200px_1fr_1fr]"><span>Field</span><span>{A.label}</span><span>{B.label}</span></div>
+          <p className="px-5 py-2.5 text-sm text-muted-foreground" role="status">{keys.size === 0 ? "These two are identical." : `${keys.size} of ${total} fields differ.`}{only && keys.size < total ? " Showing only what differs." : ""}</p>
+        </div>
         {groups.length === 0 && <Card><Empty title={only ? "No differences" : "Nothing to show"} body={only ? "Turn off Hide common specs to see every field." : undefined} /></Card>}
         {groups.map((g) => (
           <section key={g.title}>
@@ -183,11 +181,11 @@ function CompareBody({ p }: { p: Passport }) {
         ))}
       </div>
       {signing && (
-        <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-border bg-white/95 backdrop-blur sm:-mx-8">
+        <div id="reissue-bar" className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-border bg-white/95 backdrop-blur sm:-mx-8">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
             <div className="min-w-0 flex-1 basis-full md:basis-80"><Checkbox checked={ack} onChange={setAck} disabled={!w.canWrite} label={<span className="text-sm">{db.settings.declaration}<span className="mt-1 block text-xs text-muted-foreground">Signed by {me.user?.name}, {ROLE_LABEL[me.role as keyof typeof ROLE_LABEL] ?? me.role}</span></span>} /></div>
             <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row"><Button className="w-full sm:w-auto" variant="outline" disabled={!w.canWrite} onClick={() => setDis(true)}>Dismiss changes</Button>
-              <Button className="w-full sm:w-auto" variant="accent" disabled={!w.canWrite || !ack} onClick={doReissue}>Reissue as version {cur.n + 1}</Button></div>
+              <Button className="w-full sm:w-auto" variant="accent" disabled={!w.canWrite || !ack} onClick={doReissue}>Sign and reissue</Button></div>
           </div>
         </div>
       )}

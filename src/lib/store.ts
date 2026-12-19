@@ -4,6 +4,7 @@ import type { Artisan, AuditEntry, DB, Evidence, Material, Pack, ProductRecord, 
 import { seed } from "./sample";
 import { addDays, blocking, buildSnapshot, canManage, diffSnapshots, hashDiff, isReady, latest, nextPassportId, nowIso, passportDiff, recordStatus, suggestCode, uid, writable } from "./rules";
 import { toast } from "sonner";
+import { CUSTOM, kindsFor } from "./materialKinds";
 import { buildPackPdf } from "./pdf";
 
 const DB_KEY = "aehsas.v10.db";
@@ -321,7 +322,7 @@ export function exportBackup(): { name: string; json: string } | null {
   for (const t of TABLES) data[t] = (db[t] as { wsId: string }[]).filter((x) => x.wsId === me.wsId);
   const stamp = new Date().toISOString().slice(0, 10);
   audit("Downloaded backup", ws.name); emit();
-  return { name: `aehsas-backup-${stamp}.json`, json: JSON.stringify({ app: "aehsas", format: 1, exportedAt: new Date().toISOString(), wsId: me.wsId, workspaceName: ws.name, data }, null, 2) };
+  return { name: `aehsas-backup-${stamp}.json`, json: JSON.stringify({ app: "aehsas", format: 1, exportedAt: new Date().toISOString(), wsId: me.wsId, workspaceName: ws.name, data, extras: { customKinds: ws.customKinds, hiddenKinds: ws.hiddenKinds } }, null, 2) };
 }
 export function restoreBackup(text: string): { ok: boolean; error?: string; counts?: Record<string, number> } {
   if (!canWrite()) return { ok: false, error: "Not allowed" };
@@ -335,6 +336,32 @@ export function restoreBackup(text: string): { ok: boolean; error?: string; coun
     if (rows.some((r: any) => r?.wsId !== me.wsId || typeof r?.id !== "string")) return { ok: false, error: "The backup file is damaged. Nothing was changed." };
     next[t] = [...(db[t] as { wsId: string }[]).filter((x) => x.wsId !== me.wsId), ...rows]; counts[t] = rows.length;
   }
+  if (f.extras && typeof f.extras === "object") next.workspaces = db.workspaces.map((w) => (w.id === me.wsId ? { ...w, customKinds: f.extras.customKinds ?? w.customKinds, hiddenKinds: f.extras.hiddenKinds ?? w.hiddenKinds } : w));
   patch(next); audit("Restored backup", `${f.workspaceName ?? ""}, from ${String(f.exportedAt ?? "").slice(0, 10)}`); emit();
   return { ok: true, counts };
+}
+
+/** Material and component classes a company adds or hides for itself. */
+export function addCustomKind(type: "material" | "component", name: string): { ok: boolean; value?: string; error?: string } {
+  if (!canWrite()) return { ok: false, error: "Not allowed" };
+  const me = whoAmI(); const ws = db.workspaces.find((w) => w.id === me.wsId); if (!ws) return { ok: false, error: "No workspace" };
+  const n = name.trim().replace(/\s+/g, " "); if (!n) return { ok: false, error: "Type a name." };
+  if (n.length > 40) return { ok: false, error: "Keep it under 40 characters." };
+  const lower = n.toLowerCase(); const mine = ws.customKinds?.[type] ?? [];
+  const builtIn = kindsFor(type).find((k) => k.label.toLowerCase() === lower && k.value !== "other");
+  if (builtIn) { const key = `${type}:${builtIn.value}`; if ((ws.hiddenKinds ?? []).includes(key)) { patch({ workspaces: db.workspaces.map((w) => (w.id === ws.id ? { ...w, hiddenKinds: (w.hiddenKinds ?? []).filter((x) => x !== key) } : w)) }); emit(); } return { ok: true, value: builtIn.value }; }
+  const dup = mine.find((x) => x.toLowerCase() === lower); if (dup) return { ok: true, value: CUSTOM + dup };
+  patch({ workspaces: db.workspaces.map((w) => (w.id === ws.id ? { ...w, customKinds: { material: w.customKinds?.material ?? [], component: w.customKinds?.component ?? [], [type]: [...mine, n] } } : w)) });
+  audit("Added class", `${type}: ${n}`); emit(); return { ok: true, value: CUSTOM + n };
+}
+export function removeKind(type: "material" | "component", value: string) {
+  if (!canWrite()) return;
+  const me = whoAmI(); const ws = db.workspaces.find((w) => w.id === me.wsId); if (!ws) return;
+  if (value.startsWith(CUSTOM)) { const n = value.slice(CUSTOM.length); patch({ workspaces: db.workspaces.map((w) => (w.id === ws.id ? { ...w, customKinds: { material: w.customKinds?.material ?? [], component: w.customKinds?.component ?? [], [type]: (w.customKinds?.[type] ?? []).filter((x) => x !== n) } } : w)) }); audit("Removed class", `${type}: ${n}`); }
+  else { patch({ workspaces: db.workspaces.map((w) => (w.id === ws.id ? { ...w, hiddenKinds: [...new Set([...(w.hiddenKinds ?? []), `${type}:${value}`])] } : w)) }); audit("Hid class", `${type}: ${value}`); }
+  emit();
+}
+export function restoreKinds(type: "material" | "component") {
+  if (!canWrite()) return;
+  const me = whoAmI(); patch({ workspaces: db.workspaces.map((w) => (w.id === me.wsId ? { ...w, hiddenKinds: (w.hiddenKinds ?? []).filter((x) => !x.startsWith(`${type}:`)) } : w)) }); audit("Restored classes", type); emit();
 }

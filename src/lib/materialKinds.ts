@@ -150,10 +150,21 @@ const spec = (def: KindDef): KindField[] => {
 export const kindsFor = (t: ItemType) => (t === "component" ? COMPONENT_KINDS : MATERIAL_KINDS);
 export const kindDef = (k?: string, t?: ItemType) => [...MATERIAL_KINDS, ...COMPONENT_KINDS].find((x) => x.value === k && (!t || x.for === t));
 export const fieldsOf = (m: Pick<Material, "kind" | "type">): KindField[] => { const d = kindDef(m.kind, m.type); return d ? spec(d) : []; };
-export const kindLabel = (m: Pick<Material, "kind" | "kindOther" | "type">) => m.kind === "other" ? (m.kindOther?.trim() || "Other") : kindDef(m.kind, m.type)?.label;
+export const CUSTOM = "custom:";
+export const kindLabel = (m: Pick<Material, "kind" | "kindOther" | "type">) => m.kind?.startsWith(CUSTOM) ? m.kind.slice(CUSTOM.length) : m.kind === "other" ? (m.kindOther?.trim() || "Other") : kindDef(m.kind, m.type)?.label;
 const visible = (f: KindField, facts: Record<string, string> = {}) => !f.showIf || facts[f.showIf.key] === f.showIf.value;
 export const visibleFields = (m: Pick<Material, "kind" | "type" | "facts">) => fieldsOf(m).filter((f) => visible(f, m.facts));
 export const factsFor = (m: Pick<Material, "kind" | "type" | "facts">) => visibleFields(m).map((f) => ({ label: f.label, value: (m.facts?.[f.key] ?? "").trim() })).filter((x) => x.value);
 export const pruneFacts = (m: Pick<Material, "kind" | "type">, facts: Record<string, string> = {}) => {
   const keys = new Set(fieldsOf(m).map((f) => f.key)); return Object.fromEntries(Object.entries(facts).filter(([k]) => keys.has(k)));
 };
+
+/** Classes offered in a picker: built in ones the company has not hidden, then its own. The current value is always kept so old items still read correctly. */
+export function kindOptions(ws: { customKinds?: { material: string[]; component: string[] }; hiddenKinds?: string[] } | undefined, t: ItemType, current?: string) {
+  const hidden = new Set(ws?.hiddenKinds ?? []);
+  const base = kindsFor(t).filter((k) => k.value !== "other" && (!hidden.has(`${t}:${k.value}`) || k.value === current)).map((k) => ({ value: k.value, label: k.label, custom: false }));
+  const own = (ws?.customKinds?.[t] ?? []).map((n) => ({ value: CUSTOM + n, label: n, custom: true }));
+  const out = [...base, ...own];
+  if (current && !out.some((o) => o.value === current)) out.push({ value: current, label: current.startsWith(CUSTOM) ? current.slice(CUSTOM.length) : kindDef(current, t)?.label ?? current, custom: current.startsWith(CUSTOM) });
+  return out;
+}
