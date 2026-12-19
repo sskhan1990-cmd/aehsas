@@ -29,17 +29,25 @@ export function LinkedEvidence({ kind, id, bare, form }: { kind: LinkKind; id: s
         {!adding && <Button variant="outline" disabled={!w.canWrite} onClick={() => setAdding(true)}><Plus className="size-4" />Add evidence</Button>}</div>
       {adding && <NewDocForm kind={kind} targets={targets} onCancel={() => setAdding(false)} onAdd={(d) => { commitDraft(kind, id, w.me.wsId!, { linkIds: [], docs: [d] }); setAdding(false); }} />}
       {direct.length === 0 && inherited.length === 0 && <p className="text-sm text-muted-foreground">Nothing linked to this {noun} yet.</p>}
+      {(() => {
+        const list = (d: typeof direct, i: typeof inherited) => (
       <ul className="space-y-2">
-        {direct.map((e) => <li key={e.id} className="flex items-center justify-between gap-2 rounded-xl bg-muted/60 px-3 py-2 text-sm">
+        {d.map((e) => <li key={e.id} className="flex items-center justify-between gap-2 rounded-xl bg-muted/60 px-3 py-2 text-sm">
           <span className="min-w-0"><b className="block truncate">{e.name}</b><span className="text-xs text-muted-foreground">{e.type}{e.validUntil ? `, until ${fmtDate(e.validUntil)}` : ""}</span></span>
           <span className="flex shrink-0 items-center gap-1"><Chip tone={toneOf(evidenceStatus(e))}>{labelOf(evidenceStatus(e))}</Chip>
-            {kind === "record" && w.canWrite && <button aria-label={`Edit what ${e.name} applies to`} onClick={() => setLinksFor(e.id)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-white hover:text-foreground"><Pencil className="size-4" /></button>}
-            <button aria-label={`Open ${e.name} in Evidence`} onClick={() => navigate(`/evidence?open=${e.id}`)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-white hover:text-foreground"><ExternalLink className="size-4" /></button>
-            {w.canWrite && <button aria-label={`Unlink ${e.name}`} onClick={() => linkEvidence(e.id, kind, id, false)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-white hover:text-destructive"><X className="size-4" /></button>}</span></li>)}
-        {inherited.map(({ e, via }) => <li key={e.id} className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-border px-3 py-2 text-sm">
+            {kind === "record" && w.canWrite && <button aria-label={`Edit what ${e.name} applies to`} onClick={() => setLinksFor(e.id)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-card hover:text-foreground"><Pencil className="size-4" /></button>}
+            <button aria-label={`Open ${e.name} in Evidence`} onClick={() => navigate(`/evidence?open=${e.id}`)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-card hover:text-foreground"><ExternalLink className="size-4" /></button>
+            {w.canWrite && <button aria-label={`Unlink ${e.name}`} onClick={() => linkEvidence(e.id, kind, id, false)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-card hover:text-destructive"><X className="size-4" /></button>}</span></li>)}
+        {i.map(({ e, via }) => <li key={e.id} className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-border px-3 py-2 text-sm">
           <span className="min-w-0"><b className="block truncate">{e.name}</b><span className="text-xs text-muted-foreground">Carried from {via.join(", ")}</span></span>
-          <span className="flex shrink-0 items-center gap-1"><Chip tone={toneOf(evidenceStatus(e))}>{labelOf(evidenceStatus(e))}</Chip><button aria-label={`Open ${e.name} in Evidence`} onClick={() => navigate(`/evidence?open=${e.id}`)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-white hover:text-foreground"><ExternalLink className="size-4" /></button></span></li>)}
+          <span className="flex shrink-0 items-center gap-1"><Chip tone={toneOf(evidenceStatus(e))}>{labelOf(evidenceStatus(e))}</Chip><button aria-label={`Open ${e.name} in Evidence`} onClick={() => navigate(`/evidence?open=${e.id}`)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-card hover:text-foreground"><ExternalLink className="size-4" /></button></span></li>)}
       </ul>
+        );
+        if (kind !== "record") return list(direct, inherited);
+        const groups: ["public" | "internal", string, string][] = [["public", "On the public passport", "Anyone with the QR code can see these."], ["internal", "Internal only", "Stays inside your company. Reviewers see these."]];
+        return <div className="space-y-4">{groups.map(([v, title, hint]) => { const d = direct.filter((e) => (e.visibility ?? "internal") === v); const i = inherited.filter((x) => (x.e.visibility ?? "internal") === v); if (!d.length && !i.length) return null;
+          return <div key={v}><div className="mb-2 flex items-baseline gap-2"><h4 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{title}</h4><span className="text-xs text-muted-foreground">{hint}</span></div>{list(d, i)}</div>; })}</div>;
+      })()}
       {rec && <EvidenceLinksModal evidenceId={linksFor} onClose={() => setLinksFor(null)} recordId={rec.id} targets={targets} />}
       {w.canWrite && free.length > 0 && <div className="flex gap-2"><Select aria-label={`Link existing evidence to this ${noun}`} value={pick} onChange={(e) => setPick(e.target.value)}><option value="">Link existing evidence</option>{free.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</Select>
         <Button disabled={!pick} onClick={() => { linkEvidence(pick, kind, id, true); setPick(""); }}><Link2 className="size-4" />Link</Button></div>}
@@ -49,7 +57,7 @@ export function LinkedEvidence({ kind, id, bare, form }: { kind: LinkKind; id: s
 }
 
 export type Target = { kind: LinkKind; id: string; label: string; group: string };
-export type DraftDoc = { name: string; type: string; validUntil: string; file?: string; extra?: { kind: LinkKind; id: string }[] };
+export type DraftDoc = { name: string; type: string; validUntil: string; visibility?: "public" | "internal"; file?: string; extra?: { kind: LinkKind; id: string }[] };
 export type EvidenceDraft = { linkIds: string[]; docs: DraftDoc[] };
 export const emptyDraft = (): EvidenceDraft => ({ linkIds: [], docs: [] });
 export const draftError = (d: EvidenceDraft) => (d.docs.some((x) => !x.name.trim() || !x.file) ? "Each new document needs a name and a file." : "");
@@ -60,7 +68,7 @@ export function commitDraft(kind: LinkKind, targetId: string, wsId: string, d: E
   d.docs.forEach((x) => {
     const links: Partial<Record<"factoryIds" | "recordIds" | "materialIds", string[]>> = { [evidenceKey(kind)]: [targetId] };
     for (const t of x.extra ?? []) { const k = evidenceKey(t.kind); links[k] = [...new Set([...(links[k] ?? []), t.id])]; }
-    save("evidence", { id: newId("e"), wsId, name: x.name.trim(), type: x.type, assurance: "supplier", issuer: "", reportNo: "", validUntil: x.validUntil, file: x.file, ...links, updatedAt: nowIso() } as Evidence, "evidence");
+    save("evidence", { id: newId("e"), wsId, name: x.name.trim(), type: x.type, assurance: "supplier", issuer: "", reportNo: "", validUntil: x.validUntil, visibility: x.visibility ?? "internal", file: x.file, ...links, updatedAt: nowIso() } as Evidence, "evidence");
   });
 }
 
@@ -95,6 +103,7 @@ function NewDocForm({ kind, onAdd, onCancel, targets = [] }: { kind: LinkKind; o
         <Field label="Document name" required>{(a) => <Input {...a} value={doc.name} onChange={(e) => setDoc({ ...doc, name: e.target.value })} placeholder={kind === "factory" ? "ISO 9001 quality management" : "FSC chain of custody"} />}</Field>
         <div className="grid gap-3 sm:grid-cols-2"><Field label="Type">{(a) => <Select {...a} value={doc.type} onChange={(e) => setDoc({ ...doc, type: e.target.value })}>{types.map((t) => <option key={t}>{t}</option>)}</Select>}</Field>
           <Field label="Valid until">{(a) => <Input {...a} type="date" value={doc.validUntil} onChange={(e) => setDoc({ ...doc, validUntil: e.target.value })} />}</Field></div>
+        <Field label="Who can see it" hint="Public documents are listed on the public passport.">{(a) => <Select {...a} value={doc.visibility ?? "internal"} onChange={(e) => setDoc({ ...doc, visibility: e.target.value as "public" | "internal" })}><option value="internal">Internal only</option><option value="public">Public, shown on the passport</option></Select>}</Field>
         {targets.length > 0 && (
           <div className="space-y-2"><div><p className="text-sm font-medium">Also applies to</p><p className="text-xs text-muted-foreground">It is always linked to this product. Tick anything else it covers, so it shows under that item in Evidence.</p></div>
             {[...new Set(targets.map((t) => t.group))].map((g) => <div key={g}><p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{g}</p><div className="mt-1 grid gap-1.5 sm:grid-cols-2">{targets.filter((t) => t.group === g).map((t) => <Checkbox key={t.id} checked={!!doc.extra?.some((x) => x.id === t.id)} onChange={(v) => setDoc((d) => ({ ...d, extra: v ? [...(d.extra ?? []), { kind: t.kind, id: t.id }] : (d.extra ?? []).filter((x) => x.id !== t.id) }))} label={t.label} />)}</div></div>)}

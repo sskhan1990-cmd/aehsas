@@ -13,22 +13,22 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(({ variant = "prim
       "inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-colors active:scale-[0.99] disabled:pointer-events-none",
       size === "sm" ? "h-8 gap-1.5 px-3 text-sm" : size === "icon-sm" ? "size-8 p-0 text-sm" : size === "icon" ? "size-10 p-0 text-sm" : size === "lg" ? "h-12 gap-2 px-6 text-base" : "h-10 gap-2 px-4 text-sm",
       // Primary: solid dark. One per screen, the main action.
-      variant === "primary" && "bg-primary text-white hover:bg-primary-hover hover:shadow-md active:bg-black active:shadow-none disabled:bg-[#b8b8b8]",
-      variant === "accent" && "bg-coral text-white hover:bg-[#e00b41] hover:shadow-md active:bg-[#c70a3a] active:shadow-none disabled:bg-[#b8b8b8]",
-      variant === "navy" && "bg-white text-foreground hover:bg-white/90",
+      variant === "primary" && "bg-primary text-white hover:bg-primary-hover hover:shadow-md active:bg-[#5A1524] active:shadow-none disabled:bg-[#C9BDAE]",
+      variant === "accent" && "bg-coral text-white hover:bg-[#6D1B2C] hover:shadow-md active:bg-[#5A1524] active:shadow-none disabled:bg-[#C9BDAE]",
+      variant === "navy" && "bg-card text-foreground hover:bg-background/90",
       // Secondary: outline. Supporting actions next to a primary.
-      variant === "outline" && "border border-[#d4d4d4] bg-white text-foreground hover:border-foreground hover:bg-muted active:bg-[#ececec] disabled:border-border disabled:text-muted-foreground disabled:opacity-60",
-      variant === "secondary" && "bg-muted text-foreground hover:bg-[#ececec] active:bg-[#e2e2e2] disabled:text-muted-foreground disabled:opacity-60",
+      variant === "outline" && "border border-[#CFC3B3] bg-card text-foreground hover:border-foreground hover:bg-muted active:bg-[#E4DACC] disabled:border-border disabled:text-muted-foreground disabled:opacity-60",
+      variant === "secondary" && "bg-muted text-foreground hover:bg-[#E4DACC] active:bg-[#DCD0C0] disabled:text-muted-foreground disabled:opacity-60",
       // Tertiary: text only. Low-emphasis actions such as Cancel.
-      variant === "ghost" && "text-foreground hover:bg-[#f0f0f0] active:bg-[#e6e6e6] disabled:text-muted-foreground disabled:opacity-60",
-      variant === "danger" && "bg-destructive text-white hover:bg-[#a52c11] active:bg-[#8f260f] disabled:bg-[#b8b8b8]",
+      variant === "ghost" && "text-foreground hover:bg-[#EFE7DB] active:bg-[#E6DCCD] disabled:text-muted-foreground disabled:opacity-60",
+      variant === "danger" && "bg-destructive text-white hover:bg-[#A32F22] active:bg-[#8A271B] disabled:bg-[#C9BDAE]",
       variant === "link" && "h-auto px-1 text-foreground underline-offset-4 hover:underline disabled:text-muted-foreground",
       className,
     )} />
 ));
 
 const CHEVRON = "select-chevron";
-const fieldBase = "w-full rounded-lg border border-border bg-white px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 transition-shadow focus:border-foreground focus:outline-none focus:ring-4 focus:ring-foreground/10 disabled:bg-muted disabled:text-muted-foreground aria-[invalid=true]:border-destructive";
+const fieldBase = "w-full rounded-lg border border-input bg-card px-3.5 text-sm text-foreground placeholder:text-muted-foreground/70 transition-shadow focus:border-foreground focus:outline-none focus:ring-4 focus:ring-foreground/10 disabled:bg-muted disabled:text-muted-foreground aria-[invalid=true]:border-destructive";
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...p }, ref) => <input ref={ref} {...p} className={cn(fieldBase, "h-10 text-base sm:text-sm", className)} />);
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(({ className, ...p }, ref) => <textarea ref={ref} rows={3} {...p} className={cn(fieldBase, "py-2.5 text-base sm:text-sm", className)} />);
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(({ className, ...p }, ref) => <select ref={ref} {...p} className={cn(fieldBase, "h-10 select-chevron text-base sm:text-sm", className)} />);
@@ -45,12 +45,12 @@ export function Field({ label, hint, error, children, id, className, required }:
 }
 
 export function Card({ className, children, ...p }: { className?: string; children: ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
-  return <div {...p} className={cn("rounded-2xl border border-border bg-white", className)}>{children}</div>;
+  return <div {...p} className={cn("rounded-2xl border border-border bg-card", className)}>{children}</div>;
 }
 
 const tones = {
   green: "bg-success-soft text-success", red: "bg-destructive-soft text-destructive", amber: "bg-warning-soft text-warning",
-  blue: "bg-muted text-foreground", grey: "bg-muted text-muted-foreground", outlineGreen: "border border-success/40 bg-white text-success", navy: "bg-foreground text-white",
+  blue: "bg-muted text-foreground", grey: "bg-muted text-muted-foreground", outlineGreen: "border border-success/40 bg-card text-success", navy: "bg-foreground text-white",
 };
 export type Tone = keyof typeof tones;
 export const Chip = ({ tone = "grey", children, className }: { tone?: Tone; children: ReactNode; className?: string }) => (
@@ -61,7 +61,7 @@ export function Checkbox({ checked, onChange, label, disabled, id }: { checked: 
   return (
     <label className={cn("flex cursor-pointer items-start gap-2.5 text-sm", disabled && "cursor-not-allowed opacity-50")} onClick={(e) => e.stopPropagation()}>
       <input id={id} type="checkbox" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span aria-hidden className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-md border-2 border-border bg-white transition-colors peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20">
+      <span aria-hidden className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-md border-2 border-input bg-card transition-colors peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:ring-4 peer-focus-visible:ring-primary/20">
         <Check className={cn("size-3 text-white", checked ? "opacity-100" : "opacity-0")} strokeWidth={3.5} />
       </span>
       {label && <span className="leading-snug">{label}</span>}
@@ -74,7 +74,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
     <div role="tablist" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-xl bg-muted p-1 [scrollbar-width:none]">
       {options.map((o) => (
         <button key={o.value} role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)}
-          className={cn("shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all", value === o.value ? "bg-white text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+          className={cn("shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all", value === o.value ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
           {o.label}{o.count !== undefined && <span className="ml-1.5 text-muted-foreground">{o.count}</span>}
         </button>
       ))}
@@ -95,7 +95,7 @@ export function Menu({ label, items }: { label: string; items: { label: string; 
   return (
     <div ref={ref} className="relative">
       <Button variant="outline" size="icon" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}><MoreHorizontal className="size-4" /></Button>
-      {open && <div role="menu" className="absolute right-0 top-full z-30 mt-2 w-64 rounded-xl border border-border bg-white p-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.14)]">
+      {open && <div role="menu" className="absolute right-0 top-full z-30 mt-2 w-64 rounded-xl border border-border bg-card p-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.14)]">
         {items.map((it) => <button key={it.label} role="menuitem" onClick={() => { setOpen(false); it.onClick(); }} className={cn("flex h-9 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors hover:bg-muted", it.danger && "text-destructive hover:bg-destructive-soft")}>{it.icon}{it.label}</button>)}
       </div>}
     </div>
@@ -105,7 +105,7 @@ export function Menu({ label, items }: { label: string; items: { label: string; 
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className={cn("relative h-6 w-11 rounded-full transition-colors", checked ? "bg-primary" : "bg-border")}>
-      <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
+      <span className={cn("absolute top-0.5 size-5 rounded-full bg-card shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
     </button>
   );
 }
@@ -145,7 +145,7 @@ export function Modal({ open, onClose, title, description, children, footer, wid
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 animate-in fade-in sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && tryClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} className={cn("relative flex max-h-[92vh] w-full flex-col rounded-t-3xl bg-white shadow-2xl animate-in slide-in-from-bottom-4 sm:rounded-3xl", wide === "full" ? "h-[92vh] sm:max-w-5xl" : wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} className={cn("relative flex max-h-[92vh] w-full flex-col rounded-t-3xl bg-card shadow-2xl animate-in slide-in-from-bottom-4 sm:rounded-3xl", wide === "full" ? "h-[92vh] sm:max-w-5xl" : wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
         <div className="flex items-start justify-between gap-4 px-6 pt-6">
           <div><h2 id={tid} className="text-lg font-semibold tracking-tight">{title}</h2>{description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}</div>
           <button aria-label="Close" onClick={tryClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><X className="size-5" /></button>
@@ -166,7 +166,7 @@ export function useDirty(value: { id: string } | null, extra?: unknown) {
   return !!value && !!snap.current && (snap.current.json !== json || snap.current.extra !== ex);
 }
 function DiscardBar({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {
-  return <div role="alertdialog" aria-label="Discard changes" className="absolute inset-x-0 bottom-0 z-10 border-t border-border bg-white p-4 shadow-[0_-12px_30px_rgba(10,18,48,.12)]"><p className="font-semibold">Discard what you entered?</p><p className="mt-0.5 text-sm text-muted-foreground">You have changes that are not saved yet.</p>
+  return <div role="alertdialog" aria-label="Discard changes" className="absolute inset-x-0 bottom-0 z-10 border-t border-border bg-card p-4 shadow-[0_-12px_30px_rgba(10,18,48,.12)]"><p className="font-semibold">Discard what you entered?</p><p className="mt-0.5 text-sm text-muted-foreground">You have changes that are not saved yet.</p>
     <div className="mt-3 flex justify-end gap-2"><Button variant="secondary" autoFocus onClick={onKeep}>Keep editing</Button><Button variant="danger" onClick={onDiscard}>Discard</Button></div></div>;
 }
 export function Drawer({ open, onClose, title, children, footer, dirty }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; dirty?: boolean }) {
@@ -178,7 +178,7 @@ export function Drawer({ open, onClose, title, children, footer, dirty }: { open
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/40 animate-in fade-in" onMouseDown={(e) => e.target === e.currentTarget && tryClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} className="relative flex h-full w-full max-w-lg flex-col bg-white shadow-2xl animate-in slide-in-from-right">
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} className="relative flex h-full w-full max-w-lg flex-col bg-card shadow-2xl animate-in slide-in-from-right">
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <h2 id={tid} className="text-lg font-semibold tracking-tight">{title}</h2>
           <button aria-label="Close" onClick={tryClose} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><X className="size-5" /></button>
@@ -237,10 +237,10 @@ export type Col<T> = { key: string; header: string; render: (r: T) => ReactNode;
 export type ListFilter<T> = { key: string; label: string; options: { value: string; label: string }[]; get: (r: T) => string | string[] | undefined };
 
 /** One dropdown control for filters and sort. A native select sits invisibly on top, so pickers, keyboard and screen readers behave natively. */
-export function Pill({ label, value, onChange, options, allLabel, icon, valueOnly, className }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; allLabel?: string | null; icon?: ReactNode; valueOnly?: boolean; className?: string }) {
-  const sel = options.find((o) => o.value === value); const on = !!value && !!sel;
+export function Pill({ label, value, onChange, options, allLabel, icon, valueOnly, labelOnly, className }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; allLabel?: string | null; icon?: ReactNode; valueOnly?: boolean; labelOnly?: boolean; className?: string }) {
+  const sel = options.find((o) => o.value === value); const on = !!value && !!sel && !labelOnly;
   return (
-    <label className={cn("relative inline-flex h-10 max-w-full shrink-0 cursor-pointer items-center gap-2 rounded-lg border bg-white pl-3.5 pr-3 text-sm transition-colors hover:border-foreground/60 focus-within:border-foreground focus-within:ring-4 focus-within:ring-foreground/10", on && !valueOnly ? "border-foreground bg-muted font-medium" : "border-[#d4d4d4]", className)}>
+    <label className={cn("relative inline-flex h-10 max-w-full shrink-0 cursor-pointer items-center gap-2 rounded-lg border bg-card pl-3.5 pr-3 text-sm transition-colors hover:border-foreground/60 focus-within:border-foreground focus-within:ring-4 focus-within:ring-foreground/10", on && !valueOnly ? "border-foreground bg-muted font-medium" : "border-[#CFC3B3]", className)}>
       {icon}
       <span className={cn("min-w-0 flex-1 truncate", valueOnly && "font-medium")}>{on ? (valueOnly ? sel!.label : <><span className="font-normal text-muted-foreground">{label}</span> {sel!.label}</>) : label}</span>
       <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
@@ -258,12 +258,12 @@ export function ListToolbar({ q, onQ, placeholder, filters, values, onValue, cou
   const clear = () => { onQ(""); filters.forEach((f) => onValue(f.key, "")); };
   const pw = stacked ? "w-full" : "";
   const search = (
-    <div className={cn("relative", stacked ? "w-full" : "w-full sm:w-[280px]")}>
+    <div className={cn("relative", stacked ? "w-full" : "w-full sm:w-[264px]")}>
       <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-      <input type="search" aria-label={placeholder} value={q} onChange={(e) => onQ(e.target.value)} placeholder={placeholder} className={cn(fieldBase, "h-10 border-[#d4d4d4] pl-10")} />
+      <input type="search" aria-label={placeholder} value={q} onChange={(e) => onQ(e.target.value)} placeholder={placeholder} className={cn(fieldBase, "h-10 border-[#CFC3B3] pl-10")} />
     </div>);
   const pills = filters.map((f) => <Pill key={f.key} label={f.label} value={values[f.key] ?? ""} onChange={(v) => onValue(f.key, v)} options={f.options} className={pw} />);
-  const sortPill = sort && <Pill label="Sort" icon={<ArrowUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />} valueOnly value={sort.value} onChange={sort.onChange} options={sort.options} allLabel={sort.allLabel ?? null} className={pw} />;
+  const sortPill = sort && <Pill label="Sort" icon={<ArrowUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />} labelOnly valueOnly value={sort.value} onChange={sort.onChange} options={sort.options} allLabel={sort.allLabel ?? null} className={pw} />;
   const countEl = <span className="whitespace-nowrap text-sm text-muted-foreground tnum" aria-live="polite">{active ? `${count} of ${total}` : `${total} ${total === 1 ? "item" : "items"}`}</span>;
   const clearBtn = active && <button onClick={clear} className="h-10 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">Clear</button>;
   if (stacked) return (
@@ -275,7 +275,7 @@ export function ListToolbar({ q, onQ, placeholder, filters, values, onValue, cou
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2" role="search">
       {search}{pills}{clearBtn}
-      <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-2">{sortPill}{extra}{countEl}</div>
+      <div className="ml-auto flex max-w-full flex-wrap items-center gap-x-3">{sortPill}{extra}{countEl}</div>
     </div>);
 }
 
@@ -302,7 +302,7 @@ function MobileList<T extends { id: string }>({ rows, cols, onRowClick, ariaLabe
     <div className="sm:hidden">
       <ul aria-label={ariaLabel} className="space-y-3">
         {rows.map((r) => (
-          <li key={r.id}><div role={onRowClick ? "button" : undefined} tabIndex={onRowClick ? 0 : undefined} onClick={() => onRowClick?.(r)} onKeyDown={(e) => { if (onRowClick && e.key === "Enter") onRowClick(r); }} className="rounded-2xl border border-border bg-white p-4 text-sm">
+          <li key={r.id}><div role={onRowClick ? "button" : undefined} tabIndex={onRowClick ? 0 : undefined} onClick={() => onRowClick?.(r)} onKeyDown={(e) => { if (onRowClick && e.key === "Enter") onRowClick(r); }} className="rounded-2xl border border-border bg-card p-4 text-sm">
             <div className="font-medium">{head.render(r)}</div>
             <dl className="mt-3 space-y-2">{shownCols.map((c) => <div key={c.key} className="flex items-center justify-between gap-4"><dt className="text-muted-foreground">{c.header}</dt><dd className="flex min-w-0 flex-wrap justify-end gap-1 text-right">{c.render(r)}</dd></div>)}</dl>
           </div></li>))}
@@ -312,6 +312,9 @@ function MobileList<T extends { id: string }>({ rows, cols, onRowClick, ariaLabe
 }
 const sortWords = (h: string): [string, string] => /updated|until|date|created|expir|published/i.test(h) ? ["oldest first", "newest first"] : /ready|used|view|count|claims|products/i.test(h) ? ["lowest first", "highest first"] : ["A to Z", "Z to A"];
 const HIDE: Record<string, string> = { "": "", lg: "hidden lg:table-cell", xl: "hidden xl:table-cell", wide: "hidden min-[1400px]:table-cell", xxl: "hidden min-[1600px]:table-cell" };
+/** The sort menu every list shares: one pair of options per sortable column. */
+export function sortOptionsFor<T>(cols: Col<T>[]) { return cols.filter((c) => c.sort).flatMap((c) => { const k = sortWords(c.header); return [{ value: `${c.key}:asc`, label: `${c.header}, ${k[0]}` }, { value: `${c.key}:desc`, label: `${c.header}, ${k[1]}` }]; }); }
+
 export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, selectable, selected, onSelect, empty, ariaLabel, search, searchPlaceholder, filters, toolbarExtra, initialSort, sortCtl }: {
   sortCtl?: { sort: { key: string; dir: "asc" | "desc" } | null; toggle: (k: string) => void; setSort: (s: { key: string; dir: "asc" | "desc" } | null) => void };
   rows: T[]; cols: Col<T>[]; onRowClick?: (r: T) => void; selectable?: boolean; selected?: string[]; onSelect?: (ids: string[]) => void; empty: ReactNode; ariaLabel: string;
@@ -320,7 +323,7 @@ export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, se
   const sorters = Object.fromEntries(cols.filter((c) => c.sort).map((c) => [c.key, c.sort!]));
   const L = useListState(rows, { search, filters, sorters: sortCtl ? {} : sorters, initialSort });
   const shown = L.out; const sort = sortCtl ? sortCtl.sort : L.sort; const toggleSort = sortCtl ? sortCtl.toggle : L.toggle;
-  const sortOpts = cols.filter((c) => c.sort).flatMap((c) => { const k = sortWords(c.header); return [{ value: `${c.key}:asc`, label: `${c.header}, ${k[0]}` }, { value: `${c.key}:desc`, label: `${c.header}, ${k[1]}` }]; });
+  const sortOpts = sortOptionsFor(cols);
   if (!rows.length) return <>{toolbarExtra && <div className="mb-4 flex justify-end">{toolbarExtra}</div>}<Card>{empty}</Card></>;
   const all = selectable && selected && shown.length > 0 && shown.every((r) => selected.includes(r.id));
   const showBar = !!search || !!filters?.length;
@@ -338,7 +341,7 @@ export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, se
                 {cols.map((c) => {
                   const on = sort?.key === c.key;
                   return <th key={c.key} scope="col" aria-sort={on ? (sort!.dir === "asc" ? "ascending" : "descending") : c.sort ? "none" : undefined} className={cn("whitespace-nowrap px-3.5 py-3.5 font-medium", HIDE[c.hide ?? ""], c.className)}>
-                    {c.sort ? <button onClick={() => toggleSort(c.key)} className={cn("-mx-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-muted hover:text-foreground", on && "text-foreground")}>{c.header}{on ? (sort!.dir === "asc" ? <ArrowUp aria-hidden className="size-3.5" /> : <ArrowDown aria-hidden className="size-3.5" />) : <ChevronsUpDown aria-hidden className="size-3.5 opacity-40" />}</button> : c.header}
+                    {c.sort ? <button onClick={() => toggleSort(c.key)} className={cn("-mx-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-muted hover:text-foreground", on && "text-foreground")}>{c.header}{on ? (sort!.dir === "asc" ? <ArrowUp aria-hidden className="size-3.5" /> : <ArrowDown aria-hidden className="size-3.5" />) : <ChevronsUpDown aria-hidden className="size-3.5 opacity-40" />}</button> : c.header || <span className="sr-only">Actions</span>}
                   </th>;
                 })}
               </tr>
@@ -362,14 +365,17 @@ export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, se
 
 export function Thumb({ src, name, size = 40 }: { src?: string; name: string; size?: number }) {
   return src ? <img src={src} alt="" style={{ width: size, height: size }} className="rounded-xl object-cover" />
-    : <span style={{ width: size, height: size, fontSize: size * 0.4 }} className="inline-flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-muted to-[#e7e7e5] font-semibold text-foreground">{name[0]?.toUpperCase()}</span>;
+    : <span style={{ width: size, height: size, fontSize: size * 0.4 }} className="inline-flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-muted to-[#DDD2C4] font-semibold text-foreground">{name[0]?.toUpperCase()}</span>;
 }
 
-export function FileDrop({ label, accept, value, onChange, hint }: { label: string; accept: string; value?: string; onChange: (dataUrl: string | undefined) => void; hint?: string }) {
+export type FileDropText = { drop: string; replace: string; remove: string; file: string; image: string; tooLarge: string };
+const FILE_TEXT: FileDropText = { drop: "Drop a file or click to upload", replace: "Replace", remove: "Remove", file: "File attached", image: "Image attached", tooLarge: "File is too large. Keep it under 4 MB." };
+export function FileDrop({ label, accept, value, onChange, hint, text }: { label: string; accept: string; value?: string; onChange: (dataUrl: string | undefined) => void; hint?: string; text?: Partial<FileDropText> }) {
+  const tx = { ...FILE_TEXT, ...text };
   const id = useId();
   const read = (f?: File) => {
     if (!f) return;
-    if (f.size > 4_000_000) return void import("sonner").then(({ toast }) => toast.error("File is too large. Keep it under 4 MB."));
+    if (f.size > 4_000_000) return void import("sonner").then(({ toast }) => toast.error(tx.tooLarge));
     if (f.type.startsWith("image/")) {
       const img = new Image(); const url = URL.createObjectURL(f);
       img.onload = () => {
@@ -387,14 +393,14 @@ export function FileDrop({ label, accept, value, onChange, hint }: { label: stri
       {value ? (
         <div className="flex items-center gap-3 rounded-xl border border-border p-2.5">
           {value.startsWith("data:image") ? <img src={value} alt="" className="size-11 shrink-0 rounded-lg object-cover" /> : <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><FileText className="size-5" /></span>}
-          <span className="min-w-0 flex-1 truncate text-sm font-medium">{value.startsWith("data:image") ? "Image attached" : "File attached"}</span>
-          <label htmlFor={id} className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#d4d4d4] bg-white px-3 text-sm font-medium transition-colors hover:border-foreground hover:bg-muted">Replace</label>
-          <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive-soft" onClick={() => onChange(undefined)}>Remove</Button>
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">{value.startsWith("data:image") ? tx.image : tx.file}</span>
+          <label htmlFor={id} className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#CFC3B3] bg-card px-3 text-sm font-medium transition-colors hover:border-foreground hover:bg-muted">{tx.replace}</label>
+          <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive-soft" onClick={() => onChange(undefined)}>{tx.remove}</Button>
         </div>
       ) : (
         <label htmlFor={id} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); read(e.dataTransfer.files[0]); }}
-          className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#c4c4c4] bg-muted/40 px-4 py-4 text-sm text-muted-foreground transition-colors hover:border-foreground hover:bg-muted hover:text-foreground">
-          <Upload className="size-4" />Drop a file or click to upload
+          className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#C2B5A4] bg-muted/40 px-4 py-4 text-sm text-muted-foreground transition-colors hover:border-foreground hover:bg-muted hover:text-foreground">
+          <Upload className="size-4" />{tx.drop}
         </label>
       )}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}

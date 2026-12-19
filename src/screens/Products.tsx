@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, Check, ExternalLink, LayoutGrid, List, Lock, Package, Plus, Rocket, AlertCircle, Circle, ArrowLeft, Archive, Upload } from "lucide-react";
+import { X, Check, ExternalLink, LayoutGrid, List, Lock, Package, Plus, Rocket, AlertCircle, Circle, ArrowLeft, Archive, Upload, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useWs, RecordChip } from "./common";
 import { navigate, query, setLeaveGuard, usePath } from "@/lib/router";
-import { archive, codeTaken, createRecord, newId, publish, save } from "@/lib/store";
-import { applyMaterialsToProduct, checkRecord, CATEGORIES, DECLARATION, fmtDate, guidanceRequired, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
+import { archive, codeTaken, createRecord, duplicateRecord, newId, publish, save } from "@/lib/store";
+import { canPublish, gtinError, applyMaterialsToProduct, checkRecord, CATEGORIES, DECLARATION, fmtDate, guidanceRequired, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
 import type { ProductRecord } from "@/lib/types";
 import { LinkedEvidence } from "./LinkedEvidence";
 import { kindLabel } from "@/lib/materialKinds";
 import { ProductVisual } from "@/components/ProductVisual";
-import { Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, ListToolbar, filterSelect, Modal, PageHeader, Segmented, Select, Textarea, cn, optionsOf, useListState } from "@/components/ui/ui";
+import { sortOptionsFor, type Col, Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, ListToolbar, filterSelect, Modal, PageHeader, Segmented, Select, Textarea, cn, optionsOf, useListState } from "@/components/ui/ui";
+import { ApprovalAction, ApprovalStatus } from "./Approval";
 import { MaterialPicker, ArtisanPicker } from "./pickers";
 
 type Filter = "all" | "draft" | "ready" | "published" | "reissue";
@@ -24,6 +25,14 @@ export function Products() {
   const pick = (v: "grid" | "list") => { setView(v); try { localStorage.setItem("aehsas.view2.products", v); } catch { /* ignore */ } };
   useEffect(() => { if (query(path).get("new") === "1" && w.canWrite) { setAdd(true); history.replaceState(null, "", "/products"); } }, [path]); // eslint-disable-line
   const base = useMemo(() => w.records.filter((r) => !!r.archived === showArchived), [w.records, showArchived]);
+  const cols: Col<ProductRecord>[] = [
+              { key: "n", sort: (x) => x.name, header: "Name", render: (r) => <div className="flex items-center gap-3"><Thumb src={r.image} category={r.category} /><span><span className="font-medium">{r.name}</span>{r.kind === "batch" && <span className="block text-xs text-muted-foreground">Batch{r.batchCode ? ` ${r.batchCode}` : ""}{r.quantity ? ` · ${r.quantity} units` : ""}</span>}</span></div> },
+              { key: "c", sort: (x) => x.code, header: "Code", render: (r) => <span className="mono text-sm">{r.code}</span> },
+              { key: "cat", hide: "xl", sort: (x) => x.category, header: "Category", render: (r) => r.category || "None" },
+              { key: "rd", sort: (x) => pctReady(x, w.factories.length), header: "Readiness", render: (r) => <span className="tnum">{pctReady(r, w.factories.length)}%</span> },
+              { key: "s", sort: (x) => recordStatus(db, x).status, header: "Passport status", render: (r) => <RecordChip r={r} /> },
+              { key: "u", hide: "wide", sort: (x) => x.updatedAt, header: "Updated", render: (r) => <span className="text-muted-foreground">{fmtDate(r.updatedAt)}</span> },
+              ];
   const L = useListState(base, {
     search: (r) => [r.name, r.code, r.category, r.batchCode].filter(Boolean).join(" "),
     filters: [
@@ -31,21 +40,20 @@ export function Products() {
       { key: "c", label: "Category", options: optionsOf(base, (r) => r.category), get: (r) => r.category },
       { key: "k", label: "Kind", options: [{ value: "product", label: "Products" }, { value: "batch", label: "Batches" }], get: (r) => r.kind },
     ],
-    sorters: { name: (r) => r.name, updated: (r) => r.updatedAt, ready: (r) => pctReady(r, w.factories.length), code: (r) => r.code },
-    initialSort: { key: "updated", dir: "desc" },
+    sorters: Object.fromEntries(cols.filter((c) => c.sort).map((c) => [c.key, c.sort!])),
+    initialSort: { key: "u", dir: "desc" },
   });
-  const shown = L.out; const cur = L.sort ?? { key: "updated", dir: "desc" as const };
-  const sortOptions = [{ value: "updated:desc", label: "Recently updated" }, { value: "updated:asc", label: "Least recently updated" }, { value: "name:asc", label: "Name, A to Z" }, { value: "name:desc", label: "Name, Z to A" }, { value: "ready:desc", label: "Most ready" }, { value: "ready:asc", label: "Least ready" }];
-  const sortProp = { value: `${cur.key}:${cur.dir}`, onChange: (v: string) => { const [key, dir] = v.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); }, options: sortOptions };
+  const shown = L.out;
+  const sortProp = { value: L.sort ? `${L.sort.key}:${L.sort.dir}` : "", onChange: (v: string) => { if (!v) L.setSort(null); else { const [key, dir] = v.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); } }, options: sortOptionsFor(cols), allLabel: "Default order" };
   const toggle = (
-    <div role="group" aria-label="View" className="inline-flex rounded-2xl border border-border bg-white p-1">
-      {([["grid", LayoutGrid, "Grid view"], ["list", List, "List view"]] as const).map(([v, Icon, label]) => <button key={v} aria-label={label} aria-pressed={view === v} onClick={() => pick(v)} className={cn("flex size-10 items-center justify-center rounded-lg transition-colors", view === v ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}><Icon className="size-[18px]" /></button>)}
+    <div role="group" aria-label="View" className="inline-flex h-10 items-center rounded-lg border border-border bg-card p-1">
+      {([["grid", LayoutGrid, "Grid view"], ["list", List, "List view"]] as const).map(([v, Icon, label]) => <button key={v} aria-label={label} aria-pressed={view === v} onClick={() => pick(v)} className={cn("flex size-8 items-center justify-center rounded-md transition-colors", view === v ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}><Icon className="size-[18px]" /></button>)}
     </div>);
   return (
     <>
       <PageHeader title="Products" subtitle="Products and batches in one list. Each gets its own passport."
         actions={<div className="flex gap-2"><Button variant="outline" disabled={!w.canWrite} onClick={() => navigate("/import")}><Upload className="size-4" />Import</Button><Button disabled={!w.canWrite} onClick={() => setAdd(true)}><Plus className="size-4" />Add product</Button></div>} />
-      {w.records.length > 0 && <ListToolbar q={L.q} onQ={L.setQ} placeholder="Search products" filters={[{ key: "s", label: "Status", options: [{ value: "draft", label: "Draft" }, { value: "ready", label: "Ready to publish" }, { value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }] }, { key: "c", label: "Category", options: optionsOf(base, (r) => r.category) }, { key: "k", label: "Type", options: [{ value: "product", label: "Products" }, { value: "batch", label: "Batches" }] }]}
+      {w.records.length > 0 && <ListToolbar q={L.q} onQ={L.setQ} placeholder="Search products" filters={[{ key: "s", label: "Status", options: [{ value: "draft", label: "Draft" }, { value: "ready", label: "Ready to publish" }, { value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }] }, { key: "c", label: "Category", options: optionsOf(base, (r) => r.category) }]}
         values={L.values} onValue={L.setValue} count={shown.length} total={base.length}
         sort={sortProp} extra={<><Checkbox checked={showArchived} onChange={setShowArchived} label="Archived" />{toggle}</>} />}
       {w.records.length === 0 ? <Card><Empty title="Add your first product" body="Add a product or a batch, fill the readiness checklist, then publish a passport." action={w.canWrite ? <Button onClick={() => setAdd(true)}><Plus className="size-4" />Add product</Button> : undefined} /></Card>
@@ -53,7 +61,7 @@ export function Products() {
         : view === "grid" ? (
           <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-label="Products and batches">
             {shown.map((r) => { const st = recordStatus(db, r); const pct = pctReady(r, w.factories.length); return (
-              <li key={r.id}><button onClick={() => navigate(`/products/${r.id}`)} className="group block w-full overflow-hidden rounded-3xl border border-border bg-white text-left transition-shadow hover:shadow-[0_12px_32px_-16px_rgba(0,0,0,.25)]">
+              <li key={r.id}><button onClick={() => navigate(`/products/${r.id}`)} className="group block w-full overflow-hidden rounded-3xl border border-border bg-card text-left transition-shadow hover:shadow-[0_12px_32px_-16px_rgba(0,0,0,.25)]">
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
                   {r.image ? <img src={r.image} alt="" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> : <ProductVisual category={r.category} className="size-full" iconClass="size-20" />}
                   {st.reissue && <span className="absolute left-4 top-4"><Chip tone="amber">Needs reissue</Chip></span>}
@@ -67,14 +75,7 @@ export function Products() {
           </ul>
         ) : (
           <DataTable ariaLabel="Products and batches" sortCtl={{ sort: L.sort, toggle: L.toggle, setSort: L.setSort }} rows={shown} onRowClick={(r) => navigate(`/products/${r.id}`)} empty={<Empty title="No products" body="" />}
-            cols={[
-              { key: "n", sort: (x) => x.name, header: "Name", render: (r) => <div className="flex items-center gap-3"><Thumb src={r.image} category={r.category} /><span><span className="font-medium">{r.name}</span>{r.kind === "batch" && <span className="block text-xs text-muted-foreground">Batch{r.batchCode ? ` ${r.batchCode}` : ""}{r.quantity ? ` · ${r.quantity} units` : ""}</span>}</span></div> },
-              { key: "c", sort: (x) => x.code, header: "Code", render: (r) => <span className="mono text-sm">{r.code}</span> },
-              { key: "cat", hide: "xl", sort: (x) => x.category, header: "Category", render: (r) => r.category || "None" },
-              { key: "rd", sort: (x) => pctReady(x, w.factories.length), header: "Readiness", render: (r) => <span className="tnum">{pctReady(r, w.factories.length)}%</span> },
-              { key: "s", sort: (x) => recordStatus(db, x).status, header: "Passport status", render: (r) => <RecordChip r={r} /> },
-              { key: "u", hide: "wide", sort: (x) => x.updatedAt, header: "Updated", render: (r) => <span className="text-muted-foreground">{fmtDate(r.updatedAt)}</span> },
-            ]} />
+            cols={cols} />
         )}
       <AddRecord open={add} onClose={() => setAdd(false)} />
     </>
@@ -105,7 +106,7 @@ function AddRecord({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 // Must live at module scope. Defined inside the editor it became a new component type on every keystroke, remounting the inputs and dropping focus.
 function Thumb({ src, category }: { src?: string; category?: string }) {
-  return src ? <img src={src} alt="" className="size-10 shrink-0 rounded-xl object-cover" /> : <ProductVisual category={category} className="size-10 shrink-0 rounded-xl" iconClass="size-6" />;
+  return src ? <img src={src} alt="" className="size-9 shrink-0 rounded-lg object-cover" /> : <ProductVisual category={category} className="size-9 shrink-0 rounded-lg" iconClass="size-5" />;
 }
 const F = ({ f, children }: { f: string; children: React.ReactNode }) => <div data-f={f}>{children}</div>;
 
@@ -122,11 +123,17 @@ export function ProductEditor({ id }: { id: string }) {
   useEffect(() => { try { if (dirty && form) sessionStorage.setItem(draftKey, JSON.stringify(form)); else sessionStorage.removeItem(draftKey); } catch { /* ignore */ } }, [dirty, form]); // eslint-disable-line
   useEffect(() => { const h = (e: BeforeUnloadEvent) => { if (dirty) e.preventDefault(); }; window.addEventListener("beforeunload", h); return () => window.removeEventListener("beforeunload", h); }, [dirty]);
   const [leaveTo, setLeaveTo] = useState<string | null>(null); const saveRef = useRef<() => boolean>(() => false);
+  const autoRef = useRef<() => void>(() => {}); const [savedAt, setSavedAt] = useState<number | null>(null); const [autoFail, setAutoFail] = useState("");
+  useEffect(() => { // autosave: a quiet save 1.5 seconds after the last change, only when nothing is wrong with the form
+    if (!dirty) return; const t = setTimeout(() => autoRef.current(), 1500); return () => clearTimeout(t);
+  }, [form, dirty]);
   useEffect(() => { // block in-app navigation and the browser back button while there are unsaved changes
     if (!dirty) return; setLeaveGuard((to) => { setLeaveTo(to); return true; }); return () => setLeaveGuard(null);
   }, [dirty]);
   if (!rec || !form) return <Empty title="Record not found" body="It may belong to another workspace or was removed." action={<Button onClick={() => navigate("/products")}>Back to products</Button>} />;
   const st = recordStatus(db, rec);
+  const unchanged = !!st.passport && st.passport.status === "published" && !st.reissue;
+  const contrib = !canPublish(me.role);
   const locked = st.status === "revoked" || !w.canWrite;
   const chooseMaterials = (ids: string[]) => { const r = applyMaterialsToProduct(db, form, ids); setTouched(true); setForm((f) => (f ? { ...f, ...r.patch } : f)); if (r.filled.length) { const L: Record<string, string> = { care: "care instructions", recycling: "recycling guidance", repair: "repair information", disassembly: "disassembly information", substances: "substances of concern" }; toast.success(`Filled ${r.filled.map((k) => L[k]).join(", ")} from the materials`, { description: "Edit them any time." }); } };
   const set = <K extends keyof ProductRecord>(k: K, v: ProductRecord[K]) => { setTouched(true); setForm((f) => (f ? { ...f, [k]: v } : f)); };
@@ -135,8 +142,11 @@ export function ProductEditor({ id }: { id: string }) {
   const issues = checkRecord(db, form); const stops = issues.filter((i) => i.level === "blocking");
   const codeErr = !form.code.trim() ? "Product code is required." : codeTaken(form.code, form.id) ? "That product code is already used." : "";
   const factories = w.factories.filter((f) => !f.archived || f.id === form.factoryId);
+  const gtinDup0 = !gtinError(form.gtin) && !!form.gtin?.trim() && w.records.some((r) => r.id !== form.id && !r.archived && (r.gtin ?? "").replace(/[\s-]/g, "") === form.gtin!.replace(/[\s-]/g, ""));
+  const gtinErr = gtinError(form.gtin) || (gtinDup0 ? "Another product already uses this GTIN." : "");
+  autoRef.current = () => { const bad = codeErr || gtinErr; if (locked || bad) { setAutoFail(bad); return; } if (save("records", { ...form, gtin: form.gtin?.replace(/[\s-]/g, "") || undefined }, form.kind, { silent: true })) { setTouched(false); setAutoFail(""); setSavedAt(Date.now()); } };
   saveRef.current = () => doSave();
-  const doSave = () => { if (codeErr) { toast.error(codeErr); return false; } if (save("records", form, form.kind)) { setTouched(false); toast.success("Saved"); return true; } return false; };
+  const doSave = () => { if (codeErr || gtinErr) { toast.error(codeErr || gtinErr); return false; } if (save("records", form, form.kind)) { setTouched(false); toast.success("Saved"); return true; } return false; };
   const jump = (field: string) => { const el = document.querySelector<HTMLElement>(`[data-f="${field}"]`); el?.scrollIntoView({ behavior: "smooth", block: "center" }); (el?.querySelector("input,select,textarea,button") as HTMLElement | null)?.focus({ preventScroll: true }); };
   const mats = form.materialIds.map((m) => db.materials.find((x) => x.id === m)).filter(Boolean);
   const arts = form.artisanIds.map((a) => db.artisans.find((x) => x.id === a)).filter(Boolean);
@@ -146,6 +156,7 @@ export function ProductEditor({ id }: { id: string }) {
       <button onClick={() => navigate("/products")} className="-ml-2 mb-1 inline-flex min-h-10 items-center gap-1.5 px-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Products</button>
       <PageHeader title={form.name || "Untitled"} subtitle={`${form.kind === "batch" ? "Batch" : "Product"} · ${form.code}`}
         actions={<><RecordChip r={rec} />{st.passport && <Button variant="outline" onClick={() => navigate(`/passports/${st.passport!.id}`)}><ExternalLink className="size-4" />View passport</Button>}
+          {w.canWrite && <Button variant="outline" onClick={() => { if (dirty && !doSave()) return; const n = duplicateRecord(rec.id); if (n) { toast.success("Copy created. Give it a new name and GTIN."); navigate(`/products/${n}`); } }}><Copy className="size-4" />Duplicate</Button>}
           {w.canWrite && !st.passport && <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>}</>} />
       {st.status === "revoked" && <div className="mb-4 rounded-2xl bg-destructive-soft px-4 py-3 text-sm font-medium text-destructive">This passport was revoked. The record is read only.</div>}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -157,6 +168,7 @@ export function ProductEditor({ id }: { id: string }) {
               <F f="name"><Field label="Name" required>{(a) => <Input {...a} disabled={locked} value={form.name} onChange={(e) => set("name", e.target.value)} />}</Field></F>
               <F f="category"><Field label="Category" required>{(a) => <Select {...a} disabled={locked} value={form.category} onChange={(e) => set("category", e.target.value)}><option value="">Choose</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select>}</Field></F>
               <F f="code"><Field label="Product code" required error={codeErr} hint="Public and unique. You can edit it.">{(a) => <Input {...a} className="mono" disabled={locked} value={form.code} onChange={(e) => set("code", e.target.value.toUpperCase())} />}</Field></F>
+              <F f="gtin"><Field label="GTIN" error={gtinErr} hint="Optional. The barcode number, 8, 12, 13 or 14 digits.">{(a) => <Input {...a} className="mono" inputMode="numeric" disabled={locked} value={form.gtin ?? ""} onChange={(e) => set("gtin", e.target.value)} />}</Field></F>
               <F f="productionDate"><Field label="Production date" required>{(a) => <Input {...a} type="date" disabled={locked} value={form.productionDate} onChange={(e) => set("productionDate", e.target.value)} />}</Field></F>
               <FileDrop label="Image" accept="image/*" value={form.image} onChange={(v) => !locked && set("image", v)} hint="Shown on the public passport." />
             </div>
@@ -204,7 +216,7 @@ export function ProductEditor({ id }: { id: string }) {
           </Card>
           <LinkedEvidence kind="record" id={rec!.id} form={form} />
         </div>
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+        <aside aria-label="Readiness and publishing" className="lg:sticky lg:top-24 lg:self-start">
           <Card className="p-5">
             <div className="flex items-center justify-between"><h2 className="font-semibold">Readiness</h2><Chip tone={missing.length ? "amber" : "green"}>{items.length - missing.length} of {items.length}</Chip></div>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-gradient-to-r from-primary to-cyan transition-all" style={{ width: `${((items.length - missing.length) / items.length) * 100}%` }} /></div>
@@ -220,9 +232,11 @@ export function ProductEditor({ id }: { id: string }) {
                 <li key={k}><button onClick={() => i.field && jump(i.field)} className={cn("flex w-full gap-2 rounded-lg px-1.5 py-1 text-left text-sm leading-snug hover:bg-muted", i.level === "blocking" ? "text-destructive" : "text-warning")}><AlertCircle className="mt-0.5 size-4 shrink-0" /><span><b>{i.level === "blocking" ? "Fix before publishing. " : "Review. "}</b><span className="text-foreground/80">{i.text}</span></span></button></li>
               ))}</ul></div>}
             <div className="mt-5 space-y-2">
-              {dirty ? <Button className="w-full" variant="outline" disabled={locked} onClick={doSave}>Save draft</Button> : <p className="flex h-12 items-center justify-center gap-2 text-sm text-muted-foreground"><Check className="size-4" />All changes saved</p>}
-              <Button variant="accent" className="w-full" disabled={locked || missing.length > 0 || stops.length > 0 || !!codeErr || (st.passport && st.passport.status === "published" && !st.reissue && !dirty)} title={missing.length ? `Missing: ${missing.map((m) => m.label).join(", ")}` : undefined}
-                onClick={() => { if (dirty && !doSave()) return; setPub(true); }}><Rocket className="size-4" />{st.passport ? "Reissue passport" : "Publish"}</Button>
+              {dirty ? <div className="space-y-2"><p role="status" className="flex items-center justify-center gap-2 text-sm text-muted-foreground">{autoFail ? `Not saved yet. ${autoFail}` : "Saving…"}</p><Button className="w-full" variant="outline" disabled={locked} onClick={doSave}>Save now</Button></div> : <p role="status" className="flex h-12 items-center justify-center gap-2 text-sm text-muted-foreground"><Check className="size-4" />{savedAt ? "Saved automatically" : "All changes saved"}</p>}
+              <ApprovalStatus recordId={rec.id} />
+              <ApprovalAction recordId={rec.id} hidden={unchanged} disabled={locked || missing.length > 0 || stops.length > 0 || !!codeErr || dirty} />
+              {!contrib && <Button variant="accent" className="w-full" disabled={locked || missing.length > 0 || stops.length > 0 || !!codeErr || (st.passport && st.passport.status === "published" && !st.reissue && !dirty)} title={missing.length ? `Missing: ${missing.map((m) => m.label).join(", ")}` : undefined}
+                onClick={() => { if (dirty && !doSave()) return; setPub(true); }}><Rocket className="size-4" />{st.passport ? "Reissue passport" : "Publish"}</Button>}
               {missing.length > 0 && <p className="flex gap-1.5 text-xs text-muted-foreground"><AlertCircle className="mt-0.5 size-3.5 shrink-0" />{stops.length > 0 ? "Publish is blocked until the checks above are fixed." : "Publish unlocks when every required item is done."}</p>}
               {st.reissue && <p className="text-xs font-medium text-warning">Public fields changed since the last version.</p>}
             </div>

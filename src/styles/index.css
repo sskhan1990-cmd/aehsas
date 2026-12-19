@@ -5,27 +5,29 @@
 @import "tw-animate-css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #222222;
-  --card: #ffffff;
-  --card-foreground: #171717;
-  --primary: #222222;
-  --primary-hover: #000000;
-  --primary-soft: #f5f5f4;
-  --primary-foreground: #ffffff;
-  --navy: #171717;
-  --navy-deep: #0a0a0a;
-  --cyan: #525252;
-  --muted: #f7f7f7;
-  --muted-foreground: #737373;
-  --border: #ebebeb;
-  --ring: #171717;
-  --success: #15803d;
-  --success-soft: #e8f5ec;
-  --warning: #b45309;
-  --warning-soft: #fdf1e1;
-  --destructive: #c13515;
-  --destructive-soft: #fdeaed;
+  --background: #F6F1EA;
+  --foreground: #2A211B;
+  --card: #FBF8F3;
+  --card-foreground: #2A211B;
+  --primary: #8A2338;
+  --primary-hover: #6D1B2C;
+  --primary-soft: #F2E3E4;
+  --primary-foreground: #FFFFFF;
+  --primary-on-dark: #E08C9C;
+  --navy: #131209;
+  --navy-deep: #131209;
+  --cyan: #6D1B2C;
+  --muted: #EBE2D6;
+  --muted-foreground: #6A5D52;
+  --border: #DDD2C4;
+  --input: #8C7F70;
+  --ring: #8A2338;
+  --success: #2F6B4F;
+  --success-soft: #DCEAE1;
+  --warning: #8A4F0F;
+  --warning-soft: #F6E8CF;
+  --destructive: #B3261E;
+  --destructive-soft: #F8E2DE;
   --radius: 1rem;
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
@@ -54,10 +56,12 @@
   --color-navy: var(--navy);
   --color-navy-deep: var(--navy-deep);
   --color-cyan: var(--cyan);
-  --color-coral: #ff385c;
+  --color-coral: var(--primary);
+  --color-primary-on-dark: var(--primary-on-dark);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-input: var(--input);
   --color-ring: var(--ring);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
@@ -86,7 +90,7 @@ body {
 @layer base { b, strong { font-weight: 500; } }
 @layer base { :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; } }
 [aria-current="page"]:focus-visible { outline-offset: -3px; outline-color: #fff; }
-::selection { background: rgba(23, 23, 23, 0.14); }
+::selection { background: rgba(138, 35, 56, 0.18); }
 @layer base { h1, h2, h3 { letter-spacing: -0.02em; } }
 .tnum { font-variant-numeric: tabular-nums; }
 .mono { font-family: var(--font-mono); font-size: 0.9em; letter-spacing: 0; }
@@ -95,4 +99,4 @@ body {
 
 /* Custom dropdown arrow. Kept here, not in a utility class, so the inline SVG survives the CSS build. */
 .select-chevron { appearance: none; -webkit-appearance: none; padding-right: 2.25rem; background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 12px 8px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1.5l5 5 5-5' stroke='%23717171' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1.5l5 5 5-5' stroke='%2375665A' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }

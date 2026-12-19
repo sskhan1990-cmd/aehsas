@@ -18,9 +18,11 @@ export function useWs() {
     records: db.records.filter((x) => x.wsId === w),
     passports: db.passports.filter((x) => x.wsId === w),
     packs: db.packs.filter((x) => x.wsId === w),
+    requests: (db.requests ?? []).filter((x) => x.wsId === w),
+    suppliers: (db.suppliers ?? []).filter((x) => x.wsId === w),
     audit: db.audit.filter((x) => x.wsId === w),
     users: db.users.filter((x) => x.wsId === w),
-    canWrite: !!me.ws && (me.ws.state === "trial" || me.ws.state === "active") && me.role !== "viewer" && me.viewAs?.mode !== "read",
+    canWrite: !!me.ws && (me.ws.state === "trial" || me.ws.state === "active") && me.viewAs?.mode !== "read",
   }), [db, me]);
 }
 

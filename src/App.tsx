@@ -2,6 +2,7 @@ import { ImportPage } from "@/screens/Import";
 import { useEffect } from "react";
 import { Toaster } from "sonner";
 import { match, navigate, usePath } from "@/lib/router";
+import { NAV, SETTINGS_ITEM } from "@/nav";
 import { useMe } from "@/lib/store";
 import { Shell } from "@/components/layout/Shell";
 import { Login } from "@/screens/Login";
@@ -14,6 +15,9 @@ import { PassportDetail, Passports } from "@/screens/Passports";
 import { Packs } from "@/screens/Packs";
 import { Settings } from "@/screens/Settings";
 import { PublicPassport } from "@/screens/PublicPassport";
+import { SuppliersPage } from "@/screens/Suppliers";
+import { RequestsPage } from "@/screens/Requests";
+import { Supply } from "@/screens/Supply";
 import { Admin, NotFound } from "@/screens/Admin";
 import { Empty } from "@/components/ui/ui";
 
@@ -25,9 +29,11 @@ function Routes({ path }: { path: string }) {
   if (p === "/import") return <ImportPage />;
   if (p === "/materials") return <Materials />;
   if (p === "/factories") return <Factories />;
+  if (p === "/suppliers") return <SuppliersPage />;
   if (p === "/artisans") return <Artisans />;
   if (p === "/evidence") return <EvidencePage />;
   if (p === "/claims") return <ClaimsPage />;
+  if (p === "/requests") return <RequestsPage />;
   if (p === "/passports") return <Passports />;
   if ((m = match(p, "/passports/:id/compare"))) return <PassportDetail key={m.id} id={m.id} search={p} compare />;
   if ((m = match(p, "/passports/:id"))) return <PassportDetail key={m.id} id={m.id} search={p} />;
@@ -38,17 +44,19 @@ function Routes({ path }: { path: string }) {
 
 export default function App() {
   const path = usePath(); const me = useMe(); const p = path.split("?")[0];
-  const pub = match(p, "/p/:id");
+  const pub = match(p, "/p/:id"); const sup = match(p, "/supply/:token");
   const isAdminRoute = p.startsWith("/admin");
   useEffect(() => {
-    if (pub) return;
+    if (pub || sup) return;
     if (!me.user && p !== "/login") navigate("/login", true);
     else if (me.user && p === "/login") navigate(me.user.platformAdmin && !me.ws ? "/admin" : "/", true);
     else if (me.user?.platformAdmin && !me.ws && !isAdminRoute) navigate("/admin", true);
   }, [p, me.user?.id, me.ws?.id]); // eslint-disable-line
-  useEffect(() => { document.title = pub ? "Digital Product Passport" : isAdminRoute ? "Platform admin · AEhsas" : "AEhsas"; }, [pub, isAdminRoute]);
+  useEffect(() => { const seg = "/" + (path.split("?")[0].split("/")[1] ?? ""); const all = [...NAV.flatMap((g) => g.items), SETTINGS_ITEM]; const here = all.find((i) => (i.path === "/" ? seg === "/" : i.path === seg))?.label;
+    document.title = pub ? "Digital Product Passport" : sup ? "Supplier request" : isAdminRoute ? "Platform admin · AEhsas" : here ? `${here} · AEhsas` : "AEhsas"; }, [pub, sup, isAdminRoute, path]);
   let view;
-  if (pub) view = <PublicPassport id={pub.id} search={path.includes("?") ? "?" + path.split("?")[1] : ""} />;
+  if (sup) view = <Supply token={sup.token} />;
+  else if (pub) view = <PublicPassport id={pub.id} search={path.includes("?") ? "?" + path.split("?")[1] : ""} />;
   else if (!me.user) view = p === "/login" ? <Login /> : null;
   else if (isAdminRoute) view = <Admin />;
   else if (!me.ws) view = <NotFound />;

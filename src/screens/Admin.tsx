@@ -26,26 +26,26 @@ export function Admin() {
         <nav aria-label="Admin" className="mt-8 flex-1 space-y-1">
           {TABS.map(([k, l, I]) => { const on = (seg[0] ?? "") === k; return (
             <a key={k} href={link(k)} aria-current={on ? "page" : undefined} onClick={(e) => { e.preventDefault(); navigate(link(k)); }}
-              className={cn("flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-all", on ? "bg-primary text-white shadow-[0_10px_22px_-8px_rgba(10,92,255,0.8)]" : "text-muted-foreground hover:bg-white hover:text-foreground")}><I className="size-[18px]" strokeWidth={2.1} />{l}</a>); })}
+              className={cn("flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-all", on ? "bg-primary text-white shadow-[0_10px_22px_-8px_rgba(10,92,255,0.8)]" : "text-muted-foreground hover:bg-card hover:text-foreground")}><I className="size-[18px]" strokeWidth={2.1} />{l}</a>); })}
         </nav>
         <div className="space-y-1">
-          <button onClick={() => { exitViewAs(); navigate("/"); }} className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-muted-foreground hover:bg-white hover:text-foreground"><Eye className="size-[18px]" />Open my app</button>
-          <button onClick={() => { logout(); navigate("/login"); }} className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-muted-foreground hover:bg-white hover:text-foreground"><LogOut className="size-[18px]" />Sign out</button>
+          <button onClick={() => { exitViewAs(); navigate("/"); }} className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-muted-foreground hover:bg-card hover:text-foreground"><Eye className="size-[18px]" />Open my app</button>
+          <button onClick={() => { logout(); navigate("/login"); }} className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-muted-foreground hover:bg-card hover:text-foreground"><LogOut className="size-[18px]" />Sign out</button>
         </div>
       </aside>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-3 bg-navy-deep px-4 py-3 text-white lg:hidden"><Logo light /><Chip className="bg-white text-primary">Admin</Chip><div className="flex-1" /><button onClick={() => { logout(); navigate("/login"); }} aria-label="Sign out"><LogOut className="size-5" /></button></div>
-        <nav aria-label="Admin sections" className="flex gap-1 overflow-x-auto px-4 pt-4 lg:hidden">{TABS.map(([k, l]) => { const on = (seg[0] ?? "") === k; return <a key={k} href={link(k)} onClick={(e) => { e.preventDefault(); navigate(link(k)); }} className={cn("shrink-0 rounded-xl px-3.5 py-2 text-sm font-medium", on ? "bg-primary text-white" : "bg-white text-muted-foreground")}>{l}</a>; })}</nav>
+        <div className="flex items-center gap-3 bg-navy-deep px-4 py-3 text-white lg:hidden"><Logo light /><Chip className="bg-card text-primary">Admin</Chip><div className="flex-1" /><button onClick={() => { logout(); navigate("/login"); }} aria-label="Sign out"><LogOut className="size-5" /></button></div>
+        <nav aria-label="Admin sections" className="flex gap-1 overflow-x-auto px-4 pt-4 lg:hidden">{TABS.map(([k, l]) => { const on = (seg[0] ?? "") === k; return <a key={k} href={link(k)} onClick={(e) => { e.preventDefault(); navigate(link(k)); }} className={cn("shrink-0 rounded-xl px-3.5 py-2 text-sm font-medium", on ? "bg-primary text-white" : "bg-card text-muted-foreground")}>{l}</a>; })}</nav>
         <main className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 sm:px-8">{view}</main>
       </div>
     </div>
   );
 }
-export function NotFound() { return <div className="flex min-h-screen items-center justify-center p-6"><div className="max-w-sm rounded-3xl bg-white p-10 text-center shadow-card"><h1 className="text-xl font-semibold">Page not found</h1><p className="mt-2 text-sm text-muted-foreground">This page does not exist or you do not have access.</p><Button className="mt-5" onClick={() => navigate("/")}>Go home</Button></div></div>; }
+export function NotFound() { return <div className="flex min-h-screen items-center justify-center p-6"><div className="max-w-sm rounded-3xl bg-card p-10 text-center shadow-card"><h1 className="text-xl font-semibold">Page not found</h1><p className="mt-2 text-sm text-muted-foreground">This page does not exist or you do not have access.</p><Button className="mt-5" onClick={() => navigate("/")}>Go home</Button></div></div>; }
 
 function Kpi({ label, value, hint, to, tone: t }: { label: string; value: number; hint?: string; to: string; tone?: "red" | "amber" | "green" | "blue" }) {
-  const c = t === "red" ? "text-destructive" : t === "amber" ? "text-amber-600" : t === "green" ? "text-emerald-600" : "text-foreground";
-  return (<button onClick={() => navigate(to)} className="group rounded-2xl border border-border bg-white p-5 text-left shadow-card transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-primary">
+  const c = t === "red" ? "text-destructive" : t === "amber" ? "text-warning" : t === "green" ? "text-success" : "text-foreground";
+  return (<button onClick={() => navigate(to)} className="group rounded-2xl border border-border bg-card p-5 text-left shadow-card transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-primary">
     <div className="flex items-start justify-between"><p className="text-sm font-medium text-muted-foreground">{label}</p><ArrowRight className="size-4 text-muted-foreground opacity-0 transition group-hover:opacity-100" /></div>
     <p className={cn("mt-2 text-4xl font-semibold", c)}>{value}</p>{hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}</button>);
 }

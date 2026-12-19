@@ -1,6 +1,6 @@
 import type { Artisan, Material, ProductRecord } from "./types";
 import { COMPONENT_KINDS, MATERIAL_KINDS, fieldsOf, kindDef, kindLabel, pruneFacts, type KindDef } from "./materialKinds";
-import { nowIso, suggestCode } from "./rules";
+import { gtinError, nowIso, suggestCode } from "./rules";
 import { newId } from "./store";
 
 export type SheetName = "Products" | "Materials" | "Components" | "Artisans";
@@ -33,6 +33,7 @@ export const COLS: Record<SheetName, Col[]> = {
     { id: "repair", header: "Repair information", width: 30 },
     { id: "disassembly", header: "Disassembly information", width: 30 },
     { id: "quantity", header: "Quantity", width: 12 },
+    { id: "gtin", header: "GTIN", width: 18, hint: "Optional. 8, 12, 13 or 14 digits." },
     { id: "batchCode", header: "Batch code", width: 16, hint: "Needed when Type is Batch." },
     { id: "notes", header: "Internal notes", width: 26 },
   ],
@@ -97,9 +98,9 @@ const colLetter = (n: number) => { let s = ""; while (n > 0) { const r = (n - 1)
 
 export async function buildTemplate(look: Lookups): Promise<Blob> {
   const ExcelJS = await xl(); const wb = new ExcelJS.Workbook(); wb.creator = "AEhsas"; wb.created = new Date();
-  const rm = wb.addWorksheet("Read me", { properties: { tabColor: { argb: "FF0A5CFF" } } });
+  const rm = wb.addWorksheet("Read me", { properties: { tabColor: { argb: "FF8A2338" } } });
   rm.getColumn(1).width = 120;
-  READ_ME.forEach((t, i) => { const c = rm.getCell(i + 1, 1); c.value = t; c.alignment = { wrapText: true, vertical: "top" }; if (i === 0) c.font = { bold: true, size: 16, color: { argb: "FF0A1F44" } }; else if (t === "How to use it" || t === "Rules") c.font = { bold: true, size: 12 }; });
+  READ_ME.forEach((t, i) => { const c = rm.getCell(i + 1, 1); c.value = t; c.alignment = { wrapText: true, vertical: "top" }; if (i === 0) c.font = { bold: true, size: 16, color: { argb: "FF131209" } }; else if (t === "How to use it" || t === "Rules") c.font = { bold: true, size: 12 }; });
   let rr = READ_ME.length + 2; rm.getCell(rr, 1).value = "Column guide"; rm.getCell(rr, 1).font = { bold: true, size: 12 };
   for (const sh of SHEETS) { for (const c of COLS[sh]) if (c.hint || c.required) { rr += 1; const cell = rm.getCell(rr, 1); cell.value = `${sh}, ${c.header}${c.required ? " (required)" : ""}${c.hint ? `: ${c.hint}` : ""}`; cell.alignment = { wrapText: true, vertical: "top" }; } }
   const lists = wb.addWorksheet("Lists", { state: "hidden" });
@@ -109,14 +110,14 @@ export async function buildTemplate(look: Lookups): Promise<Blob> {
     lc += 1; lists.getCell(1, lc).value = name; values.forEach((v, i) => { lists.getCell(i + 2, lc).value = v; });
     const r = `Lists!$${colLetter(lc)}$2:$${colLetter(lc)}$${Math.max(2, values.length + 1)}`; listRef.set(name, r); return r;
   };
-  const navy = "FF0A1F44";
+  const navy = "FF131209";
   for (const sh of SHEETS) {
     const ws = wb.addWorksheet(sh, { views: [{ state: "frozen", ySplit: 1, xSplit: 1 }] });
     const cols = COLS[sh];
     cols.forEach((c, i) => {
       const cell = ws.getCell(1, i + 1); cell.value = c.required ? `${c.header} *` : c.header;
       cell.font = { bold: true, color: { argb: "FFFFFFFF" } }; cell.alignment = { vertical: "middle", wrapText: true };
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: c.required ? "FF0A5CFF" : navy } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: c.required ? "FF8A2338" : navy } };
       ws.getColumn(i + 1).width = c.width ?? 18;
       const ex = EXAMPLES[sh][c.id]; const ec = ws.getCell(2, i + 1); ec.value = ex ?? ""; ec.font = { italic: true, color: { argb: "FF6F7B92" } }; ec.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFF3FB" } };
       const opts = c.id === "factory" ? look.factories : c.options;
@@ -266,17 +267,18 @@ export function validate(parsed: ParsedSheet[], ex: Existing): Row[] {
       const artisanIds: string[] = []; for (const n of list(v.artisans)) { const ids = artRefs.get(n.toLowerCase()); if (!ids) errors.push(`Artisan "${n}" does not exist.`); else if (ids.length > 1) errors.push(`Artisan "${n}" matches more than one person. Use the internal code.`); else artisanIds.push(ids[0]); }
       let substances: "" | "none" | "present" = ""; if (v.substances) { const o = pick(v.substances, SUBST); if (!o) errors.push(`Substances of concern must be ${SUBST.join(" or ")}.`); else substances = o === "Present" ? "present" : "none"; }
       if (substances === "present" && !v.substancesNote) warnings.push("Substances are present but none are named. Add this before publishing.");
+      if (v.gtin) { const ge = gtinError(v.gtin); if (ge) errors.push(`GTIN "${v.gtin}". ${ge}`); }
       if (kind === "batch" && !v.batchCode) warnings.push("Type is Batch but there is no batch code. Add it before publishing.");
       if (code && seen.has(code.toLowerCase())) errors.push(`Code appears twice in this tab (first on row ${seen.get(code.toLowerCase())}).`); else if (code) seen.set(code.toLowerCase(), row);
       const existing = code ? ex.records.find((r) => eq(r.code, code)) : undefined; void taken;
       const id = existing?.id ?? newId("r");
       const item: ProductRecord = {
         id, wsId: ex.wsId, kind, name, category, code: code || suggestCode(name, []), productionDate: date, dimensions: v.dimensions ?? "", weight: v.weight ?? "", factoryId: fid, materialIds, substances, substancesNote: v.substancesNote ?? "",
-        care: v.care ?? "", recycling: v.recycling ?? "", repair: v.repair ?? "", disassembly: v.disassembly ?? "", quantity: v.quantity ?? "", batchCode: v.batchCode ?? "", artisanIds, notes: v.notes ?? "", updatedAt: nowIso(),
+        care: v.care ?? "", recycling: v.recycling ?? "", repair: v.repair ?? "", disassembly: v.disassembly ?? "", quantity: v.quantity ?? "", batchCode: v.batchCode ?? "", gtin: v.gtin?.replace(/[\s-]/g, "") || undefined, artisanIds, notes: v.notes ?? "", updatedAt: nowIso(),
       };
       const provided: Partial<ProductRecord> = {
         name, category, kind: v.kind ? kind : undefined, productionDate: v.productionDate ? date : undefined, dimensions: v.dimensions, weight: v.weight, factoryId: v.factory ? fid : undefined, materialIds: v.materials ? materialIds : undefined,
-        artisanIds: v.artisans ? artisanIds : undefined, substances: v.substances ? substances : undefined, substancesNote: v.substancesNote, care: v.care, recycling: v.recycling, repair: v.repair, disassembly: v.disassembly, quantity: v.quantity, batchCode: v.batchCode, notes: v.notes,
+        artisanIds: v.artisans ? artisanIds : undefined, substances: v.substances ? substances : undefined, substancesNote: v.substancesNote, care: v.care, recycling: v.recycling, repair: v.repair, disassembly: v.disassembly, quantity: v.quantity, batchCode: v.batchCode, gtin: v.gtin ? v.gtin.replace(/[\s-]/g, "") : undefined, notes: v.notes,
       };
       const r: Row = { key: mkKey("Products", row), sheet: "Products", row, label: name || code || "(no name)", status: errors.length ? "error" : existing ? "duplicate" : "new", errors, warnings, existingId: existing?.id, table: "records", item, provided };
       if (existing) { const st = ex.statusOf(existing); r.note = `Code already used by "${existing.name}" (${st}).${st.startsWith("Published") ? " Overwriting will mark its passport as needing reissue." : ""}`; }
@@ -301,7 +303,7 @@ export function finalize(row: Row, decision: "skip" | "overwrite", ex: Existing)
 export async function buildReport(rows: Row[], outcome: Record<string, string>): Promise<Blob> {
   const ExcelJS = await xl(); const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet("Import report");
   ws.columns = [{ header: "Tab", width: 14 }, { header: "Row", width: 7 }, { header: "Name", width: 30 }, { header: "Result", width: 26 }, { header: "Problems", width: 70 }, { header: "Warnings", width: 70 }, { header: "Note", width: 50 }];
-  ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } }; ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0A1F44" } }; ws.views = [{ state: "frozen", ySplit: 1 }];
+  ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } }; ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF131209" } }; ws.views = [{ state: "frozen", ySplit: 1 }];
   rows.forEach((r) => ws.addRow([r.sheet, r.row, r.label, outcome[r.key] ?? (r.status === "error" ? "Not imported (errors)" : "Not imported"), r.errors.join(" "), r.warnings.join(" "), r.note ?? ""]));
   const buf = await wb.xlsx.writeBuffer(); return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }

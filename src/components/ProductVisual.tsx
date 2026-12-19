@@ -22,5 +22,5 @@ const ICONS: Record<string, ReactNode> = {
 };
 /** A quiet placeholder for a product with no photo: an icon of its category on a soft tile. */
 export function ProductVisual({ category, className, iconClass }: { category?: string; className?: string; iconClass?: string }) {
-  return <div className={cn("flex items-center justify-center bg-muted text-neutral-400", className)} aria-hidden="true"><div className={cn("size-14", iconClass)}>{(category && ICONS[category]) ?? <Package className="size-full" strokeWidth={1.4} />}</div></div>;
+  return <div className={cn("flex items-center justify-center bg-muted text-muted-foreground/60", className)} aria-hidden="true"><div className={cn("size-14", iconClass)}>{(category && ICONS[category]) ?? <Package className="size-full" strokeWidth={1.4} />}</div></div>;
 }

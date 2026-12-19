@@ -5,10 +5,11 @@ import QRCode from "qrcode";
 import { jsPDF } from "jspdf";
 import { toast } from "sonner";
 import { useWs, PassportChip } from "./common";
+import { ApprovalAction, ApprovalStatus } from "./Approval";
 import { PassportContent } from "./PublicPassport";
 import { navigate, query, usePath } from "@/lib/router";
 import { dismissReissue, publish, revoke } from "@/lib/store";
-import { canManage, displayArtisans, liveClaims, fmtDate, fmtDateTime, buildSnapshot, diffSnapshots, latest, needsReissue, passportDiff, ROLE_LABEL, FIELD_LABELS } from "@/lib/rules";
+import { canManage, canPublish, displayArtisans, liveClaims, fmtDate, fmtDateTime, buildSnapshot, diffSnapshots, latest, needsReissue, passportDiff, ROLE_LABEL, FIELD_LABELS } from "@/lib/rules";
 import type { Passport, Snapshot } from "@/lib/types";
 import { Banner, Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, Menu, Modal, PageHeader, Select, Toggle, cn } from "@/components/ui/ui";
 
@@ -97,11 +98,11 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
         </div>
         {comparing ? <CompareBody p={p} view={viewKey} against={againstKey} only={only} /> : <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-muted/40">
-            <div className="flex items-center justify-between gap-3 border-b border-border bg-white px-5 py-3 text-sm">
+            <div className="flex items-center justify-between gap-3 border-b border-border bg-card px-5 py-3 text-sm">
               <span className="font-medium">{draft ? "Draft preview" : isLive ? "What the public sees now" : `Version ${ver!.n} as it was published`}</span>
               {draft ? <Chip tone="amber">Not public</Chip> : isLive ? <Chip tone="green">Live</Chip> : <Chip>Superseded</Chip>}
             </div>
-            <div className="max-h-[780px] overflow-y-auto bg-white" tabIndex={0} aria-label="Passport preview">
+            <div className="max-h-[780px] overflow-y-auto bg-card" tabIndex={0} aria-label="Passport preview">
               <PassportContent embedded changed={draft ? new Set(d.map((x) => x.key)) : undefined} notice={!isLive && !draft ? <div className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">Claims and the people behind the product are not kept per version, so they are not shown for older versions.</div> : null} id={p.id} s={snap} n={draft ? cur.n + 1 : ver!.n} publishedAt={draft ? undefined : ver!.publishedAt} old={!isLive && !draft} claims={claims} arts={arts} />
             </div>
           </div>
@@ -138,7 +139,7 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
 
 function PassportQrSmall({ id }: { id: string }) {
   const [svg, setSvg] = useState("");
-  useEffect(() => { QRCode.toString(publicLink(id), { type: "svg", margin: 0, color: { dark: "#171717", light: "#ffffff" } }).then(setSvg); }, [id]);
+  useEffect(() => { QRCode.toString(publicLink(id), { type: "svg", margin: 0, color: { dark: "#2A211B", light: "#ffffff" } }).then(setSvg); }, [id]);
   return <div role="img" aria-label="QR code for this passport" className="size-24 shrink-0 rounded-xl border border-border p-2 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
@@ -160,12 +161,13 @@ function CompareBody({ p, view, against, only }: { p: Passport; view: string; ag
   const keys = new Set(diffSnapshots(A.snap, B.snap).map((x) => x.key));
   const total = GROUPS.reduce((n, g) => n + g.keys.length, 0);
   const groups = GROUPS.map((g) => ({ ...g, keys: g.keys.filter((k) => !only || keys.has(k)) })).filter((g) => g.keys.length);
+  const needsAp = !canPublish(me.role);
   const signing = a === "live" && b === "draft" && reissue && p.status === "published";
   const doReissue = () => { if (!r) return; const x = publish(r.id, true); if (x.ok) { toast.success(`Version ${cur.n + 1} published`); navigate(`/passports/${p.id}`); } else toast.error(x.error ?? "Failed"); };
   return (
     <>
       <div className="space-y-4">
-        <div className="overflow-hidden rounded-2xl border border-border bg-white">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card">
           <div className="hidden gap-x-6 border-b border-border bg-muted/50 px-5 py-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground md:grid md:grid-cols-[200px_1fr_1fr]"><span>Field</span><span>{A.label}</span><span>{B.label}</span></div>
           <p className="px-5 py-2.5 text-sm text-muted-foreground" role="status">{keys.size === 0 ? "These two are identical." : `${keys.size} of ${total} fields differ.`}{only && keys.size < total ? " Showing only what differs." : ""}</p>
         </div>
@@ -173,7 +175,7 @@ function CompareBody({ p, view, against, only }: { p: Passport; view: string; ag
         {groups.map((g) => (
           <section key={g.title}>
             <h2 className="mb-2 text-base font-semibold">{g.title}</h2>
-            <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white">
+            <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
               {g.keys.map((k) => { const ch = keys.has(k); return (
                 <div key={k} className={cn("grid gap-x-6 gap-y-2 px-5 py-4 text-sm md:grid-cols-[200px_1fr_1fr]", ch && "bg-warning-soft/50")}>
                   <div className="flex items-start gap-2"><span className="text-muted-foreground">{FIELD_LABELS[k]}</span>{ch && <Chip tone="amber">Changed</Chip>}</div>
@@ -185,11 +187,11 @@ function CompareBody({ p, view, against, only }: { p: Passport; view: string; ag
         ))}
       </div>
       {signing && (
-        <div id="reissue-bar" className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-border bg-white/95 backdrop-blur sm:-mx-8">
+        <div id="reissue-bar" className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-border bg-background/95 backdrop-blur sm:-mx-8">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
-            <div className="min-w-0 flex-1 basis-full md:basis-80"><Checkbox checked={ack} onChange={setAck} disabled={!w.canWrite} label={<span className="text-sm">{db.settings.declaration}<span className="mt-1 block text-xs text-muted-foreground">Signed by {me.user?.name}, {ROLE_LABEL[me.role as keyof typeof ROLE_LABEL] ?? me.role}</span></span>} /></div>
+            <div className="min-w-0 flex-1 basis-full md:basis-80"><div className="mb-3 max-w-md space-y-2"><ApprovalStatus recordId={r!.id} /><ApprovalAction recordId={r!.id} /></div><Checkbox checked={ack} onChange={setAck} disabled={!w.canWrite} label={<span className="text-sm">{db.settings.declaration}<span className="mt-1 block text-xs text-muted-foreground">Signed by {me.user?.name}, {ROLE_LABEL[me.role as keyof typeof ROLE_LABEL] ?? me.role}</span></span>} /></div>
             <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row"><Button className="w-full sm:w-auto" variant="outline" disabled={!w.canWrite} onClick={() => setDis(true)}>Dismiss changes</Button>
-              <Button className="w-full sm:w-auto" variant="accent" disabled={!w.canWrite || !ack} onClick={doReissue}>Sign and reissue</Button></div>
+              <Button className="w-full sm:w-auto" variant="accent" disabled={!w.canWrite || !ack || needsAp} onClick={doReissue}>Sign and reissue</Button></div>
           </div>
         </div>
       )}
@@ -201,11 +203,11 @@ function CompareBody({ p, view, against, only }: { p: Passport; view: string; ag
 function QrDialog({ open, onClose, id, name }: { open: boolean; onClose: () => void; id: string; name: string }) {
   const [size, setSize] = useState<"s" | "m" | "l">("m"); const [fmt, setFmt] = useState("png"); const [svg, setSvg] = useState("");
   const px = { s: 256, m: 512, l: 1024 }[size];
-  useEffect(() => { if (open) QRCode.toString(publicLink(id), { type: "svg", margin: 1, color: { dark: "#121828", light: "#ffffff" } }).then(setSvg); }, [open, id]);
+  useEffect(() => { if (open) QRCode.toString(publicLink(id), { type: "svg", margin: 1, color: { dark: "#2A211B", light: "#ffffff" } }).then(setSvg); }, [open, id]);
   const download = async () => {
     const link = publicLink(id);
     if (fmt === "svg") { save(new Blob([svg], { type: "image/svg+xml" }), `${id}.svg`); return; }
-    const png = await QRCode.toDataURL(link, { width: px, margin: 1, color: { dark: "#121828", light: "#ffffff" } });
+    const png = await QRCode.toDataURL(link, { width: px, margin: 1, color: { dark: "#2A211B", light: "#ffffff" } });
     if (fmt === "png") { const a = document.createElement("a"); a.href = png; a.download = `${id}.png`; a.click(); return; }
     const doc = new jsPDF({ unit: "mm", format: [80, 100] }); doc.addImage(png, "PNG", 10, 10, 60, 60); doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.text(name.slice(0, 32), 40, 78, { align: "center" });
     doc.setFont("courier", "normal"); doc.setFontSize(8); doc.text(id, 40, 85, { align: "center" }); doc.setFontSize(7); doc.text("Scan for the Digital Product Passport", 40, 92, { align: "center" }); doc.save(`${id}-label.pdf`);
@@ -213,7 +215,7 @@ function QrDialog({ open, onClose, id, name }: { open: boolean; onClose: () => v
   const save = (b: Blob, n: string) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 500); };
   return (
     <Modal open={open} onClose={onClose} title="Download QR and label" description="Print it on the product, the label or the box." footer={<><Button variant="outline" onClick={onClose}>Close</Button><Button onClick={download}><Download className="size-4" />Download</Button></>}>
-      <div className="space-y-4"><div className="mx-auto size-44 rounded-2xl border border-border bg-white p-3 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
+      <div className="space-y-4"><div className="mx-auto size-44 rounded-2xl border border-border bg-card p-3 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
         <p className="mono break-all text-center text-xs text-muted-foreground">{publicLink(id)}</p>
         <div className="grid grid-cols-2 gap-3"><Field label="Format">{(a) => <Select {...a} value={fmt} onChange={(e) => setFmt(e.target.value)}><option value="png">PNG</option><option value="svg">SVG</option><option value="pdf">PDF label</option></Select>}</Field>
           <Field label="Size">{(a) => <Select {...a} disabled={fmt !== "png"} value={size} onChange={(e) => setSize(e.target.value as any)}><option value="s">Small, 256 px</option><option value="m">Medium, 512 px</option><option value="l">Large, 1024 px</option></Select>}</Field></div></div>
@@ -221,7 +223,7 @@ function QrDialog({ open, onClose, id, name }: { open: boolean; onClose: () => v
   );
 }
 const GROUPS: { title: string; keys: (keyof Snapshot)[] }[] = [
-  { title: "Product", keys: ["name", "category", "code", "image", "productionDate", "dimensions", "weight", "quantity", "batchCode"] },
+  { title: "Product", keys: ["name", "category", "code", "gtin", "image", "productionDate", "dimensions", "weight", "quantity", "batchCode"] },
   { title: "Where and what it is made from", keys: ["factory", "factoryCountry", "materials"] },
   { title: "Safety, care and end of life", keys: ["substances", "care", "recycling", "repair", "disassembly"] },
 ];

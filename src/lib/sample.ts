@@ -1,10 +1,38 @@
-import type { Artisan, DB, Evidence, Factory, Material, Passport, ProductRecord } from "./types";
+import type { Artisan, DB, Evidence, Factory, Material, Passport, ProductRecord, Supplier, SupplierRequest } from "./types";
 import { PLACEHOLDER_PHOTOS } from "./placeholders";
 import { DECLARATION, addDays, buildSnapshot } from "./rules";
 
 const W1 = "ws_oak", W2 = "ws_nord", W3 = "ws_lumen";
 const ago = (d: number) => addDays(-d);
 const day = (d: number) => addDays(d).slice(0, 10);
+
+const SAMPLE_PDF = "data:application/pdf;base64,JVBERi0xLjEKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBvYmo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlwZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMzAwIDE1MF0vQ29udGVudHMgNCAwIFIvUmVzb3VyY2VzPDwvRm9udDw8L0YxIDUgMCBSPj4+Pj4+ZW5kb2JqCjQgMCBvYmo8PC9MZW5ndGggNjY+PnN0cmVhbQpCVCAvRjEgMTQgVGYgMjAgODAgVGQgKFNhbXBsZSBzdXBwbGllciBkb2N1bWVudCkgVGogRVQKZW5kc3RyZWFtCmVuZG9iago1IDAgb2JqPDwvVHlwZS9Gb250L1N1YnR5cGUvVHlwZTEvQmFzZUZvbnQvSGVsdmV0aWNhPj5lbmRvYmoKdHJhaWxlcjw8L1Jvb3QgMSAwIFIvU2l6ZSA2Pj4KJSVFT0YK";
+
+/** Two example requests so the flow can be seen straight away. One is waiting on the supplier, one is ready to review. */
+export function seedRequests(): SupplierRequest[] {
+  return [
+    { id: "rq1", supplierId: "s1", wsId: W1, token: "demo-serraria-0001", supplierName: "Serraria do Norte", supplierEmail: "hello@serraria.pt", lang: "pt", status: "opened", createdBy: "u1", createdByName: "Sofia Almeida", createdAt: ago(9), expiresAt: addDays(21), openedAt: ago(5), reminders: 1, lastReminderAt: ago(4),
+      message: "Hi, we are updating our passports for the new season. Could you send these when you have a moment? Thank you.",
+      items: [
+        { id: "ri1", kind: "document", label: "FSC or PEFC certificate", docType: "FSC or PEFC certificate", targetKind: "factory", targetId: "f2" },
+        { id: "ri2", kind: "answer", label: "Country of origin", field: "origin", targetKind: "material", targetId: "m1" },
+      ] },
+    { id: "rq2", supplierId: "s2", wsId: W1, token: "demo-corticeira-0002", supplierName: "Corticeira Sul", supplierEmail: "sales@corticeira.pt", lang: "pt", status: "submitted", createdBy: "u1", createdByName: "Sofia Almeida", createdAt: ago(6), expiresAt: addDays(24), openedAt: ago(4), submittedAt: ago(1),
+      items: [
+        { id: "ri3", kind: "document", label: "Test report", docType: "Test report", targetKind: "material", targetId: "m2", file: SAMPLE_PDF, fileName: "cork-test-report.pdf", issuer: "Corticeira Sul", reportNo: "CS-2026-041", validUntil: day(400) },
+        { id: "ri4", kind: "answer", label: "Composition", field: "composition", targetKind: "material", targetId: "m2", answer: "100% natural cork granulate, bound with water based polyurethane" },
+      ] },
+  ];
+}
+
+/** Three suppliers. Two already have a request, one has not been asked for anything yet. */
+export function seedSuppliers(): Supplier[] {
+  return [
+    { id: "s1", wsId: W1, name: "Serraria do Norte", email: "hello@serraria.pt", contactPerson: "Rui Teixeira", country: "Portugal", lang: "pt", supplies: "Solid oak and timber milling", factoryIds: ["f2"], createdAt: ago(40) },
+    { id: "s2", wsId: W1, name: "Corticeira Sul", email: "sales@corticeira.pt", contactPerson: "Ines Barros", country: "Portugal", lang: "pt", supplies: "Natural cork granulate", factoryIds: [], createdAt: ago(35) },
+    { id: "s3", wsId: W1, name: "Tessitura Lombarda", email: "ordini@tessitura-lombarda.it", contactPerson: "Giulia Ferrari", country: "Italy", lang: "it", supplies: "Wool boucle fabric", factoryIds: [], notes: "Ask for the flame test report every season.", createdAt: ago(20) },
+  ];
+}
 
 export function seed(): DB {
   const factories: Factory[] = [
@@ -50,9 +78,9 @@ export function seed(): DB {
     users: [
       { id: "u0", name: "Shahmir Khan", email: "shahmir@aehsas.io", role: "owner", wsId: null, platformAdmin: true, lastSignIn: ago(0) },
       { id: "u1", name: "Sofia Almeida", email: "sofia@oakandember.pt", role: "owner", wsId: W1, lastSignIn: ago(0) },
-      { id: "u2", name: "Marco Pinto", email: "marco@oakandember.pt", role: "admin", wsId: W1, lastSignIn: ago(2) },
+      { id: "u2", name: "Marco Pinto", email: "marco@oakandember.pt", role: "editor", wsId: W1, lastSignIn: ago(2) },
       { id: "u3", name: "Lena Moreira", email: "lena@oakandember.pt", role: "editor", wsId: W1, lastSignIn: ago(1) },
-      { id: "u4", name: "Tomas Reis", email: "tomas@oakandember.pt", role: "viewer", wsId: W1, lastSignIn: ago(6) },
+      { id: "u4", name: "Tomas Reis", email: "tomas@oakandember.pt", role: "contributor", wsId: W1, lastSignIn: ago(6) },
       { id: "u8", name: "Saran", email: "saran", role: "owner", wsId: W1, lastSignIn: ago(0) },
       { id: "u7", name: "Dummy Checker", email: "check@aehsas.io", role: "owner", wsId: W1, lastSignIn: ago(0) },
       { id: "u5", name: "Anna Lindqvist", email: "anna@nordhaus.se", role: "owner", wsId: W2, lastSignIn: ago(3) },
@@ -70,7 +98,7 @@ export function seed(): DB {
       { id: "c3", wsId: W1, statement: "Low emission water based finish", productIds: ["r2"], evidenceIds: ["e4"], updatedAt: ago(60) },
       { id: "c4", wsId: W1, statement: "Hand finished in Evora", productIds: ["r1", "r3"], evidenceIds: [], updatedAt: ago(5) },
     ],
-    records, passports: [], packs: [], audit: [],
+    records, passports: [], packs: [], audit: [], requests: seedRequests(), suppliers: seedSuppliers(),
     settings: { trialDays: 30, declaration: DECLARATION },
   };
   const mk = (id: string, recordId: string, vs: { daysAgo: number; mutate?: (r: ProductRecord) => void }[], extra: Partial<Passport> = {}) => {

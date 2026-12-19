@@ -10,7 +10,7 @@ export function Login() {
   const go = async (e: string, p: string) => { setBusy(true); const r = await login(e, p); setBusy(false); if (r) setErr(r); else navigate("/", true); };
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
-      <div className="relative hidden overflow-hidden bg-[#171717] p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <div className="relative hidden overflow-hidden bg-navy p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="pointer-events-none absolute inset-0 grid grid-cols-3 content-center gap-16 px-16 text-white/[0.06]" aria-hidden="true">
           {["Armchair", "Table", "Lighting", "Sofa", "Storage", "Bed"].map((c) => <div key={c} className="aspect-square"><ProductVisual category={c} className="size-full bg-transparent text-white/[0.07]" iconClass="size-full" /></div>)}
         </div>

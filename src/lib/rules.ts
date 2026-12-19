@@ -1,5 +1,5 @@
 import { factsFor, kindLabel } from "./materialKinds";
-import type { Artisan, Claim, DB, Evidence, Material, Passport, ProductRecord, Role, Snapshot, Version, Workspace } from "./types";
+import type { Approval, Artisan, RequestStatus, SupplierRequest, Claim, DB, Evidence, Material, Passport, ProductRecord, Role, Snapshot, Version, Workspace } from "./types";
 
 export const DECLARATION =
   "I confirm that the information in this passport is accurate to the best of my knowledge and that I am authorised to publish it on behalf of my company. I understand that AEhsas does not verify this information and that I remain responsible for it.";
@@ -13,12 +13,14 @@ export const fmtDateTime = (d?: string) => (d ? `${fmtDate(d)}, ${new Date(d).to
 export const daysFromNow = (d: string) => Math.ceil((new Date(d).getTime() - Date.now()) / 86400000);
 export const addDays = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
 
-export const ROLE_LABEL: Record<Role, string> = { owner: "Owner", admin: "Admin", editor: "Editor", viewer: "Viewer" };
+export const ROLE_LABEL: Record<Role, string> = { owner: "Owner", editor: "Editor", contributor: "Contributor" };
+export const ROLE_HELP: Record<Role, string> = { owner: "Full control. Manages the team, plan and settings, and can publish and revoke.", editor: "Edits and publishes passports. Reviews and approves Contributors' work.", contributor: "Edits data and sends passports for approval. Cannot publish." };
 export const ASSURANCE_LABEL = { supplier: "Supplier declaration", reviewed: "Reviewed by us", independent: "Independently assured" } as const;
 export const CATEGORIES = ["Dining chair", "Armchair", "Sofa", "Stool", "Bench", "Table", "Desk", "Bed", "Storage", "Lighting", "Outdoor", "Rug", "Textile", "Decor", "Accessories", "Other"];
 
-export const canEdit = (role: Role) => role !== "viewer";
-export const canManage = (role: Role) => role === "owner" || role === "admin";
+export const canEdit = (_role: Role) => true;
+export const canManage = (role: Role) => role === "owner";
+export const canPublish = (role: Role) => role === "owner" || role === "editor";
 
 /** Workspace state decides what is writable. */
 export function writable(ws: Workspace | undefined, role: Role) {
@@ -112,16 +114,17 @@ export function buildSnapshot(db: DB, r: ProductRecord): Snapshot {
     factory: f?.name ?? "", factoryCountry: f?.country ?? "",
     materials: r.materialIds.map((id) => db.materials.find((m) => m.id === id)).filter(Boolean).map((m) => ({ name: m!.name, type: m!.type, origin: m!.origin, composition: m!.composition || undefined, kind: kindLabel(m!), facts: factsFor(m!).length ? factsFor(m!) : undefined })),
     substances: r.substances === "none" ? "No substances of concern" : r.substancesNote,
-    care: r.care, recycling: r.recycling, repair: r.repair, disassembly: r.disassembly, quantity: r.quantity, batchCode: r.batchCode, image: r.image,
+    care: r.care, recycling: r.recycling, repair: r.repair, disassembly: r.disassembly, quantity: r.quantity, batchCode: r.batchCode, image: r.image, gtin: r.gtin || undefined,
+    documents: (() => { const d = evidenceForRecord(db, r).map((x) => x.e).filter((e) => e.visibility === "public" && evidenceStatus(e) !== "expired").map((e) => ({ name: e.name, type: e.type, issuer: e.issuer, validUntil: e.validUntil, assurance: ASSURANCE_LABEL[e.assurance] })); return d.length ? d : undefined; })(),
   };
 }
 
 export const FIELD_LABELS: Record<string, string> = {
   name: "Name", category: "Category", code: "Product code", productionDate: "Production date", dimensions: "Dimensions", weight: "Weight",
   factory: "Factory", factoryCountry: "Factory country", materials: "Materials and components", substances: "Substances of concern", care: "Care instructions",
-  recycling: "Recycling guidance", repair: "Repair information", disassembly: "Disassembly information", quantity: "Quantity", batchCode: "Batch code", image: "Image",
+  documents: "Public documents", recycling: "Recycling guidance", repair: "Repair information", disassembly: "Disassembly information", quantity: "Quantity", batchCode: "Batch code", image: "Image", gtin: "GTIN",
 };
-const show = (k: string, v: unknown) => (k === "materials" ? (v as Snapshot["materials"]).map((m) => m.name).join(", ") || "None" : k === "image" ? (v ? "Image set" : "No image") : String(v || "None"));
+const show = (k: string, v: unknown) => (k === "documents" ? ((v as { name: string }[] | undefined) ?? []).map((d) => d.name).join(", ") || "None" : k === "materials" ? (v as Snapshot["materials"]).map((m) => m.name).join(", ") || "None" : k === "image" ? (v ? "Image set" : "No image") : String(v || "None"));
 
 export function diffSnapshots(a: Snapshot, b: Snapshot) {
   const out: { key: string; label: string; from: string; to: string }[] = [];
@@ -227,3 +230,51 @@ export function applyMaterialsToProduct(db: DB, r: ProductRecord, nextIds: strin
 export const FACTORY_ROLES = ["Timber milling", "Panel cutting", "Assembly", "Upholstery", "Finishing", "Packaging"];
 /** A factory can do several jobs. Older records stored one free text role, so read both shapes. */
 export const factoryRoles = (f: { role?: string; roles?: string[] }): string[] => (f.roles && f.roles.length ? f.roles : (f.role ?? "").split(/,|\band\b/i).map((x) => x.trim()).filter(Boolean).map((x) => FACTORY_ROLES.find((r) => r.toLowerCase() === x.toLowerCase()) ?? x));
+
+/** Fingerprint of what the public would see. An approval only counts for exactly this. */
+export function snapHash(db: DB, r: ProductRecord): string {
+  const t = JSON.stringify(buildSnapshot(db, r)); let h = 5381;
+  for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+  return String(h >>> 0);
+}
+export type ApprovalState = "none" | "pending" | "rejected" | "stale";
+/** Where a product stands on approval. An approved request is consumed when the approver publishes, so it never lingers. */
+export function approvalOf(db: DB, r: ProductRecord): { state: ApprovalState; approval?: Approval } {
+  const a = (db.approvals ?? []).filter((x) => x.recordId === r.id && (x.status === "pending" || x.status === "rejected")).sort((x, y) => y.requestedAt.localeCompare(x.requestedAt))[0];
+  if (!a) return { state: "none" };
+  if (a.status === "rejected") return { state: a.hash === snapHash(db, r) ? "rejected" : "none", approval: a };
+  return { state: a.hash === snapHash(db, r) ? "pending" : "stale", approval: a };
+}
+/** Editors and Owners review a Contributor's request. Nobody reviews their own. */
+export function canApprove(_db: DB, user: { id: string; role: Role; wsId: string | null } | null, a: Approval) {
+  return !!user && canPublish(user.role) && user.id !== a.requestedBy;
+}
+
+
+/* Supplier requests */
+/** What can be asked for. The evidence type is what the document becomes in the library once accepted. */
+export const REQ_DOC_TYPES: { label: string; type: string; for: "material" | "factory" | "both" }[] = [
+  { label: "FSC or PEFC certificate", type: "Certificate", for: "both" },
+  { label: "Test report", type: "Test report", for: "material" },
+  { label: "Supplier declaration", type: "Supplier letter", for: "material" },
+  { label: "ISO or audit certificate", type: "Management system certificate", for: "factory" },
+  { label: "Other document", type: "Other", for: "both" },
+];
+export const REQ_FIELDS = { origin: "Country of origin", composition: "Composition" } as const;
+export type EffReqStatus = RequestStatus | "expired";
+export const OPEN_REQ: RequestStatus[] = ["sent", "opened", "in_progress", "returned"];
+/** Status as the reader should see it. A link past its date counts as expired even if nobody has changed the record. */
+export const requestStatus = (r: SupplierRequest): EffReqStatus => (OPEN_REQ.includes(r.status) && new Date(r.expiresAt).getTime() < Date.now() ? "expired" : r.status);
+export const REQ_STATUS_LABEL: Record<EffReqStatus, string> = { sent: "Sent", opened: "Opened", in_progress: "In progress", submitted: "Ready to review", returned: "Changes requested", accepted: "Accepted", cancelled: "Cancelled", expired: "Expired" };
+/** An item counts as done when the supplier gave what was asked or said they cannot. */
+export const itemDone = (i: { kind: string; file?: string; answer?: string; unavailable?: boolean }) => !!i.unavailable || (i.kind === "document" ? !!i.file : !!i.answer?.trim());
+
+/** Empty when the GTIN is fine. Checks the digits and the GS1 check digit. */
+export function gtinError(v: string | undefined): string {
+  const d = (v ?? "").replace(/[\s-]/g, ""); if (!d) return "";
+  if (!/^\d+$/.test(d)) return "Use digits only.";
+  if (![8, 12, 13, 14].includes(d.length)) return "A GTIN has 8, 12, 13 or 14 digits.";
+  const n = d.split("").map(Number); const check = n.pop()!; let sum = 0;
+  n.reverse().forEach((x, i) => { sum += x * (i % 2 === 0 ? 3 : 1); });
+  return (10 - (sum % 10)) % 10 === check ? "" : "The last digit does not match. Check for a typo.";
+}
