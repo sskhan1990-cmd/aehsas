@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, Check, ExternalLink, LayoutGrid, List, Lock, Package, Plus, Rocket, AlertCircle, Circle, ArrowLeft, Archive, Upload, Copy } from "lucide-react";
+import { X, Check, ExternalLink, LayoutGrid, List, Lock, Package, Plus, Rocket, AlertCircle, Circle, ArrowLeft, ArrowRight, Archive, Upload, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useWs, RecordChip } from "./common";
 import { navigate, query, setLeaveGuard, usePath } from "@/lib/router";
@@ -163,6 +163,22 @@ export function ProductEditor({ id }: { id: string }) {
           {w.canWrite && <Button variant="outline" onClick={() => { if (dirty && !doSave()) return; const n = duplicateRecord(rec.id); if (n) { toast.success("Copy created. Give it a new name and GTIN."); navigate(`/products/${n}`); } }}><Copy className="size-4" />Duplicate</Button>}
           {w.canWrite && !st.passport && <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>}</>} />
       {st.status === "revoked" && <div className="mb-4 rounded-2xl bg-destructive-soft px-4 py-3 text-sm font-medium text-destructive">This passport was revoked. The record is read only.</div>}
+      {!st.passport && !locked && w.canWrite && (() => {
+        const verb: Record<string, string> = { name: "Give it a name", code: "Add a product code", factory: "Choose the factory", mat: "Choose its materials", sub: "Answer the substances question", bc: "Add a batch code", qty: "Add the quantity" };
+        const m0 = missing[0]; const s0 = stops[0];
+        const ready = !m0 && !s0 && !codeErr;
+        return (
+          <section aria-label="Next step" className={cn("mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border px-4 py-3", ready ? "border-success/30 bg-success-soft" : "border-border bg-card")}>
+            <div role="status" aria-live="polite" className="min-w-0 flex-1">
+              <p className={cn("text-sm font-semibold", ready && "text-success")}>{ready ? "Everything required is done. This product is ready to publish." : `${items.length - missing.length} of ${items.length} required items done`}</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">{ready ? (contrib ? "Send it for approval from the panel on the right." : "Publish to get a public page and a QR code.") : m0 ? `Next: ${(verb[m0.key] ?? m0.label).toLowerCase()}.` : s0 ? `Fix this check before publishing: ${s0.text}` : "Fix the product code."}</p>
+            </div>
+            {ready && !contrib
+              ? <Button variant="accent" onClick={() => { if (dirty && !doSave()) return; setPub(true); }}><Rocket className="size-4" />Publish</Button>
+              : !ready && <Button onClick={() => jump(m0 ? m0.field : s0?.field ?? "code")}>{m0 ? verb[m0.key] ?? m0.label : "Show me"}<ArrowRight className="size-4" /></Button>}
+          </section>
+        );
+      })()}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5">
           <Card className="space-y-4 p-6">
