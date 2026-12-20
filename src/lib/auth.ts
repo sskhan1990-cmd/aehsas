@@ -1,19 +1,19 @@
 import { useSyncExternalStore } from "react";
-import { supabase } from "./supabase";
+import { landingType, supabase } from "./supabase";
 import { applyAuth, clearAuth } from "./store";
 import type { Role, WsState } from "./types";
 
 export type Invite = { id: string; workspaceName: string; role: Role };
 export type AuthStatus = "loading" | "out" | "recovery" | "mfa-enrol" | "mfa-verify" | "no-company" | "ready";
-export interface AuthInfo { status: AuthStatus; name: string; email: string; invites: Invite[]; blocked: string }
+export interface AuthInfo { status: AuthStatus; name: string; email: string; invites: Invite[]; blocked: string; invited: boolean }
 
-let info: AuthInfo = { status: "loading", name: "", email: "", invites: [], blocked: "" };
+let info: AuthInfo = { status: "loading", name: "", email: "", invites: [], blocked: "", invited: landingType === "invite" };
 const subs = new Set<() => void>();
 const set = (next: Partial<AuthInfo>) => { info = { ...info, ...next }; subs.forEach((s) => s()); };
 export const useAuth = () => useSyncExternalStore((cb) => { subs.add(cb); return () => subs.delete(cb); }, () => info);
 
 const sb = () => { if (!supabase) throw new Error("Sign-in is not set up"); return supabase; };
-let recovery = false;
+let recovery = landingType === "invite" || landingType === "recovery";
 
 /** Works out who is signed in and what they should see next. Safe to call at any time. */
 export async function refresh() {
@@ -78,14 +78,6 @@ export async function signIn(email: string, password: string): Promise<string | 
   await refresh(); return null;
 }
 
-export async function signUp(name: string, email: string, password: string): Promise<{ error?: string; confirm?: boolean }> {
-  if (password.length < 10) return { error: "Use at least 10 characters for your password." };
-  const { data, error } = await sb().auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { name: name.trim() }, emailRedirectTo: window.location.origin + "/" } });
-  if (error) return { error: friendly(error.message) };
-  if (data.session) { await refresh(); return {}; }
-  return { confirm: true };
-}
-
 export async function forgotPassword(email: string): Promise<void> {
   await sb().auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: window.location.origin + "/reset" });
 }
@@ -94,7 +86,7 @@ export async function setNewPassword(password: string): Promise<string | null> {
   if (password.length < 10) return "Use at least 10 characters for your password.";
   const { error } = await sb().auth.updateUser({ password });
   if (error) return friendly(error.message);
-  recovery = false; await refresh(); return null;
+  recovery = false; set({ invited: false }); await refresh(); return null;
 }
 
 export async function createCompany(company: string, country: string, ownerName: string): Promise<string | null> {

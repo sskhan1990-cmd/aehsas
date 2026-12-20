@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { navigate } from "@/lib/router";
 import { Button, Checkbox, Field, Input, Select } from "@/components/ui/ui";
 import { AuthLayout } from "@/screens/Login";
-import { createCompany, forgotPassword, joinInvite, mfaFactorId, mfaStart, mfaVerify, setNewPassword, signUp, useAuth } from "@/lib/auth";
+import { createCompany, forgotPassword, joinInvite, mfaFactorId, mfaStart, mfaVerify, setNewPassword, useAuth } from "@/lib/auth";
 import { logout } from "@/lib/store";
 
 const COUNTRIES = ["Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czechia", "Denmark", "Estonia", "Finland", "France", "Germany", "Greece", "Hungary", "Ireland", "Italy", "Latvia", "Lithuania", "Luxembourg", "Malta", "Netherlands", "Poland", "Portugal", "Romania", "Slovakia", "Slovenia", "Spain", "Sweden", "United Kingdom", "Other"];
@@ -26,36 +26,6 @@ function PasswordField({ label = "Password", value, onChange, error, autoComplet
   );
 }
 
-export function SignUp() {
-  const [name, setName] = useState(""); const [email, setEmail] = useState(""); const [pw, setPw] = useState("");
-  const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [sent, setSent] = useState(false);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault(); setErr(""); setBusy(true);
-    const r = await signUp(name, email, pw); setBusy(false);
-    if (r.error) setErr(r.error); else if (r.confirm) setSent(true); else navigate("/", true);
-  };
-  if (sent) return (
-    <AuthLayout>
-      <Title title="Check your email" body={`We sent a link to ${email.trim()}. Open it to confirm your address, then sign in.`} />
-      <Button className="mt-8 w-full" onClick={() => navigate("/login")}>Back to sign in</Button>
-    </AuthLayout>
-  );
-  return (
-    <AuthLayout>
-      <form onSubmit={submit} noValidate>
-        <Title title="Create your account" body="Start your free one month trial. No card needed." />
-        <div className="mt-8 space-y-4">
-          <Field label="Your name">{(a) => <Input {...a} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-          <Field label="Work email">{(a) => <Input {...a} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />}</Field>
-          <PasswordField value={pw} onChange={setPw} error={err} />
-        </div>
-        <Button type="submit" className="mt-6 w-full" disabled={busy || !name.trim() || !email || pw.length < 1}>{busy ? "Creating account" : "Create account"}</Button>
-        <p className="mt-6 text-center text-sm text-muted-foreground">Already have an account? <LinkBtn onClick={() => navigate("/login")}>Sign in</LinkBtn></p>
-      </form>
-    </AuthLayout>
-  );
-}
-
 export function Forgot() {
   const [email, setEmail] = useState(""); const [done, setDone] = useState(false); const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => { e.preventDefault(); setBusy(true); await forgotPassword(email); setBusy(false); setDone(true); };
@@ -73,13 +43,14 @@ export function Forgot() {
 }
 
 export function ResetPassword() {
+  const auth = useAuth();
   const [pw, setPw] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => { e.preventDefault(); setErr(""); setBusy(true); const r = await setNewPassword(pw); setBusy(false); if (r) setErr(r); else navigate("/", true); };
   return (
     <AuthLayout>
       <form onSubmit={submit} noValidate>
-        <Title title="Choose a new password" />
-        <div className="mt-8"><PasswordField label="New password" value={pw} onChange={setPw} error={err} /></div>
+        <Title title={auth.invited ? "Welcome to AEhsas" : "Choose a new password"} body={auth.invited ? `Choose a password for ${auth.email}. You will set up your company next.` : undefined} />
+        <div className="mt-8"><PasswordField label={auth.invited ? "Password" : "New password"} value={pw} onChange={setPw} error={err} /></div>
         <Button type="submit" className="mt-6 w-full" disabled={busy || !pw}>{busy ? "Saving" : "Save password"}</Button>
       </form>
     </AuthLayout>

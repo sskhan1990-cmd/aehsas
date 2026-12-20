@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { login } from "@/lib/store";
-import { authEnabled, allowSignup } from "@/lib/supabase";
+import { authEnabled } from "@/lib/supabase";
 import { signIn, useAuth } from "@/lib/auth";
 import { navigate } from "@/lib/router";
 import { Button, Field, Input } from "@/components/ui/ui";
@@ -54,7 +54,6 @@ export function Login() {
         {authEnabled
           ? <button type="button" className="mt-4 w-full text-center text-sm font-medium text-primary hover:underline" onClick={() => navigate("/forgot")}>Forgot password</button>
           : <button type="button" className="mt-4 w-full text-center text-sm font-medium text-primary hover:underline" onClick={() => setInfo(email ? "If that email has an account, a reset link is on its way." : "Enter your email first.")}>Forgot password</button>}
-        {authEnabled && allowSignup && <p className="mt-6 text-center text-sm text-muted-foreground">New to AEhsas? <button type="button" className="font-medium text-primary hover:underline" onClick={() => navigate("/signup")}>Create an account</button></p>}
       </form>
     </AuthLayout>
   );

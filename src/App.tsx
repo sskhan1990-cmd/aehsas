@@ -6,8 +6,8 @@ import { NAV, SETTINGS_ITEM } from "@/nav";
 import { useMe } from "@/lib/store";
 import { Shell } from "@/components/layout/Shell";
 import { Login } from "@/screens/Login";
-import { Forgot, MfaGate, ResetPassword, SignUp, Welcome } from "@/screens/AuthScreens";
-import { authEnabled, allowSignup } from "@/lib/supabase";
+import { Forgot, MfaGate, ResetPassword, Welcome } from "@/screens/AuthScreens";
+import { authEnabled } from "@/lib/supabase";
 import { startAuth, useAuth } from "@/lib/auth";
 import { Dashboard } from "@/screens/Dashboard";
 import { ProductEditor, Products } from "@/screens/Products";
@@ -49,7 +49,7 @@ export default function App() {
   const path = usePath(); const me = useMe(); const p = path.split("?")[0];
   const auth = useAuth();
   useEffect(() => { if (authEnabled) startAuth(); }, []);
-  const AUTH_PATHS = ["/login", "/forgot", ...(allowSignup ? ["/signup"] : [])];
+  const AUTH_PATHS = ["/login", "/forgot"];
   const gated = authEnabled && auth.status !== "out" && auth.status !== "ready";
   const pub = match(p, "/p/:id"); const sup = match(p, "/supply/:token");
   const isAdminRoute = p.startsWith("/admin");
@@ -68,7 +68,7 @@ export default function App() {
   else if (authEnabled && auth.status === "recovery") view = <ResetPassword />;
   else if (authEnabled && (auth.status === "mfa-enrol" || auth.status === "mfa-verify")) view = <MfaGate mode={auth.status} />;
   else if (authEnabled && auth.status === "no-company") view = <Welcome />;
-  else if (!me.user) view = p === "/signup" && authEnabled && allowSignup ? <SignUp /> : p === "/forgot" && authEnabled ? <Forgot /> : p === "/login" ? <Login /> : null;
+  else if (!me.user) view = p === "/forgot" && authEnabled ? <Forgot /> : p === "/login" ? <Login /> : null;
   else if (isAdminRoute) view = <Admin />;
   else if (!me.ws) view = <NotFound />;
   else view = <Shell><Routes path={path} /></Shell>;
