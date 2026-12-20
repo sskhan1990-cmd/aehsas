@@ -35,4 +35,4 @@ src/nav.ts   sidebar config
 ```
 
 ## AI reading (certificates and spreadsheets)
-`api/ai.ts` is a Vercel function. It needs one secret, `ANTHROPIC_API_KEY`, added in Vercel under Project Settings, Environment Variables (Production). Never commit it and never put it in the front end. Optional: `AI_MODEL` to change the model. Without the key the app shows "AI reading is not switched on" and everything else works as before. Rate limit is 30 reads per person per hour, best effort per server instance until the real database arrives.
+`api/ai.ts` is a Vercel function. It needs one secret, `ANTHROPIC_API_KEY`, added in Vercel under Project Settings, Environment Variables (Production). Never commit it and never put it in the front end. Optional: `AI_MODEL` to change the model. Without the key the app shows "AEhsas AI is not switched on" and everything else works as before. Rate limit is 30 reads per person per hour, best effort per server instance until the real database arrives.

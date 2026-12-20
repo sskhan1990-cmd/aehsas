@@ -97,7 +97,7 @@ export function ImportPage() {
         {aiAvailable && !done && <Card className="p-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-start gap-3"><span className="mt-0.5 grid size-9 place-items-center rounded-xl bg-primary-soft text-primary"><Sparkles className="size-5" /></span>
-              <div><p className="text-sm font-medium">Already have a spreadsheet? Upload it as it is.</p><p className="text-sm text-muted-foreground">AI matches your columns to AEhsas. You check the match and a full preview before anything is saved. .xlsx up to 5 MB.</p>{fileName && grid && <p className="mt-1 text-sm font-medium">{fileName}</p>}</div></div>
+              <div><p className="text-sm font-medium">Already have a spreadsheet? Upload it as it is.</p><p className="text-sm text-muted-foreground">AEhsas AI matches your columns. You check the match and a full preview before anything is saved. .xlsx up to 5 MB.</p>{fileName && grid && <p className="mt-1 text-sm font-medium">{fileName}</p>}</div></div>
             <div className="ml-auto flex flex-wrap gap-2">{grid && <Button variant="ghost" onClick={reset}>Start over</Button>}<Button variant="outline" onClick={sample} disabled={!!busy}>Try a sample</Button><Button onClick={() => aiInput.current?.click()} disabled={!!busy}>{busy === "ai" ? <><Loader2 className="size-4 animate-spin" />Matching columns</> : <><Upload className="size-4" />{grid ? "Choose another file" : "Upload any spreadsheet"}</>}</Button></div>
             <input ref={aiInput} type="file" accept=".xlsx" className="sr-only" aria-label="Upload any spreadsheet" onChange={(e) => aiFile(e.target.files?.[0])} />
           </div>

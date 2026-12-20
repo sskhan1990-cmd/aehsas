@@ -26,18 +26,18 @@ export function CertificateReader({ source, company, onRead, onSample }: { sourc
 
   return (
     <div className="rounded-2xl border border-primary/25 bg-primary-soft/40 p-4" aria-live="polite">
-      {state === "idle" && <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-start gap-3"><Sparkles className="mt-0.5 size-5 text-primary" aria-hidden /><div><p className="text-sm font-medium">Read this document with AI</p><p className="text-sm text-muted-foreground">Fills in the issuer, number and expiry date. You check everything before you save.</p></div></div><Button onClick={run}>Read document</Button></div>}
+      {state === "idle" && <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-start gap-3"><Sparkles className="mt-0.5 size-5 text-primary" aria-hidden /><div><p className="text-sm font-medium">Read this document with AEhsas AI</p><p className="text-sm text-muted-foreground">Fills in the issuer, number and expiry date. You check everything before you save.</p></div></div><Button onClick={run}>Read document</Button></div>}
       {state === "reading" && <p role="status" className="flex items-center gap-2 text-sm font-medium"><Loader2 className="size-4 animate-spin text-primary" aria-hidden />Reading the document. This takes a few seconds.</p>}
       {state === "error" && <div className="flex flex-wrap items-center justify-between gap-3"><p role="alert" className="flex items-start gap-2 text-sm"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />{msg}</p><Button variant="outline" onClick={run}><RotateCcw className="size-4" />Try again</Button></div>}
       {state === "done" && r && <div>
-        <div className="flex flex-wrap items-center justify-between gap-2"><p className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary" aria-hidden />Read by AI. Check each detail before you save.</p><button type="button" onClick={run} className="text-sm font-medium text-primary underline underline-offset-2">Read again</button></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><p className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4 text-primary" aria-hidden />Read by AEhsas AI. Check each detail before you save.</p><button type="button" onClick={run} className="text-sm font-medium text-primary underline underline-offset-2">Read again</button></div>
         <dl className="mt-3 divide-y divide-border/70 rounded-xl bg-card text-sm">
           {rows.map((x) => <div key={x.key} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-3.5 py-2.5"><dt className="w-24 shrink-0 text-muted-foreground">{x.label}</dt><dd className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-2"><span className="min-w-0"><span className="font-medium">{x.value || "Not found"}</span>{r.quotes?.[x.key] && x.value && <span className="mt-0.5 block text-xs text-muted-foreground">From the document: {r.quotes[x.key]}</span>}</span>{x.value && <Chip tone={confTone(r.confidence?.[x.key])}>{r.confidence?.[x.key] === "high" ? "Clear" : "Check this"}</Chip>}</dd></div>)}
         </dl>
         {(left !== null && left < 0) && <p className="mt-3 flex items-start gap-2 text-sm text-destructive"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />This document expired on {fmtDate(r.validUntil)}.</p>}
         {(left !== null && left >= 0 && left <= 90) && <p className="mt-3 flex items-start gap-2 text-sm text-warning"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />This document expires in {left} day{left === 1 ? "" : "s"}.</p>}
         {r.notes?.map((n, i) => <p key={i} className="mt-2 flex items-start gap-2 text-sm text-muted-foreground"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />{n}</p>)}
-        <p className="mt-3 text-xs text-muted-foreground">AI reads what is printed. It cannot tell whether a certificate is genuine. AEhsas does not verify evidence.</p>
+        <p className="mt-3 text-xs text-muted-foreground">AEhsas AI reads what is printed. It cannot tell whether a certificate is genuine. AEhsas does not verify evidence.</p>
       </div>}
     </div>
   );

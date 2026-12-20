@@ -100,3 +100,7 @@ body {
 /* Custom dropdown arrow. Kept here, not in a utility class, so the inline SVG survives the CSS build. */
 .select-chevron { appearance: none; -webkit-appearance: none; padding-right: 2.25rem; background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 12px 8px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1.5l5 5 5-5' stroke='%2375665A' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }
+
+/* Toasts: sonner's default success green on light green is 4.25:1. These darker text colours pass AA (4.5:1) for the small text. */
+[data-sonner-toast][data-rich-colors="true"][data-type="success"] { --success-text: #00601f; color: #00601f; }
+[data-sonner-toast][data-rich-colors="true"][data-type="error"] { --error-text: #8f1d12; color: #8f1d12; }

@@ -3,7 +3,7 @@ import { Check, Download, Trash2, Upload, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useWs } from "./common";
 import { navigate, query, usePath } from "@/lib/router";
-import { demoSetRole, demoSetState, demoSetPlan, exportBackup, restoreBackup, inviteUser, removeMember, resetDemo, setMemberRole, updateWorkspace, addExampleData, removeExampleData, hasExampleData, workspaceIsEmpty, exampleDataAllowed } from "@/lib/store";
+import { demoSetRole, demoSetState, demoSetPlan, exportBackup, restoreBackup, inviteUser, removeMember, resetDemo, setMemberRole, updateWorkspace, addExampleData, removeExampleData, deleteAllData, hasExampleData, workspaceIsEmpty, exampleDataAllowed } from "@/lib/store";
 import { canManage, ROLE_HELP, daysFromNow, fmtDate, fmtDateTime, ROLE_LABEL, stateLabel } from "@/lib/rules";
 import type { Role } from "@/lib/types";
 import { Avatar, Button, Card, Chip, DataTable, Empty, Field, Input, Modal, PageHeader, Select, Segmented, ListToolbar, UnderlineTabs, Confirm, CountrySelect, SavedNote, cn } from "@/components/ui/ui";
@@ -47,13 +47,20 @@ function BackupCard() {
 }
 
 function ExampleDataCard() {
-  const w = useWs(); const has = hasExampleData(); const can = w.canWrite && canManage(w.me.role);
+  const w = useWs(); const has = hasExampleData(); const can = w.canWrite && canManage(w.me.role); const [wipe, setWipe] = useState(false);
   if (!exampleDataAllowed() || !can) return null;
   return (
     <Card className="max-w-2xl p-6">
       <h3 className="font-semibold">Placeholder data</h3>
       <p className="mt-1 text-sm text-muted-foreground">{has ? "Your company is showing placeholder factories, materials, products, proof, suppliers and passports. Remove them any time. Your own records are not touched." : "Fill every area with placeholder records so you can see each screen in detail. You can remove them again in one click."}</p>
-      <div className="mt-4">{has ? <Button variant="outline" onClick={removeExampleData}>Remove placeholder data</Button> : <Button onClick={() => addExampleData()}>Add placeholder data</Button>}</div>
+      <div className="mt-4 flex flex-wrap gap-3">
+        {has ? <Button variant="outline" onClick={removeExampleData}>Remove placeholder data</Button> : <Button onClick={() => addExampleData()}>Add placeholder data</Button>}
+        <Button variant="danger" disabled={workspaceIsEmpty()} onClick={() => setWipe(true)}><Trash2 className="size-4" />Delete all data</Button>
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">Delete all data empties every area so you can check empty states and the setup guide from the start. It keeps your company details and team.</p>
+      <Confirm open={wipe} onClose={() => setWipe(false)} title="Delete all data?" confirmLabel="Delete all data" danger
+        body={<><p>This deletes every factory, artisan, material, product, batch, piece of evidence, claim, supplier, request, passport and compliance pack in {w.me.ws?.name ?? "your company"}. Your own records go too, not only the placeholders.</p><p>Published passports and their QR codes stop working. Your company details and team stay. This cannot be undone.</p></>}
+        onConfirm={() => { deleteAllData(); }} />
     </Card>
   );
 }

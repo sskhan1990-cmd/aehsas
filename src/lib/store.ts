@@ -378,6 +378,15 @@ export function removeExampleData() {
   audit("Removed example data", "Example records removed"); emit(); toast.success("Placeholder data removed");
 }
 
+/** Test accounts only. Wipes every record in this company so empty states and onboarding can be checked from scratch. Keeps the company, team and settings. */
+export function deleteAllData(): boolean {
+  const me = whoAmI(); if (!exampleDataAllowed() || !me.wsId || !canWrite() || !canManage(me.role)) return false;
+  const w = me.wsId; const other = <T extends { wsId: string }>(l: T[] | undefined) => (l ?? []).filter((x) => x.wsId !== w);
+  patch({ factories: other(db.factories), artisans: other(db.artisans), materials: other(db.materials), evidence: other(db.evidence), claims: other(db.claims), records: other(db.records), passports: other(db.passports), packs: other(db.packs), approvals: other(db.approvals), suppliers: other(db.suppliers), requests: other(db.requests) });
+  const { [w]: _gone, ...rest } = session.dismissedChecklist ?? {}; void _gone; session = { ...session, dismissedChecklist: rest };
+  audit("Deleted all data", "Every record in the company was deleted"); emit(); toast.success("All data deleted"); return true;
+}
+
 /* Platform admin. Everything here is logged and visible to workspace owners as AEhsas support. */
 const isAdmin = () => !!whoAmI().user?.platformAdmin;
 export function setWsState(wsId: string, state: WsState, reason: string, silent = false) {

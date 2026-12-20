@@ -378,7 +378,7 @@ export function applyMapping(grid: Grid, map: MapResult): ParsedSheet[] {
       for (const id of derivedIds) if (v[id] === undefined && dv.has(`${r + 1}|${id}`)) { v[id] = dv.get(`${r + 1}|${id}`)!; derivedUsed.add(id); }
       if (v[IS_COMPONENT] !== undefined) { const comp = same(v[IS_COMPONENT], "yes"); delete v[IS_COMPONENT]; (comp ? sheet("Components") : target).rows.push({ row: r + 1, v }); } else target.rows.push({ row: r + 1, v });
     }
-    for (const id of derivedUsed) target.notes.push(`AI worked out "${COLS[m.target].find((c) => c.id === id)?.header}" from each row in "${m.source}". Check those rows in the preview.`);
+    for (const id of derivedUsed) target.notes.push(`AEhsas AI worked out "${COLS[m.target].find((c) => c.id === id)?.header}" from each row in "${m.source}". Check those rows in the preview.`);
   }
   return [...out.values()];
 }

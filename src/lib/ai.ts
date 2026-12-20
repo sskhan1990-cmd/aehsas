@@ -15,13 +15,13 @@ export class AiError extends Error { constructor(public kind: AiFail) { super(ki
 
 /** Plain words for every way the AI can be unavailable, so nobody sees a raw error. */
 export const AI_FAIL_TEXT: Record<AiFail, string> = {
-  off: "AI reading is not switched on for this workspace yet.",
-  signin: "Please sign in again to use AI reading.",
-  limit: "You have used a lot of AI reads this hour. Try again in a little while.",
-  large: "This file is too large for AI reading. Use a file under 3 MB.",
-  type: "AI reading works with PDF files and photos (JPG, PNG, WebP).",
-  model: "The AI could not read this file just now. Fill the details in by hand, or try again.",
-  offline: "Could not reach the AI service. Check your connection and try again.",
+  off: "AEhsas AI is not switched on for this workspace yet.",
+  signin: "Please sign in again to use AEhsas AI.",
+  limit: "You have used a lot of AEhsas AI reads this hour. Try again in a little while.",
+  large: "This file is too large for AEhsas AI. Use a file under 3 MB.",
+  type: "AEhsas AI works with PDF files and photos (JPG, PNG, WebP).",
+  model: "AEhsas AI could not read this file just now. Fill the details in by hand, or try again.",
+  offline: "Could not reach AEhsas AI. Check your connection and try again.",
 };
 
 export const aiAvailable = authEnabled;
