@@ -3,10 +3,11 @@ import { Check, Download, Trash2, Upload, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useWs } from "./common";
 import { navigate, query, usePath } from "@/lib/router";
-import { demoSetRole, demoSetState, exportBackup, restoreBackup, inviteUser, removeMember, resetDemo, setMemberRole, updateWorkspace } from "@/lib/store";
+import { demoSetRole, demoSetState, exportBackup, restoreBackup, inviteUser, removeMember, resetDemo, setMemberRole, updateWorkspace, addExampleData, removeExampleData, hasExampleData, workspaceIsEmpty } from "@/lib/store";
+import { authEnabled } from "@/lib/supabase";
 import { canManage, ROLE_HELP, daysFromNow, fmtDate, fmtDateTime, ROLE_LABEL, stateLabel } from "@/lib/rules";
 import type { Role } from "@/lib/types";
-import { Avatar, Button, Card, Chip, DataTable, Empty, Field, Input, Modal, PageHeader, Select, Segmented, ListToolbar, UnderlineTabs, Confirm, cn } from "@/components/ui/ui";
+import { Avatar, Button, Card, Chip, DataTable, Empty, Field, Input, Modal, PageHeader, Select, Segmented, ListToolbar, UnderlineTabs, Confirm, SavedNote, cn } from "@/components/ui/ui";
 
 type Tab = "company" | "team" | "billing" | "audit";
 
@@ -46,21 +47,35 @@ function BackupCard() {
   );
 }
 
+function ExampleDataCard() {
+  const w = useWs(); const has = hasExampleData(); const empty = workspaceIsEmpty(); const can = w.canWrite && canManage(w.me.role);
+  if (!authEnabled || !can || (!has && !empty)) return null;
+  return (
+    <Card className="max-w-2xl p-6">
+      <h3 className="font-semibold">Example data</h3>
+      <p className="mt-1 text-sm text-muted-foreground">{has ? "Your company is showing example factories, materials, products, proof, suppliers and passports. Remove them any time. Your own records are not touched." : "Fill every area with example records so you can see each screen in detail. You can remove them again in one click. Only available while your company is empty."}</p>
+      <div className="mt-4">{has ? <Button variant="outline" onClick={removeExampleData}>Remove example data</Button> : <Button onClick={() => addExampleData()}>Add example data</Button>}</div>
+    </Card>
+  );
+}
+
 function Company() {
   const w = useWs(); const ws = w.me.ws!; const [f, setF] = useState({ name: ws.name, country: ws.country, address: ws.address });
-  const can = w.canWrite && canManage(w.me.role);
+  const can = w.canWrite && canManage(w.me.role); const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const set = (p: Partial<typeof f>) => { setF({ ...f, ...p }); setSavedAt(null); };
   return (
     <div className="space-y-4">
     <Card className="max-w-2xl space-y-4 p-6">
-      <Field label="Company name" required>{(a) => <Input {...a} disabled={!can} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
-      <Field label="Country">{(a) => <Input {...a} disabled={!can} value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} />}</Field>
-      <Field label="Address">{(a) => <Input {...a} disabled={!can} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} />}</Field>
-      {can ? <Button disabled={!f.name.trim()} onClick={() => updateWorkspace(f)}>Save company</Button> : <p className="text-xs text-muted-foreground">Only an Owner or Admin can edit company details.</p>}
+      <Field label="Company name" required>{(a) => <Input {...a} disabled={!can} value={f.name} onChange={(e) => set({ name: e.target.value })} />}</Field>
+      <Field label="Country">{(a) => <Input {...a} disabled={!can} value={f.country} onChange={(e) => set({ country: e.target.value })} />}</Field>
+      <Field label="Address">{(a) => <Input {...a} disabled={!can} value={f.address} onChange={(e) => set({ address: e.target.value })} />}</Field>
+      {can ? <div className="flex flex-wrap items-center gap-3"><Button disabled={!f.name.trim()} onClick={() => { updateWorkspace(f); setSavedAt(new Date()); }}>Save company</Button><SavedNote at={savedAt} /></div> : <p className="text-xs text-muted-foreground">Only an Owner or Admin can edit company details.</p>}
     </Card>
     <Card className="max-w-2xl p-6">
       <h2 className="text-lg font-semibold">Who can do what</h2>
       <ul className="mt-3 divide-y divide-border text-sm">{(Object.keys(ROLE_LABEL) as Role[]).map((r) => <li key={r} className="flex gap-4 py-3"><b className="w-28 shrink-0 font-medium">{ROLE_LABEL[r]}</b><span className="text-muted-foreground">{ROLE_HELP[r]}</span></li>)}</ul>
     </Card>
+    <ExampleDataCard />
     <BackupCard />
     </div>
   );

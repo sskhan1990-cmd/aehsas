@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, Plus, X } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, Plus, X } from "lucide-react";
 import { ProductVisual } from "@/components/ProductVisual";
 import type { ProductRecord } from "@/lib/types";
 import { useWs } from "./common";
@@ -33,6 +33,47 @@ function Mini({ pct }: { pct: number }) {
   if (pct >= 100) return <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-white" aria-hidden><Check className="size-4" strokeWidth={2.6} /></span>;
   const r = 12, c = 2 * Math.PI * r;
   return <svg viewBox="0 0 32 32" className="size-8 shrink-0 -rotate-90" aria-hidden><circle cx="16" cy="16" r={r} fill="none" stroke="#DDD2C4" strokeWidth="3.5" /><circle cx="16" cy="16" r={r} fill="none" stroke="#8A2338" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} /></svg>;
+}
+
+type Step = { label: string; done: boolean; to: string; why: string; cta: string };
+
+/** The steps as a breadcrumb trail. The first unfinished step is marked as the current one. */
+function StepsTrail({ steps, dark }: { steps: Step[]; dark?: boolean }) {
+  const cur = steps.findIndex((s) => !s.done);
+  return (
+    <nav aria-label="Getting started steps">
+      <ol className="flex flex-wrap items-center gap-y-2">
+        {steps.map((s, i) => (
+          <li key={s.label} className="flex items-center">
+            <button onClick={() => navigate(s.to)} aria-current={i === cur ? "step" : undefined}
+              className={cn("inline-flex min-h-9 items-center gap-2 rounded-full py-1 pl-1.5 pr-3.5 text-sm transition-colors",
+                dark ? (i === cur ? "bg-white text-foreground" : "text-white/80 hover:bg-white/10") : (i === cur ? "bg-foreground text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground"))}>
+              <span aria-hidden className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                s.done ? (dark ? "bg-white/20 text-white" : "bg-success-soft text-success") : i === cur ? (dark ? "bg-foreground text-white" : "bg-white/20 text-white") : (dark ? "border border-white/40" : "border border-border"))}>
+                {s.done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}</span>
+              <span className={cn(s.done && "line-through decoration-1")}>{s.label}<span className="sr-only">{s.done ? ", done" : i === cur ? ", current step" : ", to do"}</span></span>
+            </button>
+            {i < steps.length - 1 && <ChevronRight aria-hidden className={cn("mx-1 size-4 shrink-0", dark ? "text-white/40" : "text-muted-foreground/60")} />}
+          </li>))}
+      </ol>
+    </nav>
+  );
+}
+
+/** What a brand new workspace sees: the steps and the one thing to do next. Nothing else. */
+function FirstSteps({ steps, canWrite }: { steps: Step[]; canWrite: boolean }) {
+  const cur = Math.max(0, steps.findIndex((s) => !s.done)); const step = steps[cur];
+  return (
+    <Card className="p-6 sm:p-8">
+      <p className="text-sm text-muted-foreground">Getting started</p>
+      <h2 className="mt-0.5 text-xl font-semibold tracking-[-0.01em]">Publish your first passport in five steps</h2>
+      <div className="mt-5"><StepsTrail steps={steps} /></div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-muted p-5">
+        <div className="min-w-0"><p className="text-sm text-muted-foreground">Step {cur + 1} of {steps.length}</p><p className="mt-0.5 text-lg font-semibold">{step.label}</p><p className="mt-1 text-sm text-muted-foreground">{step.why}</p></div>
+        <Button disabled={!canWrite && step.cta.startsWith("Add")} onClick={() => navigate(step.to)}>{step.cta.startsWith("Add") && <Plus className="size-4" />}{step.cta}</Button>
+      </div>
+    </Card>
+  );
 }
 
 const greet = () => { const h = new Date().getHours(); return h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
@@ -73,13 +114,15 @@ export function Dashboard() {
     ...per.filter((x) => x.st.status === "ready").map((x) => ({ label: `${x.r.name} is ready to publish`, cta: canPublish(me.role) ? "Publish" : "Send for approval", to: `/products/${x.r.id}`, tone: "grey" as const })),
   ];
   const urgent = acts.filter((a) => a.tone !== "grey").length;
-  const steps = [
-    { label: "Add a factory", done: w.factories.some((f) => !f.archived), to: "/factories" },
-    { label: "Add a material", done: w.materials.some((m) => !m.archived), to: "/materials" },
-    { label: "Add a product", done: w.records.length > 0, to: "/products" },
-    { label: "Make a product ready", done: w.records.some((r) => isReady(r)), to: "/products" },
-    { label: "Publish your first passport", done: w.passports.length > 0, to: "/passports" },
+  const steps: Step[] = [
+    { label: "Add a factory", done: w.factories.some((f) => !f.archived), to: "/factories", why: "Every passport names the factory that made the product.", cta: "Add a factory" },
+    { label: "Add a material", done: w.materials.some((m) => !m.archived), to: "/materials", why: "List what your products are made of and where it comes from.", cta: "Add a material" },
+    { label: "Add a product", done: w.records.length > 0, to: "/products?new=1", why: "Create the product, or the batch, that the passport is for.", cta: "Add a product" },
+    { label: "Make a product ready", done: w.records.some((r) => isReady(r)), to: "/products", why: "Fill in the readiness checklist so nothing blocks publishing.", cta: "Open your products" },
+    { label: "Publish your first passport", done: w.passports.length > 0, to: "/products", why: "Publish to get a public page and a QR code for the product.", cta: "Open your products" },
   ];
+  // A brand new workspace has nothing to report on, so it sees only the steps.
+  const firstTime = [w.factories, w.materials, w.artisans, w.evidence, w.claims, w.records, w.suppliers, w.requests, w.passports].every((l) => l.length === 0);
   const complete = steps.every((s) => s.done) || getSession().dismissedChecklist?.[me.wsId ?? ""];
   const first = (me.user?.name ?? "").split(/\s+/)[0];
 
@@ -104,7 +147,7 @@ export function Dashboard() {
   const blocked = per.filter((x) => x.st.status === "draft" || x.st.status === "ready").map((x) => { const stop = checkRecord(db, x.r).find((i) => i.level === "blocking"); const miss = x.items.filter((i) => !i.ok); return { x, reason: stop ? stop.text : miss.length ? `Missing ${miss.slice(0, 2).map((m) => m.label.toLowerCase()).join(" and ")}${miss.length > 2 ? ` and ${miss.length - 2} more` : ""}` : "" }; }).filter((b) => b.reason);
   const ranked = [...areas].sort((a, b) => a.value - b.value);
   const ready = per.filter((x) => x.pct === 100 && x.st.status !== "revoked").length;
-  const status = acts.length === 0 ? "Everything is up to date." : `${urgent === 0 ? "Nothing is urgent" : `${urgent} ${urgent === 1 ? "thing needs" : "things need"} you today`}${acts.length > urgent ? `${urgent === 0 ? "" : ","} ${acts.length - urgent} more ${acts.length - urgent === 1 ? "is" : "are"} ready to act on` : ""}.${next && next.d <= 60 ? ` Next expiry in ${next.d} days.` : ""}`;
+  const status = firstTime ? "Five short steps take you to your first live passport." : acts.length === 0 ? "Everything is up to date." : `${urgent === 0 ? "Nothing is urgent" : `${urgent} ${urgent === 1 ? "thing needs" : "things need"} you today`}${acts.length > urgent ? `${urgent === 0 ? "" : ","} ${acts.length - urgent} more ${acts.length - urgent === 1 ? "is" : "are"} ready to act on` : ""}.${next && next.d <= 60 ? ` Next expiry in ${next.d} days.` : ""}`;
 
   const Tile = ({ label, value, sub, to, tone }: { label: string; value: string; sub: string; to: string; tone?: "warn" }) => (
     <button onClick={() => navigate(to)} className="group flex flex-col rounded-2xl border border-border bg-card p-5 text-left transition-colors hover:border-foreground/40">
@@ -119,16 +162,17 @@ export function Dashboard() {
     <div>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div><h1 className="flex min-h-10 items-center text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{greet()}{first ? `, ${first}` : ""}</h1><p className="text-sm text-muted-foreground">{status}</p></div>
-        <div className="flex gap-2"><Button variant="outline" onClick={() => navigate("/passports")}>View passports</Button><Button disabled={!w.canWrite} onClick={() => navigate("/products?new=1")}><Plus className="size-4" />Add product</Button></div>
+        {!firstTime && <div className="flex gap-2"><Button variant="outline" onClick={() => navigate("/passports")}>View passports</Button><Button disabled={!w.canWrite} onClick={() => navigate("/products?new=1")}><Plus className="size-4" />Add product</Button></div>}
       </div>
+
+      {firstTime && <FirstSteps steps={steps} canWrite={w.canWrite} />}
+      {!firstTime && <>
 
       {!complete && (
         <Card className="mb-4 border-0 bg-navy p-5 text-white">
           <div className="flex items-start justify-between gap-4"><div><p className="text-sm text-white/60">Getting started</p><h2 className="mt-0.5 text-lg font-semibold">Publish your first passport in five steps</h2></div>
             {w.canWrite && <button aria-label="Dismiss checklist" onClick={dismissChecklist} className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"><X className="size-4" /></button>}</div>
-          <ul className="mt-4 flex flex-wrap gap-2">{steps.map((s) => (
-            <li key={s.label}><button onClick={() => navigate(s.to)} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3.5 py-1.5 text-sm hover:bg-white/10">
-              {s.done ? <Check className="size-4" /> : <span className="size-4 rounded-full border border-white/40" />}<span className={s.done ? "text-white/60 line-through" : ""}>{s.label}</span></button></li>))}</ul>
+          <div className="mt-4"><StepsTrail steps={steps} dark /></div>
         </Card>
       )}
 
@@ -213,6 +257,7 @@ export function Dashboard() {
           </>)}
         </div>
       </Card>
+      </>}
       <p className="mt-6 text-center text-xs text-muted-foreground">Data is declared by you. AEhsas does not verify it.</p>
     </div>
   );

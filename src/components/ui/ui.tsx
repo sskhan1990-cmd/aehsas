@@ -234,7 +234,10 @@ export const PageHeader = ({ title, subtitle, actions, eyebrow }: { title: strin
 );
 
 export type Col<T> = { key: string; header: string; render: (r: T) => ReactNode; className?: string; hide?: "lg" | "xl" | "wide" | "xxl"; sort?: (r: T) => string | number | null | undefined };
-export type ListFilter<T> = { key: string; label: string; options: { value: string; label: string }[]; get: (r: T) => string | string[] | undefined };
+export type ListFilter<T> = { key: string; label: string; allLabel?: string; options: { value: string; label: string }[]; get: (r: T) => string | string[] | undefined };
+/** The one Archived filter every list shares. Archived rows stay out of sight until the person picks "Archived only". */
+export const ARCHIVED_KEY = "_archived";
+export const archivedFilter = { key: ARCHIVED_KEY, label: "Archived", allLabel: "Active only", options: [{ value: "only", label: "Archived only" }] };
 
 /** One dropdown control for filters and sort. A native select sits invisibly on top, so pickers, keyboard and screen readers behave natively. */
 export function Pill({ label, value, onChange, options, allLabel, icon, valueOnly, labelOnly, className }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; allLabel?: string | null; icon?: ReactNode; valueOnly?: boolean; labelOnly?: boolean; className?: string }) {
@@ -253,7 +256,7 @@ export function Pill({ label, value, onChange, options, allLabel, icon, valueOnl
 }
 
 /** The one toolbar every list uses: search, filters, sort, then page extras and a count. `stacked` is for narrow columns. */
-export function ListToolbar({ q, onQ, placeholder, filters, values, onValue, count, total, extra, stacked, sort }: { stacked?: boolean; q: string; onQ: (v: string) => void; placeholder: string; filters: { key: string; label: string; options: { value: string; label: string }[] }[]; values: Record<string, string>; onValue: (k: string, v: string) => void; count: number; total: number; extra?: ReactNode; sort?: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; allLabel?: string | null } }) {
+export function ListToolbar({ q, onQ, placeholder, filters, values, onValue, count, total, extra, stacked, sort }: { stacked?: boolean; q: string; onQ: (v: string) => void; placeholder: string; filters: { key: string; label: string; allLabel?: string; options: { value: string; label: string }[] }[]; values: Record<string, string>; onValue: (k: string, v: string) => void; count: number; total: number; extra?: ReactNode; sort?: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; allLabel?: string | null } }) {
   const active = !!q || Object.values(values).some(Boolean);
   const clear = () => { onQ(""); filters.forEach((f) => onValue(f.key, "")); };
   const pw = stacked ? "w-full" : "";
@@ -262,7 +265,7 @@ export function ListToolbar({ q, onQ, placeholder, filters, values, onValue, cou
       <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
       <input type="search" aria-label={placeholder} value={q} onChange={(e) => onQ(e.target.value)} placeholder={placeholder} className={cn(fieldBase, "h-10 border-[#CFC3B3] pl-10")} />
     </div>);
-  const pills = filters.map((f) => <Pill key={f.key} label={f.label} value={values[f.key] ?? ""} onChange={(v) => onValue(f.key, v)} options={f.options} className={pw} />);
+  const pills = filters.map((f) => <Pill key={f.key} label={f.label} value={values[f.key] ?? ""} onChange={(v) => onValue(f.key, v)} options={f.options} allLabel={f.allLabel} className={pw} />);
   const sortPill = sort && <Pill label="Sort" icon={<ArrowUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />} labelOnly valueOnly value={sort.value} onChange={sort.onChange} options={sort.options} allLabel={sort.allLabel ?? null} className={pw} />;
   const countEl = <span className="whitespace-nowrap text-sm text-muted-foreground tnum" aria-live="polite">{active ? `${count} of ${total}` : `${total} ${total === 1 ? "item" : "items"}`}</span>;
   const clearBtn = active && <button onClick={clear} className="h-10 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">Clear</button>;
@@ -280,10 +283,12 @@ export function ListToolbar({ q, onQ, placeholder, filters, values, onValue, cou
 }
 
 /** Applies search, filters and sort. Used by DataTable and by pages that draw their own layout. */
-export function useListState<T>(rows: T[], opts: { search?: (r: T) => string; filters?: ListFilter<T>[]; sorters?: Record<string, (r: T) => string | number | null | undefined>; initialSort?: { key: string; dir: "asc" | "desc" } }) {
+export function useListState<T>(rows: T[], opts: { archived?: (r: T) => boolean; search?: (r: T) => string; filters?: ListFilter<T>[]; sorters?: Record<string, (r: T) => string | number | null | undefined>; initialSort?: { key: string; dir: "asc" | "desc" } }) {
   const [q, setQ] = useState(""); const [values, setValues] = useState<Record<string, string>>({}); const [sort, setSort] = useState(opts.initialSort ?? null);
+  const inView = useMemo(() => (opts.archived ? rows.filter((r) => !!opts.archived!(r) === (values[ARCHIVED_KEY] === "only")) : rows).length, [rows, values]); // eslint-disable-line
   const out = useMemo(() => {
     let list = rows; const needle = q.trim().toLowerCase();
+    if (opts.archived) { const only = values[ARCHIVED_KEY] === "only"; list = list.filter((r) => !!opts.archived!(r) === only); }
     if (needle && opts.search) list = list.filter((r) => opts.search!(r).toLowerCase().includes(needle));
     for (const f of opts.filters ?? []) { const v = values[f.key]; if (v) list = list.filter((r) => { const g = f.get(r); return Array.isArray(g) ? g.includes(v) : g === v; }); }
     const get = sort && opts.sorters?.[sort.key];
@@ -291,7 +296,7 @@ export function useListState<T>(rows: T[], opts: { search?: (r: T) => string; fi
     return list;
   }, [rows, q, values, sort]); // eslint-disable-line
   const toggle = (key: string) => setSort((s) => (!s || s.key !== key ? { key, dir: "asc" } : s.dir === "asc" ? { key, dir: "desc" } : null));
-  return { out, q, setQ, setSort, values, setValue: (k: string, v: string) => setValues((x) => ({ ...x, [k]: v })), sort, toggle };
+  return { out, total: inView, q, setQ, setSort, values, setValue: (k: string, v: string) => setValues((x) => ({ ...x, [k]: v })), sort, toggle };
 }
 
 export const filterSelect = cn(fieldBase, CHEVRON, "h-10 w-auto max-w-[200px] shrink-0 cursor-pointer");
@@ -315,13 +320,16 @@ const HIDE: Record<string, string> = { "": "", lg: "hidden lg:table-cell", xl: "
 /** The sort menu every list shares: one pair of options per sortable column. */
 export function sortOptionsFor<T>(cols: Col<T>[]) { return cols.filter((c) => c.sort).flatMap((c) => { const k = sortWords(c.header); return [{ value: `${c.key}:asc`, label: `${c.header}, ${k[0]}` }, { value: `${c.key}:desc`, label: `${c.header}, ${k[1]}` }]; }); }
 
-export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, selectable, selected, onSelect, empty, ariaLabel, search, searchPlaceholder, filters, toolbarExtra, initialSort, sortCtl }: {
+export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, selectable, selected, onSelect, empty, ariaLabel, search, searchPlaceholder, filters, toolbarExtra, initialSort, sortCtl, archived }: {
+  archived?: (r: T) => boolean;
   sortCtl?: { sort: { key: string; dir: "asc" | "desc" } | null; toggle: (k: string) => void; setSort: (s: { key: string; dir: "asc" | "desc" } | null) => void };
   rows: T[]; cols: Col<T>[]; onRowClick?: (r: T) => void; selectable?: boolean; selected?: string[]; onSelect?: (ids: string[]) => void; empty: ReactNode; ariaLabel: string;
   search?: (r: T) => string; searchPlaceholder?: string; filters?: ListFilter<T>[]; toolbarExtra?: ReactNode; initialSort?: { key: string; dir: "asc" | "desc" };
 }) {
   const sorters = Object.fromEntries(cols.filter((c) => c.sort).map((c) => [c.key, c.sort!]));
-  const L = useListState(rows, { search, filters, sorters: sortCtl ? {} : sorters, initialSort });
+  const L = useListState(rows, { archived, search, filters, sorters: sortCtl ? {} : sorters, initialSort });
+  const hasArch = !!archived && rows.some(archived);
+  useEffect(() => { if (!hasArch && L.values[ARCHIVED_KEY]) L.setValue(ARCHIVED_KEY, ""); }, [hasArch]); // eslint-disable-line
   const shown = L.out; const sort = sortCtl ? sortCtl.sort : L.sort; const toggleSort = sortCtl ? sortCtl.toggle : L.toggle;
   const sortOpts = sortOptionsFor(cols);
   if (!rows.length) return <>{toolbarExtra && <div className="mb-4 flex justify-end">{toolbarExtra}</div>}<Card>{empty}</Card></>;
@@ -329,7 +337,7 @@ export function DataTable<T extends { id: string }>({ rows, cols, onRowClick, se
   const showBar = !!search || !!filters?.length;
   return (
     <>
-      {showBar && <ListToolbar q={L.q} onQ={L.setQ} placeholder={searchPlaceholder ?? "Search"} filters={filters ?? []} values={L.values} onValue={L.setValue} count={shown.length} total={rows.length} extra={toolbarExtra}
+      {showBar && <ListToolbar q={L.q} onQ={L.setQ} placeholder={searchPlaceholder ?? "Search"} filters={[...(filters ?? []), ...(hasArch ? [archivedFilter] : [])]} values={L.values} onValue={L.setValue} count={shown.length} total={L.total} extra={toolbarExtra}
         sort={sortOpts.length ? { value: L.sort ? `${L.sort.key}:${L.sort.dir}` : "", onChange: (v) => { if (!v) L.setSort(null); else { const [key, dir] = v.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); } }, options: sortOpts, allLabel: "Default order" } : undefined} />}
       {shown.length > 0 && <MobileList rows={shown} cols={cols} onRowClick={onRowClick} ariaLabel={ariaLabel} />}
       <Card className="hidden overflow-hidden sm:block">
@@ -417,4 +425,14 @@ export function UnderlineTabs<T extends string>({ value, onChange, options, labe
       {options.map((o) => <button key={o.value} role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)}
         className={cn("-mb-px shrink-0 whitespace-nowrap border-b-2 px-2.5 py-3 text-sm font-medium sm:px-4 transition-colors", value === o.value ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>{o.label}</button>)}
     </div>);
+}
+
+/** Saved confirmation that stays next to the button that was pressed. It does not disappear on a timer,
+ *  and it clears itself as soon as the form is edited again (pass `stamp` and reset it on change). */
+export function SavedNote({ at }: { at: Date | null }) {
+  return (
+    <span role="status" aria-live="polite" className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-success">
+      {at && <><Check aria-hidden className="size-4" strokeWidth={3} />Saved at {at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</>}
+    </span>
+  );
 }

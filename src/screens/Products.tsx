@@ -9,7 +9,7 @@ import type { ProductRecord } from "@/lib/types";
 import { LinkedEvidence } from "./LinkedEvidence";
 import { kindLabel } from "@/lib/materialKinds";
 import { ProductVisual } from "@/components/ProductVisual";
-import { sortOptionsFor, type Col, Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, ListToolbar, filterSelect, Modal, PageHeader, Segmented, Select, Textarea, cn, optionsOf, useListState } from "@/components/ui/ui";
+import { sortOptionsFor, type Col, Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, ListToolbar, ARCHIVED_KEY, archivedFilter, filterSelect, Modal, PageHeader, Segmented, Select, Textarea, cn, optionsOf, useListState } from "@/components/ui/ui";
 import { ApprovalAction, ApprovalStatus } from "./Approval";
 import { MaterialPicker, ArtisanPicker } from "./pickers";
 
@@ -20,11 +20,11 @@ const STATUS_TONE = { draft: "grey", ready: "outlineGreen", published: "navy", r
 
 export function Products() {
   const w = useWs(); const { db } = w; const path = usePath();
-  const [add, setAdd] = useState(false); const [showArchived, setShowArchived] = useState(false);
+  const [add, setAdd] = useState(false);
   const [view, setView] = useState<"grid" | "list">(() => { try { return localStorage.getItem("aehsas.view2.products") === "grid" ? "grid" : "list"; } catch { return "list"; } });
   const pick = (v: "grid" | "list") => { setView(v); try { localStorage.setItem("aehsas.view2.products", v); } catch { /* ignore */ } };
   useEffect(() => { if (query(path).get("new") === "1" && w.canWrite) { setAdd(true); history.replaceState(null, "", "/products"); } }, [path]); // eslint-disable-line
-  const base = useMemo(() => w.records.filter((r) => !!r.archived === showArchived), [w.records, showArchived]);
+  const base = w.records;
   const cols: Col<ProductRecord>[] = [
               { key: "n", sort: (x) => x.name, header: "Name", render: (r) => <div className="flex items-center gap-3"><Thumb src={r.image} category={r.category} /><span><span className="font-medium">{r.name}</span>{r.kind === "batch" && <span className="block text-xs text-muted-foreground">Batch{r.batchCode ? ` ${r.batchCode}` : ""}{r.quantity ? ` · ${r.quantity} units` : ""}</span>}</span></div> },
               { key: "c", sort: (x) => x.code, header: "Code", render: (r) => <span className="mono text-sm">{r.code}</span> },
@@ -34,6 +34,7 @@ export function Products() {
               { key: "u", hide: "wide", sort: (x) => x.updatedAt, header: "Updated", render: (r) => <span className="text-muted-foreground">{fmtDate(r.updatedAt)}</span> },
               ];
   const L = useListState(base, {
+    archived: (r) => !!r.archived,
     search: (r) => [r.name, r.code, r.category, r.batchCode].filter(Boolean).join(" "),
     filters: [
       { key: "s", label: "Status", options: [{ value: "draft", label: "Draft" }, { value: "ready", label: "Ready to publish" }, { value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }], get: (r) => { const s = recordStatus(db, r); return [s.status, s.reissue ? "reissue" : ""]; } },
@@ -44,6 +45,8 @@ export function Products() {
     initialSort: { key: "u", dir: "desc" },
   });
   const shown = L.out;
+  const anyArchived = base.some((r) => r.archived);
+  useEffect(() => { if (!anyArchived && L.values[ARCHIVED_KEY]) L.setValue(ARCHIVED_KEY, ""); }, [anyArchived]); // eslint-disable-line
   const sortProp = { value: L.sort ? `${L.sort.key}:${L.sort.dir}` : "", onChange: (v: string) => { if (!v) L.setSort(null); else { const [key, dir] = v.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); } }, options: sortOptionsFor(cols), allLabel: "Default order" };
   const toggle = (
     <div role="group" aria-label="View" className="inline-flex h-10 items-center rounded-lg border border-border bg-card p-1">
@@ -53,9 +56,9 @@ export function Products() {
     <>
       <PageHeader title="Products" subtitle="Products and batches in one list. Each gets its own passport."
         actions={<div className="flex gap-2"><Button variant="outline" disabled={!w.canWrite} onClick={() => navigate("/import")}><Upload className="size-4" />Import</Button><Button disabled={!w.canWrite} onClick={() => setAdd(true)}><Plus className="size-4" />Add product</Button></div>} />
-      {w.records.length > 0 && <ListToolbar q={L.q} onQ={L.setQ} placeholder="Search products" filters={[{ key: "s", label: "Status", options: [{ value: "draft", label: "Draft" }, { value: "ready", label: "Ready to publish" }, { value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }] }, { key: "c", label: "Category", options: optionsOf(base, (r) => r.category) }]}
-        values={L.values} onValue={L.setValue} count={shown.length} total={base.length}
-        sort={sortProp} extra={<><Checkbox checked={showArchived} onChange={setShowArchived} label="Archived" />{toggle}</>} />}
+      {w.records.length > 0 && <ListToolbar q={L.q} onQ={L.setQ} placeholder="Search products" filters={[{ key: "s", label: "Status", options: [{ value: "draft", label: "Draft" }, { value: "ready", label: "Ready to publish" }, { value: "published", label: "Published" }, { value: "reissue", label: "Needs reissue" }] }, { key: "c", label: "Category", options: optionsOf(base, (r) => r.category) }, ...(base.some((r) => r.archived) ? [archivedFilter] : [])]}
+        values={L.values} onValue={L.setValue} count={shown.length} total={L.total}
+        sort={sortProp} extra={<>{toggle}</>} />}
       {w.records.length === 0 ? <Card><Empty title="Add your first product" body="Add a product or a batch, fill the readiness checklist, then publish a passport." action={w.canWrite ? <Button onClick={() => setAdd(true)}><Plus className="size-4" />Add product</Button> : undefined} /></Card>
         : shown.length === 0 ? <Card><div className="px-6 py-16 text-center"><p className="font-semibold">Nothing matches</p><p className="mt-1 text-sm text-muted-foreground">Try a different search or clear the filters.</p></div></Card>
         : view === "grid" ? (

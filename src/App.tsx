@@ -72,5 +72,5 @@ export default function App() {
   else if (isAdminRoute) view = <Admin />;
   else if (!me.ws) view = <NotFound />;
   else view = <Shell><Routes path={path} /></Shell>;
-  return <>{view}<Toaster position="bottom-right" richColors closeButton /></>;
+  return <>{view}<Toaster position="bottom-right" richColors closeButton duration={8000} /></>;
 }

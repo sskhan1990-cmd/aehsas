@@ -12,13 +12,13 @@ const openN = (rs: SupplierRequest[]) => rs.filter((r) => OPEN_REQ.includes(r.st
 const lastReply = (rs: SupplierRequest[]) => rs.map((r) => r.submittedAt).filter(Boolean).sort().pop();
 
 export function SuppliersPage() {
-  const w = useWs(); const path = usePath(); const [edit, setEdit] = useState<Supplier | null>(null); const [orig, setOrig] = useState<string>(""); const [showArch, setShowArch] = useState(false);
+  const w = useWs(); const path = usePath(); const [edit, setEdit] = useState<Supplier | null>(null); const [orig, setOrig] = useState<string>("");
   const [ask, setAsk] = useState<string | null>(null); const [arch, setArch] = useState(false);
   useEffect(() => { // /suppliers?open=ID opens that supplier
     const o = query(path).get("open"); if (!o) return; const s = w.suppliers.find((x) => x.id === o); history.replaceState(null, "", "/suppliers"); if (s) { setEdit(s); setOrig(JSON.stringify(s)); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
-  const rows = w.suppliers.filter((s) => !!s.archived === showArch);
+  const rows = w.suppliers;
   const reqs = (id: string) => w.requests.filter((r) => r.supplierId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const isNew = !!edit && !w.suppliers.some((x) => x.id === edit.id);
   const dirty = !!edit && JSON.stringify(edit) !== orig;
@@ -30,10 +30,10 @@ export function SuppliersPage() {
     <>
       <PageHeader title="Suppliers" subtitle="The people who send you certificates and answers. Save them once, ask them again in two clicks."
         actions={<Button disabled={!w.canWrite} onClick={() => { const b = blank(); setEdit(b); setOrig(JSON.stringify(b)); }}><Plus className="size-4" />Add supplier</Button>} />
-      <DataTable ariaLabel="Suppliers" rows={rows} onRowClick={open} toolbarExtra={<Checkbox checked={showArch} onChange={setShowArch} label="Archived" />}
+      <DataTable ariaLabel="Suppliers" rows={rows} onRowClick={open} archived={(s) => !!s.archived}
         search={(s) => [s.name, s.email, s.contactPerson, s.country, s.supplies].filter(Boolean).join(" ")} searchPlaceholder="Search suppliers"
         filters={[{ key: "c", label: "Country", options: [...new Set(w.suppliers.map((s) => s.country).filter(Boolean))].sort().map((c) => ({ value: c, label: c })), get: (s) => s.country }]}
-        empty={<Empty icon={<Truck className="size-6" />} title={showArch ? "No archived suppliers" : "No suppliers yet"} body="Add the people who send you certificates, test reports and material details. Then ask them for documents in two clicks." action={!showArch && <Button disabled={!w.canWrite} onClick={() => { const b = blank(); setEdit(b); setOrig(JSON.stringify(b)); }}><Plus className="size-4" />Add supplier</Button>} />}
+        empty={<Empty icon={<Truck className="size-6" />} title="No suppliers yet" body="Add the people who send you certificates, test reports and material details. Then ask them for documents in two clicks." action={<Button disabled={!w.canWrite} onClick={() => { const b = blank(); setEdit(b); setOrig(JSON.stringify(b)); }}><Plus className="size-4" />Add supplier</Button>} />}
         cols={[
           { key: "n", sort: (s) => s.name, header: "Name", render: (s) => <span><b>{s.name}</b><span className="block text-xs text-muted-foreground">{s.email}</span></span> },
           { key: "c", hide: "xl", sort: (s) => s.country, header: "Country", render: (s) => s.country || <span className="text-muted-foreground">Not set</span> },

@@ -5,7 +5,7 @@ import { NAV, SETTINGS_ITEM } from "@/nav";
 import { navigate, usePath } from "@/lib/router";
 import { logout, updateProfile, useDB, useMe } from "@/lib/store";
 import { daysFromNow, fmtDate, ROLE_LABEL, stateLabel } from "@/lib/rules";
-import { Avatar, Button, Chip, Field, Input, Modal, cn } from "../ui/ui";
+import { Avatar, Button, Chip, Field, Input, Modal, SavedNote, cn } from "../ui/ui";
 import { Logo } from "./Shell";
 
 function useDensity() {
@@ -21,15 +21,16 @@ function Tip({ children, show }: { children: ReactNode; show: boolean }) {
 }
 
 function ProfileModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const me = useMe(); const [name, setName] = useState(me.user?.name ?? "");
+  const me = useMe(); const [name, setName] = useState(me.user?.name ?? ""); const [savedAt, setSavedAt] = useState<Date | null>(null);
   useEffect(() => { if (open) setName(me.user?.name ?? ""); }, [open, me.user?.name]);
+  useEffect(() => { if (open) setSavedAt(null); }, [open]);
   if (!me.user) return null;
   const u = me.user; const rows: [string, string][] = [["Email", u.email], ["Role", u.platformAdmin ? "Platform admin" : ROLE_LABEL[u.role]], ["Workspace", me.ws?.name ?? "AEhsas platform"], ["Country", me.ws?.country ?? "Not set"], ["Last sign in", u.lastSignIn ? fmtDate(u.lastSignIn) : "Never"]];
   return (
     <Modal open={open} onClose={onClose} title="Profile details" description="Your own details. Your company details live in Company settings."
-      footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button disabled={!name.trim() || name.trim() === u.name || !!me.viewAs} onClick={() => { if (updateProfile(name)) { toast.success("Profile updated"); onClose(); } }}>Save</Button></>}>
+      footer={<><Button variant="ghost" onClick={onClose}>Close</Button><SavedNote at={savedAt} /><Button disabled={!name.trim() || name.trim() === u.name || !!me.viewAs} onClick={() => { if (updateProfile(name)) setSavedAt(new Date()); }}>Save</Button></>}>
       <div className="flex items-center gap-4"><Avatar name={name || u.name} size={56} /><div><p className="font-semibold">{u.name}</p><p className="text-sm text-muted-foreground">{u.email}</p></div></div>
-      <div className="mt-5"><Field label="Full name">{(a) => <Input {...a} value={name} onChange={(e) => setName(e.target.value)} />}</Field></div>
+      <div className="mt-5"><Field label="Full name">{(a) => <Input {...a} value={name} onChange={(e) => { setName(e.target.value); setSavedAt(null); }} />}</Field></div>
       <dl className="mt-5 divide-y divide-border rounded-2xl border border-border">{rows.map(([k, v]) => <div key={k} className="flex items-center justify-between gap-4 px-4 py-2.5 text-sm"><dt className="text-muted-foreground">{k}</dt><dd className="truncate font-semibold">{v}</dd></div>)}</dl>
       <button className="mt-4 text-sm font-medium text-primary hover:underline" onClick={() => toast.success(`Password reset link sent to ${u.email}`)}>Send me a password reset link</button>
     </Modal>
@@ -40,9 +41,9 @@ function WorkspaceHeader({ collapsed }: { collapsed: boolean }) {
   const me = useMe(); const ws = me.ws; const wsName = ws?.name ?? "AEhsas platform";
   const days = ws ? Math.max(0, daysFromNow(ws.trialEnds)) : 0;
   return (
-    <div role={collapsed ? "img" : undefined} aria-label={collapsed ? wsName : undefined} className={cn("flex w-full items-center gap-3 rounded-2xl bg-card p-2", collapsed && "justify-center")}>
-      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-foreground text-base font-semibold text-white">{wsName[0]}</span>
-      {!collapsed && <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium leading-tight">{wsName}</span><span className="block truncate text-xs text-muted-foreground">{ws ? `${stateLabel[ws.state]}${ws.state === "trial" ? `, ${days} ${days === 1 ? "day" : "days"} left` : ""}` : "Platform admin"}</span></span>}
+    <div role={collapsed ? "img" : undefined} aria-label={collapsed ? `Company: ${wsName}` : undefined} className={cn("flex w-full items-center gap-3 rounded-2xl bg-card p-2", collapsed && "justify-center")}>
+      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-foreground text-white"><Building2 className="size-5" /></span>
+      {!collapsed && <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium leading-tight"><span className="sr-only">Company: </span>{wsName}</span><span className="block truncate text-xs text-muted-foreground">{ws ? `${stateLabel[ws.state]}${ws.state === "trial" ? `, ${days} ${days === 1 ? "day" : "days"} left` : ""}` : "Platform admin"}</span></span>}
     </div>
   );
 }
@@ -65,15 +66,15 @@ export function UserMenu({ collapsed = false, onNavigate }: { collapsed?: boolea
     <button role="menuitem" onClick={onClick} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted", extra)}>{icon}{label}</button>);
   return (
     <div ref={box} className="relative mt-2">
-      <button onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={collapsed ? `${u.name}, account menu` : undefined}
+      <button onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={collapsed ? `Signed in as ${u.name}, account menu` : undefined}
         className={cn("group relative flex w-full items-center gap-3 rounded-2xl p-2 text-left transition hover:bg-card", collapsed && "justify-center")}>
         <span aria-hidden><Avatar name={u.name} size={36} /></span>
-        {!collapsed && <><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium leading-tight">{u.name}</span><span className="block truncate text-xs text-muted-foreground">{roleText}</span></span><ChevronsUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" /></>}
+        {!collapsed && <><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium leading-tight"><span className="sr-only">Signed in as </span>{u.name}</span><span className="block truncate text-xs text-muted-foreground">{roleText}</span></span><ChevronsUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" /></>}
         {!open && <Tip show={collapsed}>{u.name}</Tip>}
       </button>
       {open && (
         <div role="menu" className={cn("absolute z-50 w-[min(280px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-card shadow-2xl", collapsed ? "bottom-0 left-full ml-3" : "bottom-full left-0 mb-2")}>
-          <div className="border-b border-border px-4 py-3"><p className="truncate font-semibold">{u.name}</p><p className="truncate text-xs text-muted-foreground">{u.email}</p></div>
+          <div className="border-b border-border px-4 py-3"><p className="text-xs font-medium text-muted-foreground">Signed in as</p><p className="mt-0.5 truncate font-semibold">{u.name}</p><p className="truncate text-xs text-muted-foreground">{u.email}</p><p className="mt-1 truncate text-xs text-muted-foreground">{roleText}{ws ? ` at ${ws.name}` : ""}</p></div>
           <div className="p-1.5">
             {item(<UserRound className="size-4" />, "Profile details", () => { setOpen(false); setProfile(true); })}
             {ws && mgr && item(<ClipboardList className="size-4" />, "Audit log", () => go("/settings?tab=audit"))}

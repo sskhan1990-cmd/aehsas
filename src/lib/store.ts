@@ -323,6 +323,43 @@ export function updateWorkspace(p: { name: string; country: string; address: str
   patch({ workspaces: db.workspaces.map((w) => (w.id === me.wsId ? { ...w, ...p } : w)) }); audit("Edited company", p.name); emit(); toast.success("Company saved");
 }
 
+/* Example data for test accounts. Real mode only. Copies the demo company's records into the signed in workspace
+ * with ids prefixed "ex_", so they can all be removed again in one click. */
+const EX = "ex_";
+const isExample = (id: string) => id.startsWith(EX);
+export function hasExampleData() { const w = whoAmI().wsId; return !!w && (db.records.some((r) => r.wsId === w && isExample(r.id)) || db.factories.some((f) => f.wsId === w && isExample(f.id))); }
+export function workspaceIsEmpty() {
+  const w = whoAmI().wsId; if (!w) return false; const mine = (l: { wsId: string }[] | undefined) => (l ?? []).some((x) => x.wsId === w);
+  return !(mine(db.factories) || mine(db.materials) || mine(db.artisans) || mine(db.evidence) || mine(db.claims) || mine(db.records) || mine(db.suppliers) || mine(db.requests) || mine(db.passports));
+}
+export function addExampleData(): boolean {
+  const me = whoAmI(); if (!authEnabled || !me.wsId || !me.user || !canWrite() || !canManage(me.role) || !workspaceIsEmpty()) return false;
+  const src = seed(); const from = "ws_oak";
+  const pick = <T extends { wsId: string }>(l: T[] | undefined) => (l ?? []).filter((x) => x.wsId === from);
+  const part = { factories: pick(src.factories), artisans: pick(src.artisans), materials: pick(src.materials), evidence: pick(src.evidence), claims: pick(src.claims), records: pick(src.records), passports: pick(src.passports), suppliers: pick(src.suppliers), requests: pick(src.requests) };
+  const owners = src.users.filter((u) => u.wsId === from);
+  let json = JSON.stringify(part);
+  const ids = new Set<string>(); const walk = (v: unknown) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === "object") { const o = v as Record<string, unknown>; if (typeof o.id === "string") ids.add(o.id); Object.values(o).forEach(walk); } };
+  walk(part);
+  for (const id of [...ids].sort((a, b) => b.length - a.length)) json = json.split(`"${id}"`).join(`"${EX}${id}"`);
+  for (const o of owners) { json = json.split(`"${o.id}"`).join(`"${me.user.id}"`); json = json.split(`"${o.name}"`).join(JSON.stringify(me.user.name)); }
+  json = json.split(`"${from}"`).join(JSON.stringify(me.wsId));
+  const d = JSON.parse(json) as typeof part;
+  const now = nowIso();
+  patch({
+    factories: [...db.factories, ...d.factories], artisans: [...db.artisans, ...d.artisans], materials: [...db.materials, ...d.materials], evidence: [...db.evidence, ...d.evidence],
+    claims: [...db.claims, ...d.claims], records: [...db.records, ...d.records], passports: [...db.passports, ...d.passports],
+    suppliers: [...(db.suppliers ?? []), ...d.suppliers], requests: [...(db.requests ?? []), ...d.requests],
+  });
+  void now; audit("Added example data", "Example records in every area"); emit(); toast.success("Example data added"); return true;
+}
+export function removeExampleData() {
+  const me = whoAmI(); if (!me.wsId || !canWrite() || !canManage(me.role)) return;
+  const keep = <T extends { id: string }>(l: T[] | undefined) => (l ?? []).filter((x) => !isExample(x.id));
+  patch({ factories: keep(db.factories), artisans: keep(db.artisans), materials: keep(db.materials), evidence: keep(db.evidence), claims: keep(db.claims), records: keep(db.records), passports: keep(db.passports), suppliers: keep(db.suppliers), requests: keep(db.requests) });
+  audit("Removed example data", "Example records removed"); emit(); toast.success("Example data removed");
+}
+
 /* Platform admin. Everything here is logged and visible to workspace owners as AEhsas support. */
 const isAdmin = () => !!whoAmI().user?.platformAdmin;
 export function setWsState(wsId: string, state: WsState, reason: string, silent = false) {
