@@ -351,7 +351,7 @@ export function workspaceIsEmpty() {
   return !(mine(db.factories) || mine(db.materials) || mine(db.artisans) || mine(db.evidence) || mine(db.claims) || mine(db.records) || mine(db.suppliers) || mine(db.requests) || mine(db.passports));
 }
 export function addExampleData(): boolean {
-  const me = whoAmI(); if (!exampleDataAllowed() || !me.wsId || !me.user || !canWrite() || !canManage(me.role) || !workspaceIsEmpty()) return false;
+  const me = whoAmI(); if (!exampleDataAllowed() || !me.wsId || !me.user || !canWrite() || !canManage(me.role) || hasExampleData()) return false;
   const src = seed(); const from = "ws_oak";
   const pick = <T extends { wsId: string }>(l: T[] | undefined) => (l ?? []).filter((x) => x.wsId === from);
   const part = { factories: pick(src.factories), artisans: pick(src.artisans), materials: pick(src.materials), evidence: pick(src.evidence), claims: pick(src.claims), records: pick(src.records), passports: pick(src.passports), suppliers: pick(src.suppliers), requests: pick(src.requests) };
@@ -369,13 +369,13 @@ export function addExampleData(): boolean {
     claims: [...db.claims, ...d.claims], records: [...db.records, ...d.records], passports: [...db.passports, ...d.passports],
     suppliers: [...(db.suppliers ?? []), ...d.suppliers], requests: [...(db.requests ?? []), ...d.requests],
   });
-  void now; audit("Added example data", "Example records in every area"); emit(); toast.success("Example data added"); return true;
+  void now; audit("Added example data", "Example records in every area"); emit(); toast.success("Placeholder data added"); return true;
 }
 export function removeExampleData() {
   const me = whoAmI(); if (!me.wsId || !canWrite() || !canManage(me.role)) return;
   const keep = <T extends { id: string }>(l: T[] | undefined) => (l ?? []).filter((x) => !isExample(x.id));
   patch({ factories: keep(db.factories), artisans: keep(db.artisans), materials: keep(db.materials), evidence: keep(db.evidence), claims: keep(db.claims), records: keep(db.records), passports: keep(db.passports), suppliers: keep(db.suppliers), requests: keep(db.requests) });
-  audit("Removed example data", "Example records removed"); emit(); toast.success("Example data removed");
+  audit("Removed example data", "Example records removed"); emit(); toast.success("Placeholder data removed");
 }
 
 /* Platform admin. Everything here is logged and visible to workspace owners as AEhsas support. */

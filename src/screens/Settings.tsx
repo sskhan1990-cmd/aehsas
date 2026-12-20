@@ -47,12 +47,12 @@ function BackupCard() {
 }
 
 function ExampleDataCard() {
-  const w = useWs(); const has = hasExampleData(); const empty = workspaceIsEmpty(); const can = w.canWrite && canManage(w.me.role);
-  if (!exampleDataAllowed() || !can || (!has && !empty)) return null;
+  const w = useWs(); const has = hasExampleData(); const can = w.canWrite && canManage(w.me.role);
+  if (!exampleDataAllowed() || !can) return null;
   return (
     <Card className="max-w-2xl p-6">
       <h3 className="font-semibold">Placeholder data</h3>
-      <p className="mt-1 text-sm text-muted-foreground">{has ? "Your company is showing placeholder factories, materials, products, proof, suppliers and passports. Remove them any time. Your own records are not touched." : "Fill every area with placeholder records so you can see each screen in detail. You can remove them again in one click. Only available while your company is empty."}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{has ? "Your company is showing placeholder factories, materials, products, proof, suppliers and passports. Remove them any time. Your own records are not touched." : "Fill every area with placeholder records so you can see each screen in detail. You can remove them again in one click."}</p>
       <div className="mt-4">{has ? <Button variant="outline" onClick={removeExampleData}>Remove placeholder data</Button> : <Button onClick={() => addExampleData()}>Add placeholder data</Button>}</div>
     </Card>
   );
