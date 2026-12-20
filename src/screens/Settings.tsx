@@ -3,8 +3,7 @@ import { Check, Download, Trash2, Upload, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useWs } from "./common";
 import { navigate, query, usePath } from "@/lib/router";
-import { demoSetRole, demoSetState, exportBackup, restoreBackup, inviteUser, removeMember, resetDemo, setMemberRole, updateWorkspace, addExampleData, removeExampleData, hasExampleData, workspaceIsEmpty } from "@/lib/store";
-import { authEnabled } from "@/lib/supabase";
+import { demoSetRole, demoSetState, exportBackup, restoreBackup, inviteUser, removeMember, resetDemo, setMemberRole, updateWorkspace, addExampleData, removeExampleData, hasExampleData, workspaceIsEmpty, exampleDataAllowed } from "@/lib/store";
 import { canManage, ROLE_HELP, daysFromNow, fmtDate, fmtDateTime, ROLE_LABEL, stateLabel } from "@/lib/rules";
 import type { Role } from "@/lib/types";
 import { Avatar, Button, Card, Chip, DataTable, Empty, Field, Input, Modal, PageHeader, Select, Segmented, ListToolbar, UnderlineTabs, Confirm, SavedNote, cn } from "@/components/ui/ui";
@@ -49,7 +48,7 @@ function BackupCard() {
 
 function ExampleDataCard() {
   const w = useWs(); const has = hasExampleData(); const empty = workspaceIsEmpty(); const can = w.canWrite && canManage(w.me.role);
-  if (!authEnabled || !can || (!has && !empty)) return null;
+  if (!exampleDataAllowed() || !can || (!has && !empty)) return null;
   return (
     <Card className="max-w-2xl p-6">
       <h3 className="font-semibold">Example data</h3>

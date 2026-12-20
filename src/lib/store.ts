@@ -327,13 +327,19 @@ export function updateWorkspace(p: { name: string; country: string; address: str
  * with ids prefixed "ex_", so they can all be removed again in one click. */
 const EX = "ex_";
 const isExample = (id: string) => id.startsWith(EX);
+/** Test accounts only. Set VITE_EXAMPLE_DATA_EMAILS (comma separated) in Vercel. Unset means nobody gets it. */
+export function exampleDataAllowed() {
+  const list = String(import.meta.env.VITE_EXAMPLE_DATA_EMAILS ?? "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
+  const email = whoAmI().user?.email?.toLowerCase();
+  return authEnabled && !!email && list.includes(email);
+}
 export function hasExampleData() { const w = whoAmI().wsId; return !!w && (db.records.some((r) => r.wsId === w && isExample(r.id)) || db.factories.some((f) => f.wsId === w && isExample(f.id))); }
 export function workspaceIsEmpty() {
   const w = whoAmI().wsId; if (!w) return false; const mine = (l: { wsId: string }[] | undefined) => (l ?? []).some((x) => x.wsId === w);
   return !(mine(db.factories) || mine(db.materials) || mine(db.artisans) || mine(db.evidence) || mine(db.claims) || mine(db.records) || mine(db.suppliers) || mine(db.requests) || mine(db.passports));
 }
 export function addExampleData(): boolean {
-  const me = whoAmI(); if (!authEnabled || !me.wsId || !me.user || !canWrite() || !canManage(me.role) || !workspaceIsEmpty()) return false;
+  const me = whoAmI(); if (!exampleDataAllowed() || !me.wsId || !me.user || !canWrite() || !canManage(me.role) || !workspaceIsEmpty()) return false;
   const src = seed(); const from = "ws_oak";
   const pick = <T extends { wsId: string }>(l: T[] | undefined) => (l ?? []).filter((x) => x.wsId === from);
   const part = { factories: pick(src.factories), artisans: pick(src.artisans), materials: pick(src.materials), evidence: pick(src.evidence), claims: pick(src.claims), records: pick(src.records), passports: pick(src.passports), suppliers: pick(src.suppliers), requests: pick(src.requests) };
