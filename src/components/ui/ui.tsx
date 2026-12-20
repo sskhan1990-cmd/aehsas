@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useId, useMemo, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronsUpDown, MoreHorizontal, FileText, Inbox, Search, Upload, X } from "lucide-react";
 import { clsx } from "clsx";
+import { COUNTRIES } from "@/lib/countries";
 import { twMerge } from "tailwind-merge";
 
 export const cn = (...a: Parameters<typeof clsx>) => twMerge(clsx(a));
@@ -436,3 +437,13 @@ export function SavedNote({ at }: { at: Date | null }) {
     </span>
   );
 }
+
+/** A country dropdown. Keeps an older typed value selectable so nothing already saved is lost. */
+export const CountrySelect = forwardRef<HTMLSelectElement, Omit<SelectHTMLAttributes<HTMLSelectElement>, "value" | "onChange"> & { value: string; onChange: (v: string) => void; empty?: string }>(({ value, onChange, empty = "Choose a country", ...p }, ref) => (
+  <Select ref={ref} {...p} value={value} onChange={(e) => onChange(e.target.value)}>
+    <option value="">{empty}</option>
+    {value && !COUNTRIES.includes(value) && <option value={value}>{value}</option>}
+    {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
+  </Select>
+));
+CountrySelect.displayName = "CountrySelect";

@@ -9,7 +9,7 @@ import type { Factory, Material } from "@/lib/types";
 import { MaterialClass, MaterialDetails, MaterialUse } from "./MaterialFields";
 import { compositionError } from "@/lib/rules";
 import { kindLabel } from "@/lib/materialKinds";
-import { Button, Checkbox, Chip, Confirm, DataTable, Drawer, Empty, Field, Input, PageHeader, Segmented, Select, Textarea, useDirty, optionsOf } from "@/components/ui/ui";
+import { Button, Checkbox, Chip, Confirm, DataTable, CountrySelect, Drawer, Empty, Field, Input, PageHeader, Segmented, Select, Textarea, useDirty, optionsOf } from "@/components/ui/ui";
 
 export function Materials() {
   const w = useWs(); const [edit, setEdit] = useState<Material | null>(null); const [draft, setDraft] = useState<EvidenceDraft>(emptyDraft()); useEffect(() => setDraft(emptyDraft()), [edit?.id]); const dirty = useDirty(edit, draft); const [arch, setArch] = useState(false);
@@ -30,7 +30,7 @@ export function Materials() {
           <Segmented label="Type" value={edit.type} onChange={(v) => setEdit({ ...edit, type: v, kind: undefined, kindOther: "", facts: {} })} options={[{ value: "material", label: "Material" }, { value: "component", label: "Component" }]} />
           <MaterialClass type={edit.type} disabled={!w.canWrite} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
           <Field label="Name" required>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />}</Field>
-          <Field label="Origin">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.origin} onChange={(e) => setEdit({ ...edit, origin: e.target.value })} placeholder="Country" />}</Field>
+          <Field label="Origin">{(a) => <CountrySelect {...a} disabled={!w.canWrite} value={edit.origin} onChange={(v) => setEdit({ ...edit, origin: v })} empty="Choose where it comes from" />}</Field>
           <Field label={edit.type === "component" ? "Made of" : "Composition"} error={compositionError(edit) || undefined} hint={edit.type === "component" ? "The base material, for example brass, or stainless steel A2." : "What it is made of, for example 100% solid oak, or 80% wool and 20% polyamide."}>{(a) => <Textarea {...a} rows={3} disabled={!w.canWrite} value={edit.composition ?? ""} onChange={(e) => setEdit({ ...edit, composition: e.target.value })} placeholder={edit.type === "component" ? "Zinc plated steel" : "100% solid oak"} />}</Field>
           <MaterialDetails type={edit.type} disabled={!w.canWrite} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
           <MaterialUse disabled={!w.canWrite} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
@@ -61,7 +61,7 @@ export function Factories() {
         footer={edit && <><span role="status" className="mr-auto self-center text-sm text-muted-foreground">{err}</span>{!isNew && w.canWrite && (edit.archived ? <Button variant="outline" onClick={() => { restore("factories", edit.id, "factory"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="outline" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !!err} onClick={() => save("factories", edit, "factory") && (isNew && commitDraft("factory", edit.id, edit.wsId, draft), setEdit(null))}>Save</Button></>}>
         {edit && <>
           <Field label="Name" required>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />}</Field>
-          <Field label="Country" required>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.country} onChange={(e) => setEdit({ ...edit, country: e.target.value })} />}</Field>
+          <Field label="Country" required>{(a) => <CountrySelect {...a} disabled={!w.canWrite} value={edit.country} onChange={(v) => setEdit({ ...edit, country: v })} />}</Field>
           <Field label="Address">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.address} onChange={(e) => setEdit({ ...edit, address: e.target.value })} />}</Field>
           <Field label="Contact">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.contact} onChange={(e) => setEdit({ ...edit, contact: e.target.value })} />}</Field>
           <fieldset className="space-y-2"><legend className="text-sm font-medium">Roles <span className="font-normal text-muted-foreground">(tick every job this factory does)</span></legend>

@@ -2,12 +2,11 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { Check, Circle } from "lucide-react";
 import { passwordRules } from "@/lib/passwordRules";
 import { navigate } from "@/lib/router";
-import { Button, Checkbox, Field, Input, Select } from "@/components/ui/ui";
+import { Button, Checkbox, Field, CountrySelect, Input } from "@/components/ui/ui";
 import { AuthLayout } from "@/screens/Login";
 import { createCompany, forgotPassword, joinInvite, mfaFactorId, mfaStart, mfaVerify, setNewPassword, useAuth } from "@/lib/auth";
 import { logout } from "@/lib/store";
 
-const COUNTRIES = ["Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czechia", "Denmark", "Estonia", "Finland", "France", "Germany", "Greece", "Hungary", "Ireland", "Italy", "Latvia", "Lithuania", "Luxembourg", "Malta", "Netherlands", "Poland", "Portugal", "Romania", "Slovakia", "Slovenia", "Spain", "Sweden", "United Kingdom", "Other"];
 const ROLE_WORD = { owner: "an Owner", editor: "an Editor", contributor: "a Contributor" } as const;
 
 const Title = ({ title, body }: { title: string; body?: string }) => (
@@ -100,7 +99,7 @@ export function Welcome() {
     <AuthLayout>
       <Title title={auth.invites.length ? "You have been invited" : "Set up your company"} body={`Signed in as ${auth.email}.`} />
       <div className="mt-8 space-y-4">
-        <Field label="Your name">{(a) => <Input {...a} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />}</Field>
+        <Field label="Your name" required>{(a) => <Input {...a} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />}</Field>
         {auth.invites.map((i) => (
           <div key={i.id} className="rounded-2xl border border-border p-4">
             <p className="text-sm">Join <strong>{i.workspaceName}</strong> as {ROLE_WORD[i.role]}.</p>
@@ -112,8 +111,8 @@ export function Welcome() {
       </div>
       {showCreate && (
         <form onSubmit={create} noValidate className="mt-6 space-y-4">
-          <Field label="Company name">{(a) => <Input {...a} autoComplete="organization" value={company} onChange={(e) => setCompany(e.target.value)} />}</Field>
-          <Field label="Country">{(a) => <Select {...a} value={country} onChange={(e) => setCountry(e.target.value)}><option value="">Choose a country</option>{COUNTRIES.map((c) => <option key={c}>{c}</option>)}</Select>}</Field>
+          <Field label="Company name" required>{(a) => <Input {...a} autoComplete="organization" value={company} onChange={(e) => setCompany(e.target.value)} />}</Field>
+          <Field label="Country" required>{(a) => <CountrySelect {...a} value={country} onChange={setCountry} />}</Field>
           <Button type="submit" className="w-full" disabled={busy || !company.trim() || !country || !name.trim()}>{busy ? "Creating" : "Create company"}</Button>
         </form>
       )}

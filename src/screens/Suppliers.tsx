@@ -5,7 +5,7 @@ import { useWs } from "./common";
 import { archiveSupplier, newId, saveSupplier, supplierEmailTaken } from "@/lib/store";
 import { OPEN_REQ, fmtDate, requestStatus } from "@/lib/rules";
 import type { ReqLang, Supplier, SupplierRequest } from "@/lib/types";
-import { Button, Checkbox, Chip, Confirm, DataTable, Drawer, Empty, Field, Input, PageHeader, Select, Textarea } from "@/components/ui/ui";
+import { Button, Checkbox, Chip, Confirm, DataTable, CountrySelect, Drawer, Empty, Field, Input, PageHeader, Select, Textarea } from "@/components/ui/ui";
 import { LANGS, NewRequestModal, ReqChip, ago, langFor } from "./Requests";
 
 const openN = (rs: SupplierRequest[]) => rs.filter((r) => OPEN_REQ.includes(r.status) && requestStatus(r) !== "expired").length;
@@ -52,7 +52,7 @@ export function SuppliersPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Email address" required>{(a) => <Input {...a} type="email" disabled={!w.canWrite} value={edit.email} onChange={(e) => setEdit({ ...edit, email: e.target.value })} />}</Field>
             <Field label="Contact person">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.contactPerson ?? ""} onChange={(e) => setEdit({ ...edit, contactPerson: e.target.value })} />}</Field>
-            <Field label="Country">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.country} onChange={(e) => setEdit({ ...edit, country: e.target.value, lang: edit.lang === "en" || edit.lang === langFor(edit.country) ? langFor(e.target.value) : edit.lang })} />}</Field>
+            <Field label="Country">{(a) => <CountrySelect {...a} disabled={!w.canWrite} value={edit.country} onChange={(v) => setEdit({ ...edit, country: v, lang: edit.lang === "en" || edit.lang === langFor(edit.country) ? langFor(v) : edit.lang })} />}</Field>
             <Field label="Language of the form" hint="The supplier can switch it on their page.">{(a) => <Select {...a} disabled={!w.canWrite} value={edit.lang} onChange={(e) => setEdit({ ...edit, lang: e.target.value as ReqLang })}>{LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}</Select>}</Field>
           </div>
           <Field label="What they supply">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.supplies} placeholder="Solid oak and timber milling" onChange={(e) => setEdit({ ...edit, supplies: e.target.value })} />}</Field>

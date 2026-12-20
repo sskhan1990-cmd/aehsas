@@ -5,7 +5,7 @@ import { useWs } from "./common";
 import { newId, save } from "@/lib/store";
 import { nowIso } from "@/lib/rules";
 import { MaterialClass, MaterialDetails, MaterialUse, type MatDraft, type UseDraft } from "./MaterialFields";
-import { Button, Checkbox, Chip, Field, Input, Modal, Segmented } from "@/components/ui/ui";
+import { Button, CountrySelect, Checkbox, Chip, Field, Input, Modal, Segmented } from "@/components/ui/ui";
 
 const clean = (u: UseDraft): UseDraft => ({ care: u.care?.trim() || undefined, recycling: u.recycling?.trim() || undefined, repair: u.repair?.trim() || undefined, disassembly: u.disassembly?.trim() || undefined });
 
@@ -21,7 +21,7 @@ export function MaterialPicker({ open, onClose, selected, onDone }: { open: bool
             <Segmented label="Type" value={type} onChange={(v) => { setType(v); setKd({}); }} options={[{ value: "material", label: "Material" }, { value: "component", label: "Component" }]} />
             <MaterialClass type={type} value={kd} onChange={setKd} />
             <Field label="Name" required>{(a) => <Input {...a} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-            <Field label="Origin">{(a) => <Input {...a} value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Country" />}</Field>
+            <Field label="Origin">{(a) => <CountrySelect {...a} value={origin} onChange={setOrigin} empty="Choose where it comes from" />}</Field>
             <Field label={type === "component" ? "Made of" : "Composition"}>{(a) => <Input {...a} value={comp} onChange={(e) => setComp(e.target.value)} placeholder={type === "component" ? "Zinc plated steel" : "100% solid oak"} />}</Field>
             <MaterialDetails type={type} value={kd} onChange={setKd} />
             <MaterialUse value={use} onChange={setUse} />

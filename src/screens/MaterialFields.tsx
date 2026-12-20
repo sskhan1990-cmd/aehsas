@@ -4,7 +4,7 @@ import type { Material } from "@/lib/types";
 import { kindDef, kindOptions, pruneFacts, visibleFields, type ItemType } from "@/lib/materialKinds";
 import { addCustomKind, removeKind, restoreKinds } from "@/lib/store";
 import { useWs } from "./common";
-import { Button, Field, Input, Modal, Select, Textarea } from "@/components/ui/ui";
+import { Button, CountrySelect, Field, Input, Modal, Select, Textarea } from "@/components/ui/ui";
 
 export type MatDraft = Pick<Material, "kind" | "kindOther" | "facts">;
 
@@ -79,7 +79,7 @@ export function MaterialDetails({ type, value, onChange, disabled }: { type: Ite
         <div key={g} className="space-y-3">
           {groups.length > 1 && <p className="text-xs font-medium uppercase tracking-wider text-primary">{g}</p>}
           {fields.filter((f) => f.group === g).map((f) => (
-            <Field key={`${def.value}-${f.key}`} label={f.label} hint={f.hint}>{(a) => f.options
+            <Field key={`${def.value}-${f.key}`} label={f.label} hint={f.hint}>{(a) => f.country ? <CountrySelect {...a} disabled={disabled} value={value.facts?.[f.key] ?? ""} onChange={(v) => setFact(f.key, v)} empty="Not set" /> : f.options
               ? <Select {...a} disabled={disabled} value={value.facts?.[f.key] ?? ""} onChange={(e) => setFact(f.key, e.target.value)}><option value="">Not set</option>{f.options.map((o) => <option key={o} value={o}>{o}</option>)}</Select>
               : <Input {...a} disabled={disabled} value={value.facts?.[f.key] ?? ""} onChange={(e) => setFact(f.key, e.target.value)} placeholder={f.placeholder} />}</Field>
           ))}

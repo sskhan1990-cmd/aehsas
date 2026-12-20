@@ -1,7 +1,7 @@
 import type { Material } from "./types";
 
 export type ItemType = "material" | "component";
-export interface KindField { key: string; label: string; hint?: string; placeholder?: string; options?: string[]; group: string; showIf?: { key: string; value: string } }
+export interface KindField { country?: boolean; key: string; label: string; hint?: string; placeholder?: string; options?: string[]; group: string; showIf?: { key: string; value: string } }
 export interface KindDef { value: string; label: string; for: ItemType; intro?: string; skin?: boolean; fields: Omit<KindField, "group">[] }
 
 const COC = ["None", "FSC 100%", "FSC Mix", "FSC Recycled", "PEFC", "Other scheme"];
@@ -12,7 +12,7 @@ const D = "Details";
 export const MATERIAL_KINDS: KindDef[] = [
   { value: "wood", label: "Wood", for: "material", intro: "Solid timber is in scope of the EU Deforestation Regulation (EUDR).", fields: [
     { key: "species", label: "Species (Latin name)", placeholder: "Quercus robur" },
-    { key: "harvestCountry", label: "Country of harvest", placeholder: "Portugal" },
+    { key: "harvestCountry", label: "Country of harvest", country: true },
     { key: "harvestRegion", label: "Region or geolocation of harvest", hint: "Plot coordinates or the region the supplier gives you.", placeholder: "Alentejo, 38.57 N, 7.91 W" },
     { key: "eudrRef", label: "EUDR due diligence reference", hint: "The reference number from the operator who placed the timber on the EU market.", placeholder: "Reference number" },
     { key: "coc", label: "Chain of custody", options: COC },
@@ -23,7 +23,7 @@ export const MATERIAL_KINDS: KindDef[] = [
     { key: "formaldehyde", label: "Formaldehyde class", options: ["E1 (EN 16516)", "E0.5", "CARB Phase 2", "TSCA Title VI", "No added formaldehyde", "Not known"] },
     { key: "panelCert", label: "Supplier panel certificate or test report no.", placeholder: "Report number" },
     { key: "species", label: "Wood species (if known)", placeholder: "Pinus sylvestris" },
-    { key: "harvestCountry", label: "Country of harvest" },
+    { key: "harvestCountry", label: "Country of harvest", country: true },
     { key: "eudrRef", label: "EUDR due diligence reference", placeholder: "Reference number" },
     { key: "coc", label: "Chain of custody", options: COC },
   ] },
@@ -39,7 +39,7 @@ export const MATERIAL_KINDS: KindDef[] = [
   { value: "leather", label: "Leather", for: "material", intro: "Leather articles are covered by REACH limits on chromium VI, azo dyes and dimethyl fumarate.", fields: [
     { key: "leatherType", label: "Leather type", options: ["Aniline", "Semi aniline", "Pigmented", "Nubuck or suede", "Bonded", "Other"] },
     { key: "tanning", label: "Tanning", options: ["Chrome", "Vegetable", "Chrome free (synthetic)", "Combination", "Not known"] },
-    { key: "hideOrigin", label: "Hide origin (country of rearing and slaughter)", placeholder: "Italy" },
+    { key: "hideOrigin", label: "Hide origin (country of rearing and slaughter)", country: true },
     { key: "finish", label: "Finish", placeholder: "Water based topcoat" },
     { key: "cr6", label: "Chromium VI test report no.", hint: "Test result should be below the REACH limit.", placeholder: "Report number" },
     { key: "reach", label: "Azo dyes and dimethyl fumarate free", options: YES },

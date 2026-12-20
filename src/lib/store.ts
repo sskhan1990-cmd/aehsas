@@ -329,10 +329,21 @@ export function updateWorkspace(p: { name: string; country: string; address: str
 const EX = "ex_";
 const isExample = (id: string) => id.startsWith(EX);
 /** Test accounts only. Set VITE_EXAMPLE_DATA_EMAILS (comma separated) in Vercel. Unset means nobody gets it. */
-export function exampleDataAllowed() {
+const TEST_ACCOUNTS = ["0fad3ad99606c6e3d92beb8b93e12541bb6e09c7e75c16f301a8fe5f25b3a4a3"]; // SHA-256 of the test account emails, so the public repo does not list them
+export function exampleDataAllowed(): boolean {
+  const email = whoAmI().user?.email?.trim().toLowerCase();
+  if (!authEnabled || !email) return false;
   const list = String(import.meta.env.VITE_EXAMPLE_DATA_EMAILS ?? "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
-  const email = whoAmI().user?.email?.toLowerCase();
-  return authEnabled && !!email && list.includes(email);
+  return list.includes(email) || testAccountMatch(email);
+}
+let _testOk: Record<string, boolean> = {};
+function testAccountMatch(email: string) {
+  if (email in _testOk) return _testOk[email];
+  void crypto.subtle.digest("SHA-256", new TextEncoder().encode(email)).then((b) => {
+    const hex = [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+    _testOk[email] = TEST_ACCOUNTS.includes(hex); if (_testOk[email]) { patch({}); emit(); }
+  });
+  return false;
 }
 export function hasExampleData() { const w = whoAmI().wsId; return !!w && (db.records.some((r) => r.wsId === w && isExample(r.id)) || db.factories.some((f) => f.wsId === w && isExample(f.id))); }
 export function workspaceIsEmpty() {

@@ -6,7 +6,7 @@ import { navigate, query, usePath } from "@/lib/router";
 import { demoSetRole, demoSetState, demoSetPlan, exportBackup, restoreBackup, inviteUser, removeMember, resetDemo, setMemberRole, updateWorkspace, addExampleData, removeExampleData, hasExampleData, workspaceIsEmpty, exampleDataAllowed } from "@/lib/store";
 import { canManage, ROLE_HELP, daysFromNow, fmtDate, fmtDateTime, ROLE_LABEL, stateLabel } from "@/lib/rules";
 import type { Role } from "@/lib/types";
-import { Avatar, Button, Card, Chip, DataTable, Empty, Field, Input, Modal, PageHeader, Select, Segmented, ListToolbar, UnderlineTabs, Confirm, SavedNote, cn } from "@/components/ui/ui";
+import { Avatar, Button, Card, Chip, DataTable, Empty, Field, Input, Modal, PageHeader, Select, Segmented, ListToolbar, UnderlineTabs, Confirm, CountrySelect, SavedNote, cn } from "@/components/ui/ui";
 
 type Tab = "company" | "team" | "billing" | "audit";
 
@@ -66,9 +66,9 @@ function Company() {
     <div className="space-y-4">
     <Card className="max-w-2xl space-y-4 p-6">
       <Field label="Company name" required>{(a) => <Input {...a} disabled={!can} value={f.name} onChange={(e) => set({ name: e.target.value })} />}</Field>
-      <Field label="Country">{(a) => <Input {...a} disabled={!can} value={f.country} onChange={(e) => set({ country: e.target.value })} />}</Field>
-      <Field label="Address">{(a) => <Input {...a} disabled={!can} value={f.address} onChange={(e) => set({ address: e.target.value })} />}</Field>
-      {can ? <div className="flex flex-wrap items-center gap-3"><Button disabled={!f.name.trim()} onClick={() => { updateWorkspace(f); setSavedAt(new Date()); }}>Save company</Button><SavedNote at={savedAt} /></div> : <p className="text-xs text-muted-foreground">Only an Owner or Admin can edit company details.</p>}
+      <Field label="Country" required>{(a) => <CountrySelect {...a} disabled={!can} value={f.country} onChange={(v) => set({ country: v })} />}</Field>
+      <Field label="Address" hint="Optional for now.">{(a) => <Input {...a} disabled={!can} value={f.address} onChange={(e) => set({ address: e.target.value })} />}</Field>
+      {can ? <div className="flex flex-wrap items-center gap-3"><Button disabled={!f.name.trim() || !f.country} onClick={() => { updateWorkspace(f); setSavedAt(new Date()); }}>Save company</Button><SavedNote at={savedAt} /></div> : <p className="text-xs text-muted-foreground">Only an Owner or Admin can edit company details.</p>}
     </Card>
     <ExampleDataCard />
     <BackupCard />
