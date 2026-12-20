@@ -46,33 +46,78 @@ function StepsTrail({ steps, dark }: { steps: Step[]; dark?: boolean }) {
         {steps.map((s, i) => (
           <li key={s.label} className="flex items-center">
             <button onClick={() => navigate(s.to)} aria-current={i === cur ? "step" : undefined}
-              className={cn("inline-flex min-h-9 items-center gap-2 rounded-full py-1 pl-1.5 pr-3.5 text-sm transition-colors",
+              className={cn("inline-flex min-h-9 items-center gap-2 rounded-full py-1 pl-1.5 pr-3 text-sm transition-colors",
                 dark ? (i === cur ? "bg-white text-foreground" : "text-white/80 hover:bg-white/10") : (i === cur ? "bg-foreground text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground"))}>
               <span aria-hidden className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
                 s.done ? (dark ? "bg-white/20 text-white" : "bg-success-soft text-success") : i === cur ? (dark ? "bg-foreground text-white" : "bg-white/20 text-white") : (dark ? "border border-white/40" : "border border-border"))}>
                 {s.done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}</span>
               <span className={cn(s.done && "line-through decoration-1")}>{s.label}<span className="sr-only">{s.done ? ", done" : i === cur ? ", current step" : ", to do"}</span></span>
             </button>
-            {i < steps.length - 1 && <ChevronRight aria-hidden className={cn("mx-1 size-4 shrink-0", dark ? "text-white/40" : "text-muted-foreground/60")} />}
+            {i < steps.length - 1 && <ChevronRight aria-hidden className={cn("mx-0.5 size-4 shrink-0", dark ? "text-white/40" : "text-muted-foreground/60")} />}
           </li>))}
       </ol>
     </nav>
   );
 }
 
-/** What a brand new workspace sees: the steps and the one thing to do next. Nothing else. */
+/** A tiny stand-in QR code for the preview. Decorative only. */
+function MiniQr() {
+  const rows = ["1110111", "1010101", "1110110", "0001011", "1101101", "0101110", "1011011"];
+  return (
+    <div aria-hidden className="grid size-[72px] grid-cols-7 gap-[2px] rounded-lg bg-white p-1.5">
+      {rows.flatMap((r, y) => [...r].map((c, x) => <span key={`${y}${x}`} className={c === "1" ? "rounded-[1px] bg-foreground" : "bg-transparent"} />))}
+    </div>
+  );
+}
+
+/** A picture of the thing they are working towards. Shows the end result so the five steps have a point. */
+function PassportPreview() {
+  return (
+    <div className="relative flex h-full min-h-[320px] items-center justify-center overflow-hidden rounded-3xl bg-navy p-8 text-white">
+      <div aria-hidden className="absolute -right-16 -top-16 size-64 rounded-full bg-primary/40 blur-3xl" />
+      <div aria-hidden className="absolute -bottom-20 -left-10 size-56 rounded-full bg-coral/30 blur-3xl" />
+      <div role="img" aria-label="Preview of a public product passport: product name, where it was made, certified materials and a QR code" className="relative w-full max-w-[260px] rotate-[-2deg] rounded-[28px] bg-card p-4 text-foreground shadow-2xl">
+        <div className="rounded-2xl bg-muted p-4">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Digital product passport</p>
+          <p className="mt-1 text-lg font-semibold leading-tight">Alba dining chair</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">Made in Evora, Portugal</p>
+        </div>
+        <ul className="mt-3 space-y-2 text-xs">
+          {[["Solid oak", "FSC 100%"], ["Water based finish", "Low emissions"], ["Steel legs", "Repairable"]].map(([a, b]) => (
+            <li key={a} className="flex items-center justify-between rounded-xl border border-border px-3 py-2"><span className="font-medium">{a}</span><span className="inline-flex items-center gap-1 text-success"><Check className="size-3" strokeWidth={3} />{b}</span></li>
+          ))}
+        </ul>
+        <div className="mt-3 flex items-center justify-between rounded-2xl bg-muted p-3"><span className="max-w-[120px] text-xs text-muted-foreground">Scan to open on any phone. No app needed.</span><MiniQr /></div>
+      </div>
+      <p className="absolute bottom-4 left-0 right-0 text-center text-xs font-medium text-white/60">What you will publish</p>
+    </div>
+  );
+}
+
+/** What a brand new workspace sees: the steps, the one thing to do next, and a picture of the result. Nothing else. */
 function FirstSteps({ steps, canWrite }: { steps: Step[]; canWrite: boolean }) {
   const cur = Math.max(0, steps.findIndex((s) => !s.done)); const step = steps[cur];
+  const bring = ["The factory name and country", "A list of what the product is made of", "A product name and code"];
   return (
-    <Card className="p-6 sm:p-8">
-      <p className="text-sm text-muted-foreground">Getting started</p>
-      <h2 className="mt-0.5 text-xl font-semibold tracking-[-0.01em]">Publish your first passport in five steps</h2>
-      <div className="mt-5"><StepsTrail steps={steps} /></div>
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-muted p-5">
-        <div className="min-w-0"><p className="text-sm text-muted-foreground">Step {cur + 1} of {steps.length}</p><p className="mt-0.5 text-lg font-semibold">{step.label}</p><p className="mt-1 text-sm text-muted-foreground">{step.why}</p></div>
-        <Button disabled={!canWrite && step.cta.startsWith("Add")} onClick={() => navigate(step.to)}>{step.cta.startsWith("Add") && <Plus className="size-4" />}{step.cta}</Button>
-      </div>
-    </Card>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <Card className="flex flex-col p-6 sm:p-8">
+        <p className="text-sm font-medium text-muted-foreground">Getting started. About 10 minutes.</p>
+        <h2 className="mt-1 text-2xl font-semibold tracking-[-0.015em]">Publish your first passport</h2>
+        <p className="mt-2 max-w-prose text-sm text-muted-foreground">A passport is a public page and QR code for one product. It shows where it was made, what it is made of and the proof behind it. Five steps get you there.</p>
+        <div className="mt-6"><StepsTrail steps={steps} /></div>
+        <div className="mt-6 rounded-2xl bg-muted p-5">
+          <p className="text-sm text-muted-foreground">Step {cur + 1} of {steps.length}</p>
+          <p className="mt-0.5 text-lg font-semibold">{step.label}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{step.why}</p>
+          <Button className="mt-4" disabled={!canWrite && step.cta.startsWith("Add")} onClick={() => navigate(step.to)}>{step.cta.startsWith("Add") && <Plus className="size-4" />}{step.cta}<ArrowRight className="size-4" /></Button>
+        </div>
+        <div className="mt-6 border-t border-border pt-5">
+          <p className="text-sm font-medium">Have these to hand</p>
+          <ul className="mt-2 flex flex-wrap gap-2">{bring.map((b) => <li key={b} className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">{b}</li>)}</ul>
+        </div>
+      </Card>
+      <PassportPreview />
+    </div>
   );
 }
 
@@ -119,7 +164,7 @@ export function Dashboard() {
     { label: "Add a material", done: w.materials.some((m) => !m.archived), to: "/materials", why: "List what your products are made of and where it comes from.", cta: "Add a material" },
     { label: "Add a product", done: w.records.length > 0, to: "/products?new=1", why: "Create the product, or the batch, that the passport is for.", cta: "Add a product" },
     { label: "Make a product ready", done: w.records.some((r) => isReady(r)), to: "/products", why: "Fill in the readiness checklist so nothing blocks publishing.", cta: "Open your products" },
-    { label: "Publish your first passport", done: w.passports.length > 0, to: "/products", why: "Publish to get a public page and a QR code for the product.", cta: "Open your products" },
+    { label: "Publish a passport", done: w.passports.length > 0, to: "/products", why: "Publish to get a public page and a QR code for the product.", cta: "Open your products" },
   ];
   // A brand new workspace has nothing to report on, so it sees only the steps.
   const firstTime = [w.factories, w.materials, w.artisans, w.evidence, w.claims, w.records, w.suppliers, w.requests, w.passports].every((l) => l.length === 0);
