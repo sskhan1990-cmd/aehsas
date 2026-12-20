@@ -2,7 +2,7 @@ import { LinkedEvidence, EvidenceDraftEditor, commitDraft, draftError, emptyDraf
 import { useEffect, useState } from "react";
 import { Archive, Plus, RotateCcw, Upload } from "lucide-react";
 import { useWs } from "./common";
-import { navigate } from "@/lib/router";
+import { navigate, query, usePath } from "@/lib/router";
 import { archive, newId, restore, save } from "@/lib/store";
 import { FACTORY_ROLES, canPublish, factoryRoles, fmtDate, nowIso } from "@/lib/rules";
 import type { Factory, Material } from "@/lib/types";
@@ -13,6 +13,8 @@ import { Button, Checkbox, Chip, Confirm, DataTable, CountrySelect, Drawer, Empt
 
 export function Materials() {
   const w = useWs(); const [edit, setEdit] = useState<Material | null>(null); const [draft, setDraft] = useState<EvidenceDraft>(emptyDraft()); useEffect(() => setDraft(emptyDraft()), [edit?.id]); const dirty = useDirty(edit, draft); const [arch, setArch] = useState(false);
+  const path = usePath();
+  useEffect(() => { if (query(path).get("new") === "1" && w.canWrite) { setEdit(blank()); history.replaceState(null, "", "/materials"); } }, [path]); // eslint-disable-line
   const usedIn = (m: Material) => w.records.filter((r) => r.materialIds.includes(m.id));
   const rows = w.materials;
   const isNew = edit && !w.materials.some((m) => m.id === edit.id);
@@ -47,6 +49,8 @@ export function Materials() {
 
 export function Factories() {
   const w = useWs(); const [edit, setEdit] = useState<Factory | null>(null); const [draft, setDraft] = useState<EvidenceDraft>(emptyDraft()); useEffect(() => setDraft(emptyDraft()), [edit?.id]); const dirty = useDirty(edit, draft); const [arch, setArch] = useState(false);
+  const path = usePath();
+  useEffect(() => { if (query(path).get("new") === "1" && w.canWrite) { setEdit(blank()); history.replaceState(null, "", "/factories"); } }, [path]); // eslint-disable-line
   const rows = w.factories;
   const isNew = edit && !w.factories.some((f) => f.id === edit.id);
   const err = edit && (!edit.name.trim() ? "Name is required." : !edit.country.trim() ? "Country is required." : draftError(draft));

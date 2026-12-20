@@ -6,7 +6,8 @@ import { useWs } from "./common";
 import { navigate } from "@/lib/router";
 import { Button, Card, Chip, cn } from "@/components/ui/ui";
 import { approvalOf, canApprove, canPublish, checkRecord, claimStatus, evidenceStatus, isReady, needsReissue, readinessItems, recordStatus, daysFromNow, fmtDate, requestStatus } from "@/lib/rules";
-import { dismissChecklist, getSession } from "@/lib/store";
+import { dismissChecklist } from "@/lib/store";
+import { useSetup, type Step } from "@/lib/setup";
 
 const pctOf = (n: number, d: number) => (d ? Math.round((n / d) * 100) : 100);
 const ago = (iso: string) => {
@@ -35,7 +36,6 @@ function Mini({ pct }: { pct: number }) {
   return <svg viewBox="0 0 32 32" className="size-8 shrink-0 -rotate-90" aria-hidden><circle cx="16" cy="16" r={r} fill="none" stroke="#DDD2C4" strokeWidth="3.5" /><circle cx="16" cy="16" r={r} fill="none" stroke="#8A2338" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} /></svg>;
 }
 
-type Step = { short?: string; label: string; done: boolean; to: string; why: string; cta: string };
 
 /** The steps as a breadcrumb trail. The first unfinished step is marked as the current one. */
 function StepsTrail({ steps, dark }: { steps: Step[]; dark?: boolean }) {
@@ -159,16 +159,7 @@ export function Dashboard() {
     ...per.filter((x) => x.st.status === "ready").map((x) => ({ label: `${x.r.name} is ready to publish`, cta: canPublish(me.role) ? "Publish" : "Send for approval", to: `/products/${x.r.id}`, tone: "grey" as const })),
   ];
   const urgent = acts.filter((a) => a.tone !== "grey").length;
-  const steps: Step[] = [
-    { short: "Factory", label: "Add a factory", done: w.factories.some((f) => !f.archived), to: "/factories", why: "Every passport names the factory that made the product.", cta: "Add a factory" },
-    { short: "Material", label: "Add a material", done: w.materials.some((m) => !m.archived), to: "/materials", why: "List what your products are made of and where it comes from.", cta: "Add a material" },
-    { short: "Product", label: "Add a product", done: w.records.length > 0, to: "/products?new=1", why: "Create the product, or the batch, that the passport is for.", cta: "Add a product" },
-    { short: "Product ready", label: "Make a product ready", done: w.records.some((r) => isReady(r)), to: "/products", why: "Fill in the readiness checklist so nothing blocks publishing.", cta: "Open your products" },
-    { short: "Publish", label: "Publish a passport", done: w.passports.length > 0, to: "/products", why: "Publish to get a public page and a QR code for the product.", cta: "Open your products" },
-  ];
-  // A brand new workspace has nothing to report on, so it sees only the steps.
-  const firstTime = [w.factories, w.materials, w.artisans, w.evidence, w.claims, w.records, w.suppliers, w.requests, w.passports].every((l) => l.length === 0);
-  const complete = steps.every((s) => s.done) || getSession().dismissedChecklist?.[me.wsId ?? ""];
+  const { steps, complete, firstTime } = useSetup();
   const first = (me.user?.name ?? "").split(/\s+/)[0];
 
   const cols: { key: string; title: string; rows: typeof per; to: (x: (typeof per)[number]) => string }[] = [
