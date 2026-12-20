@@ -17,7 +17,7 @@ export function Packs() {
   const download = (file: string, name: string) => { const a = document.createElement("a"); a.href = file; a.download = `${name}.pdf`; a.click(); };
   return (
     <>
-      <PageHeader title="Compliance packs" subtitle="A frozen file built from named passport versions, for buyers, auditors and regulators. Kept for 30 days." />
+      <PageHeader title="Compliance packs" subtitle="A frozen file built from named passport versions for buyers and auditors. Kept 30 days." />
       <Card className="mb-6 p-6">
         <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Build a pack</h2><Chip tone="blue">{sel.length} selected</Chip></div>
         {published.length === 0 && drafts.length === 0 ? <Empty title="Nothing to include yet" body="Make a product ready or publish a passport, then include it in a pack." /> : (

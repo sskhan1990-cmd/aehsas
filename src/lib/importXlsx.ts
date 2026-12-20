@@ -308,3 +308,77 @@ export async function buildReport(rows: Row[], outcome: Record<string, string>):
   rows.forEach((r) => ws.addRow([r.sheet, r.row, r.label, outcome[r.key] ?? (r.status === "error" ? "Not imported (errors)" : "Not imported"), r.errors.join(" "), r.warnings.join(" "), r.note ?? ""]));
   const buf = await wb.xlsx.writeBuffer(); return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
+
+// ---------- any spreadsheet, matched by AI ----------
+export type Grid = { name: string; rows: string[][] }[];
+export interface MapSheet { source: string; target: SheetName | "skip"; headerRow: number; reason?: string; derived?: { row: number; to: string; value: string }[]; columns: { index: number; to: string; confidence: "high" | "medium" | "low"; valueMap?: Record<string, string> }[] }
+export interface MapResult { sheets: MapSheet[]; notes?: string[] }
+/** A yes or no column some sheets have to tell parts from raw materials. Rows marked Yes move to the Components tab. */
+export const IS_COMPONENT = "__isComponent";
+
+export async function readGrid(file: File): Promise<Grid> {
+  if (file.size > 5 * 1024 * 1024) throw new Error("This file is larger than 5 MB. Split it into smaller files.");
+  if (!/\.xlsx$/i.test(file.name)) throw new Error("Please upload an .xlsx file. In Excel, choose Save as and pick Excel Workbook.");
+  const ExcelJS = await xl(); const wb = new ExcelJS.Workbook();
+  try { await wb.xlsx.load(await file.arrayBuffer()); } catch { throw new Error("This file could not be read. Save it again as an Excel Workbook and retry."); }
+  const grid: Grid = [];
+  for (const ws of wb.worksheets as any[]) {
+    const rows: string[][] = []; const last = Math.min(ws.rowCount, 2001); const cols = Math.min(ws.columnCount, 40);
+    for (let r = 1; r <= last; r++) { const row: string[] = []; for (let c = 1; c <= cols; c++) row.push(txt(ws.getCell(r, c).value)); rows.push(row); }
+    if (rows.some((r) => r.some(Boolean))) grid.push({ name: ws.name, rows });
+  }
+  return grid;
+}
+
+const clip = (s: string) => (s.length > 60 ? `${s.slice(0, 60)}...` : s);
+/** What the AI sees of the upload. A preview and the distinct values per column, never the whole file. */
+export function gridPayload(grid: Grid) {
+  return grid.slice(0, 8).map((g) => {
+    const width = Math.max(...g.rows.map((r) => r.length), 0); const distinct: Record<number, string[]> = {};
+    for (let c = 0; c < width; c++) { const set = new Set<string>(); for (const r of g.rows) { const v = r[c]; if (v && set.size < 25) set.add(clip(v)); } distinct[c] = [...set]; }
+    const preview = g.rows.slice(0, 25).map((r) => { let e = r.length; while (e > 0 && !r[e - 1]) e--; return r.slice(0, e).map(clip); });
+    return { name: g.name, totalRows: g.rows.length, preview, distinct };
+  });
+}
+/** The columns the AI may choose from. Material and component detail columns are left out, they can be added by hand later. */
+export function targetsPayload() {
+  const slim = (s: SheetName) => COLS[s].filter((c) => !c.id.startsWith("f:") && !c.id.startsWith("c:")).map((c) => ({ id: c.id, header: c.header, required: !!c.required, options: c.options, hint: c.hint }));
+  const mat = slim("Materials"); mat.push({ id: IS_COMPONENT, header: "Is this a bought-in part such as a hinge? (Yes or No)", required: false, options: ["Yes", "No"], hint: "Only if the sheet lists raw materials and parts together." });
+  return { Products: slim("Products"), Materials: mat, Components: slim("Components"), Artisans: slim("Artisans") };
+}
+export const targetColumns = (t: SheetName) => { const c = COLS[t].filter((x) => !x.id.startsWith("f:") && !x.id.startsWith("c:")).map((x) => ({ id: x.id, header: x.header })); return t === "Materials" ? [...c, { id: IS_COMPONENT, header: "Is it a bought-in part?" }] : c; };
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export function applyMapping(grid: Grid, map: MapResult): ParsedSheet[] {
+  const out = new Map<SheetName, ParsedSheet>();
+  const sheet = (s: SheetName) => { let p = out.get(s); if (!p) { p = { sheet: s, rows: [], notes: [] }; out.set(s, p); } return p; };
+  for (const m of map.sheets) {
+    if (m.target === "skip" || !SHEETS.includes(m.target)) continue;
+    const g = grid.find((x) => x.name === m.source); if (!g) continue;
+    const target = sheet(m.target); const ok = new Set(COLS[m.target].map((c) => c.id)); if (m.target === "Materials") ok.add(IS_COMPONENT);
+    const used: { i: number; id: string; vm?: Record<string, string> }[] = []; const seen = new Set<string>();
+    for (const c of m.columns) {
+      if (!ok.has(c.to)) continue;
+      if (seen.has(c.to)) { target.notes.push(`Column ${c.index + 1} of "${m.source}" was not used because another column already fills the same field.`); continue; }
+      seen.add(c.to); used.push({ i: c.index, id: c.to, vm: c.valueMap });
+    }
+    const dv = new Map<string, string>(); const derivedIds = new Set<string>();
+    for (const d of m.derived ?? []) if (ok.has(d.to) && d.value) { dv.set(`${d.row}|${d.to}`, d.value); derivedIds.add(d.to); }
+    const missing = COLS[m.target].filter((c) => c.required && !seen.has(c.id) && !derivedIds.has(c.id)).map((c) => c.header);
+    if (missing.length) { target.fatal = `${m.source}: no column matches ${missing.join(", ")}. Choose one in the match list above.`; continue; }
+    const hr = Math.max(1, m.headerRow || 1); const derivedUsed = new Set<string>();
+    for (let r = hr; r < g.rows.length; r++) {
+      const v: Raw = {}; let any = false;
+      for (const u of used) {
+        let t = (g.rows[r][u.i] ?? "").trim(); if (!t) continue;
+        if (u.vm) { const hit = Object.entries(u.vm).find(([k]) => same(k, t)); if (hit) t = hit[1]; }
+        v[u.id] = t; any = true;
+      }
+      if (!any) continue;
+      for (const id of derivedIds) if (v[id] === undefined && dv.has(`${r + 1}|${id}`)) { v[id] = dv.get(`${r + 1}|${id}`)!; derivedUsed.add(id); }
+      if (v[IS_COMPONENT] !== undefined) { const comp = same(v[IS_COMPONENT], "yes"); delete v[IS_COMPONENT]; (comp ? sheet("Components") : target).rows.push({ row: r + 1, v }); } else target.rows.push({ row: r + 1, v });
+    }
+    for (const id of derivedUsed) target.notes.push(`AI worked out "${COLS[m.target].find((c) => c.id === id)?.header}" from each row in "${m.source}". Check those rows in the preview.`);
+  }
+  return [...out.values()];
+}

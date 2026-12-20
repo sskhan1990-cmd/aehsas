@@ -26,7 +26,7 @@ export function RequestsPage() {
     return s === "submitted" ? `Replied ${ago(r.submittedAt)}` : s === "accepted" ? `Accepted ${ago(r.decidedAt)}` : s === "opened" || s === "in_progress" ? `Opened ${ago(r.openedAt)}` : s === "expired" ? `Expired ${fmtDate(r.expiresAt)}` : s === "cancelled" ? "Cancelled" : s === "returned" ? "Sent back" : `Sent ${ago(r.createdAt)}`; };
   return (
     <>
-      <PageHeader title="Supplier requests" subtitle="Ask a supplier for a certificate or a missing detail. They get a link and answer in their own language, with no account." actions={<Button disabled={!w.canWrite} onClick={() => setAdding(true)}><Plus className="size-4" />Add request</Button>} />
+      <PageHeader title="Supplier requests" subtitle="Ask a supplier for a certificate or a missing detail. They answer by link, no account." actions={<Button disabled={!w.canWrite} onClick={() => setAdding(true)}><Plus className="size-4" />Add request</Button>} />
       <DataTable ariaLabel="Supplier requests" rows={rows} onRowClick={(r) => setOpenId(r.id)} initialSort={{ key: "st", dir: "asc" }}
         search={(r) => [r.supplierName, r.supplierEmail, ...r.items.map((i) => i.label)].join(" ")} searchPlaceholder="Search requests"
         filters={[{ key: "s", label: "Status", options: (Object.keys(REQ_STATUS_LABEL) as EffReqStatus[]).map((s) => ({ value: s, label: REQ_STATUS_LABEL[s] })), get: (r) => requestStatus(r) }]}

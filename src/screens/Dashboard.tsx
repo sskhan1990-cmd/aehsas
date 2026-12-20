@@ -136,11 +136,11 @@ export function Dashboard() {
   const lapsing = evidence.filter((e) => evidenceStatus(e) !== "valid");
   const per = records.map((r) => { const it = readinessItems(r, { factoryCount: w.factories.length }).filter((i) => !i.optional); return { r, items: it, pct: pctOf(it.filter((i) => i.ok).length, it.length), st: recordStatus(db, r) }; });
   const areas = [
-    { label: "Products", value: pctOf(per.reduce((a, x) => a + x.pct, 0), per.length * 100) },
-    { label: "Materials", value: pctOf(mats.filter((m) => m.kind && m.origin).length, mats.length) },
-    { label: "Evidence", value: pctOf(evidence.filter((e) => e.file && evidenceStatus(e) === "valid").length, evidence.length) },
-    { label: "Claims", value: pctOf(claims.filter((c) => claimStatus(c, db) === "backed").length, claims.length) },
-    { label: "Artisan consent", value: pctOf(arts.filter((a) => a.consent === "given").length, arts.length) },
+    { label: "Products", n: per.length, value: pctOf(per.reduce((a, x) => a + x.pct, 0), per.length * 100) },
+    { label: "Materials", n: mats.length, value: pctOf(mats.filter((m) => m.kind && m.origin).length, mats.length) },
+    { label: "Evidence", n: evidence.length, value: pctOf(evidence.filter((e) => e.file && evidenceStatus(e) === "valid").length, evidence.length) },
+    { label: "Claims", n: claims.length, value: pctOf(claims.filter((c) => claimStatus(c, db) === "backed").length, claims.length) },
+    { label: "Artisan consent", n: arts.length, value: pctOf(arts.filter((a) => a.consent === "given").length, arts.length) },
   ];
   const overall = Math.round(areas.reduce((a, x) => a + x.value, 0) / areas.length);
   const waitDays = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
@@ -181,7 +181,7 @@ export function Dashboard() {
   const exp30 = dated.filter((x) => x.d >= 0 && x.d <= 30).length, exp90 = dated.filter((x) => x.d >= 0 && x.d <= 90).length;
   const atRisk = claims.filter((c) => claimStatus(c, db) !== "backed");
   const blocked = per.filter((x) => x.st.status === "draft" || x.st.status === "ready").map((x) => { const stop = checkRecord(db, x.r).find((i) => i.level === "blocking"); const miss = x.items.filter((i) => !i.ok); return { x, reason: stop ? stop.text : miss.length ? `Missing ${miss.slice(0, 2).map((m) => m.label.toLowerCase()).join(" and ")}${miss.length > 2 ? ` and ${miss.length - 2} more` : ""}` : "" }; }).filter((b) => b.reason);
-  const ranked = [...areas].sort((a, b) => a.value - b.value);
+  const ranked = [...areas].sort((a, b) => (a.n === 0 ? 101 : a.value) - (b.n === 0 ? 101 : b.value));
   const ready = per.filter((x) => x.pct === 100 && x.st.status !== "revoked").length;
   const status = firstTime ? "Five short steps take you to your first live passport." : acts.length === 0 ? "Everything is up to date." : `${urgent === 0 ? "Nothing is urgent" : `${urgent} ${urgent === 1 ? "thing needs" : "things need"} you today`}${acts.length > urgent ? `${urgent === 0 ? "" : ","} ${acts.length - urgent} more ${acts.length - urgent === 1 ? "is" : "are"} ready to act on` : ""}.${next && next.d <= 60 ? ` Next expiry in ${next.d} days.` : ""}`;
 
@@ -236,7 +236,7 @@ export function Dashboard() {
         <Card>
           {head2("How complete your data is", "Share of records with every required field filled in. Lowest first.")}
           <ul className="divide-y divide-border border-t border-border">{ranked.map((a, i) => (
-            <li key={a.label} className="flex items-center justify-between gap-3 px-5 py-3 text-sm"><span>{a.label}{i === 0 && a.value < 100 && <span className="ml-2 text-xs font-medium text-warning">Fix next</span>}</span><span className="tnum font-medium">{a.value}%</span></li>))}</ul>
+            <li key={a.label} className="flex items-center justify-between gap-3 px-5 py-3 text-sm"><span>{a.label}{i === 0 && a.n > 0 && a.value < 100 && <span className="ml-2 text-xs font-medium text-warning">Fix next</span>}</span>{a.n === 0 ? <span className="text-muted-foreground">Nothing to measure yet</span> : <span className="tnum font-medium">{a.value}%</span>}</li>))}</ul>
         </Card>
       </div>
 

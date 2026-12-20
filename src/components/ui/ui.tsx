@@ -228,9 +228,12 @@ export function Avatar({ name, src, size = 36 }: { name: string; src?: string; s
 }
 
 export const PageHeader = ({ title, subtitle, actions, eyebrow }: { title: string; subtitle?: ReactNode; actions?: ReactNode; eyebrow?: null }) => (
-  <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-    <div><h1 className="flex min-h-10 items-center text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{title}</h1>{subtitle && <div className="max-w-2xl text-sm text-muted-foreground">{subtitle}</div>}</div>
-    {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+  <div className="mb-6">
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+      <h1 className="flex min-h-10 min-w-0 items-center text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{title}</h1>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+    <div className="min-h-5 max-w-3xl text-sm text-muted-foreground">{subtitle}</div>
   </div>
 );
 
@@ -379,7 +382,7 @@ export function Thumb({ src, name, size = 40 }: { src?: string; name: string; si
 
 export type FileDropText = { drop: string; replace: string; remove: string; file: string; image: string; tooLarge: string };
 const FILE_TEXT: FileDropText = { drop: "Drop a file or click to upload", replace: "Replace", remove: "Remove", file: "File attached", image: "Image attached", tooLarge: "File is too large. Keep it under 4 MB." };
-export function FileDrop({ label, accept, value, onChange, hint, text }: { label: string; accept: string; value?: string; onChange: (dataUrl: string | undefined) => void; hint?: string; text?: Partial<FileDropText> }) {
+export function FileDrop({ label, accept, value, onChange, onSource, hint, text }: { label: string; accept: string; value?: string; onChange: (dataUrl: string | undefined) => void; /** Gets a sharper copy of a photo (up to 1800px) for reading by AI. The stored copy stays small. */ onSource?: (dataUrl: string | undefined) => void; hint?: string; text?: Partial<FileDropText> }) {
   const tx = { ...FILE_TEXT, ...text };
   const id = useId();
   const read = (f?: File) => {
@@ -390,10 +393,11 @@ export function FileDrop({ label, accept, value, onChange, hint, text }: { label
       img.onload = () => {
         const s = Math.min(1, 640 / Math.max(img.width, img.height)); const c = document.createElement("canvas");
         c.width = img.width * s; c.height = img.height * s; c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+        if (onSource) { const k = Math.min(1, 1800 / Math.max(img.width, img.height)); const h = document.createElement("canvas"); h.width = img.width * k; h.height = img.height * k; h.getContext("2d")!.drawImage(img, 0, 0, h.width, h.height); onSource(h.toDataURL("image/jpeg", 0.85)); }
         onChange(c.toDataURL("image/jpeg", 0.82)); URL.revokeObjectURL(url);
       };
       img.src = url;
-    } else { const fr = new FileReader(); fr.onload = () => onChange(String(fr.result)); fr.readAsDataURL(f); }
+    } else { const fr = new FileReader(); fr.onload = () => { onSource?.(String(fr.result)); onChange(String(fr.result)); }; fr.readAsDataURL(f); }
   };
   return (
     <div className="space-y-1.5">
