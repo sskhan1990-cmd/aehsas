@@ -35,7 +35,7 @@ function Mini({ pct }: { pct: number }) {
   return <svg viewBox="0 0 32 32" className="size-8 shrink-0 -rotate-90" aria-hidden><circle cx="16" cy="16" r={r} fill="none" stroke="#DDD2C4" strokeWidth="3.5" /><circle cx="16" cy="16" r={r} fill="none" stroke="#8A2338" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} /></svg>;
 }
 
-type Step = { label: string; done: boolean; to: string; why: string; cta: string };
+type Step = { short?: string; label: string; done: boolean; to: string; why: string; cta: string };
 
 /** The steps as a breadcrumb trail. The first unfinished step is marked as the current one. */
 function StepsTrail({ steps, dark }: { steps: Step[]; dark?: boolean }) {
@@ -51,7 +51,7 @@ function StepsTrail({ steps, dark }: { steps: Step[]; dark?: boolean }) {
               <span aria-hidden className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
                 s.done ? (dark ? "bg-white/20 text-white" : "bg-success-soft text-success") : i === cur ? (dark ? "bg-foreground text-white" : "bg-white/20 text-white") : (dark ? "border border-white/40" : "border border-border"))}>
                 {s.done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}</span>
-              <span className={cn(s.done && "line-through decoration-1")}>{s.label}<span className="sr-only">{s.done ? ", done" : i === cur ? ", current step" : ", to do"}</span></span>
+              <span className={cn(s.done && "line-through decoration-1")}><span aria-hidden>{s.short ?? s.label}</span><span className="sr-only">{s.label}{s.done ? ", done" : i === cur ? ", current step" : ", to do"}</span></span>
             </button>
             {i < steps.length - 1 && <ChevronRight aria-hidden className={cn("mx-0.5 size-4 shrink-0", dark ? "text-white/40" : "text-muted-foreground/60")} />}
           </li>))}
@@ -160,11 +160,11 @@ export function Dashboard() {
   ];
   const urgent = acts.filter((a) => a.tone !== "grey").length;
   const steps: Step[] = [
-    { label: "Add a factory", done: w.factories.some((f) => !f.archived), to: "/factories", why: "Every passport names the factory that made the product.", cta: "Add a factory" },
-    { label: "Add a material", done: w.materials.some((m) => !m.archived), to: "/materials", why: "List what your products are made of and where it comes from.", cta: "Add a material" },
-    { label: "Add a product", done: w.records.length > 0, to: "/products?new=1", why: "Create the product, or the batch, that the passport is for.", cta: "Add a product" },
-    { label: "Make a product ready", done: w.records.some((r) => isReady(r)), to: "/products", why: "Fill in the readiness checklist so nothing blocks publishing.", cta: "Open your products" },
-    { label: "Publish a passport", done: w.passports.length > 0, to: "/products", why: "Publish to get a public page and a QR code for the product.", cta: "Open your products" },
+    { short: "Factory", label: "Add a factory", done: w.factories.some((f) => !f.archived), to: "/factories", why: "Every passport names the factory that made the product.", cta: "Add a factory" },
+    { short: "Material", label: "Add a material", done: w.materials.some((m) => !m.archived), to: "/materials", why: "List what your products are made of and where it comes from.", cta: "Add a material" },
+    { short: "Product", label: "Add a product", done: w.records.length > 0, to: "/products?new=1", why: "Create the product, or the batch, that the passport is for.", cta: "Add a product" },
+    { short: "Product ready", label: "Make a product ready", done: w.records.some((r) => isReady(r)), to: "/products", why: "Fill in the readiness checklist so nothing blocks publishing.", cta: "Open your products" },
+    { short: "Publish", label: "Publish a passport", done: w.passports.length > 0, to: "/products", why: "Publish to get a public page and a QR code for the product.", cta: "Open your products" },
   ];
   // A brand new workspace has nothing to report on, so it sees only the steps.
   const firstTime = [w.factories, w.materials, w.artisans, w.evidence, w.claims, w.records, w.suppliers, w.requests, w.passports].every((l) => l.length === 0);
