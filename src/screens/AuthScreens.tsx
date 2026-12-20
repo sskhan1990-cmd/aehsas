@@ -1,4 +1,6 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Check, Circle } from "lucide-react";
+import { passwordRules } from "@/lib/passwordRules";
 import { navigate } from "@/lib/router";
 import { Button, Checkbox, Field, Input, Select } from "@/components/ui/ui";
 import { AuthLayout } from "@/screens/Login";
@@ -16,11 +18,39 @@ const Title = ({ title, body }: { title: string; body?: string }) => (
 );
 const LinkBtn = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => <button type="button" className="font-medium text-primary hover:underline" onClick={onClick}>{children}</button>;
 
-function PasswordField({ label = "Password", value, onChange, error, autoComplete = "new-password" }: { label?: string; value: string; onChange: (v: string) => void; error?: string; autoComplete?: string }) {
-  const [show, setShow] = useState(false);
+/** The requirement list. Each line shows a tick once it is met, and says so in words too. */
+function PasswordChecklist({ id, value, email }: { id: string; value: string; email: string }) {
+  const rules = passwordRules(value, email);
+  const done = rules.filter((r) => r.met).length;
+  const last = useRef(done);
+  const [say, setSay] = useState("");
+  useEffect(() => {
+    if (last.current === done) return;
+    last.current = done;
+    setSay(done === rules.length ? "All password requirements met." : `${done} of ${rules.length} password requirements met.`);
+  }, [done, rules.length]);
   return (
-    <div className="space-y-2">
-      <Field label={label} hint={error ? undefined : "At least 10 characters."} error={error}>{(a) => <Input {...a} type={show ? "text" : "password"} autoComplete={autoComplete} value={value} onChange={(e) => onChange(e.target.value)} />}</Field>
+    <>
+      <ul id={id} aria-label="Password requirements" className="space-y-1.5 text-sm">
+        {rules.map((r) => (
+          <li key={r.id} className={`flex items-center gap-2 ${r.met ? "text-success" : "text-muted-foreground"}`}>
+            {r.met ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={2.5} /> : <Circle aria-hidden className="size-4 shrink-0" />}
+            <span>{r.label}<span className="sr-only">{r.met ? ", met" : ", not met yet"}</span></span>
+          </li>
+        ))}
+      </ul>
+      <p role="status" className="sr-only">{say}</p>
+    </>
+  );
+}
+
+function PasswordField({ label = "Password", value, onChange, error, email = "", autoComplete = "new-password" }: { label?: string; value: string; onChange: (v: string) => void; error?: string; email?: string; autoComplete?: string }) {
+  const [show, setShow] = useState(false);
+  const listId = useId();
+  return (
+    <div className="space-y-3">
+      <Field label={label} error={error}>{(a) => <Input {...a} aria-describedby={[a["aria-describedby"], listId].filter(Boolean).join(" ")} type={show ? "text" : "password"} autoComplete={autoComplete} value={value} onChange={(e) => onChange(e.target.value)} />}</Field>
+      <PasswordChecklist id={listId} value={value} email={email} />
       <Checkbox checked={show} onChange={setShow} label="Show password" />
     </div>
   );
@@ -50,7 +80,7 @@ export function ResetPassword() {
     <AuthLayout>
       <form onSubmit={submit} noValidate>
         <Title title={auth.invited ? "Welcome to AEhsas" : "Choose a new password"} body={auth.invited ? `Choose a password for ${auth.email}. You will set up your company next.` : undefined} />
-        <div className="mt-8"><PasswordField label={auth.invited ? "Password" : "New password"} value={pw} onChange={setPw} error={err} /></div>
+        <div className="mt-8"><PasswordField label={auth.invited ? "Password" : "New password"} value={pw} onChange={(v) => { setPw(v); if (err) setErr(""); }} error={err} email={auth.email} /></div>
         <Button type="submit" className="mt-6 w-full" disabled={busy || !pw}>{busy ? "Saving" : "Save password"}</Button>
       </form>
     </AuthLayout>

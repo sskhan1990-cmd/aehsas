@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { landingType, supabase } from "./supabase";
 import { applyAuth, clearAuth } from "./store";
+import { passwordProblem } from "./passwordRules";
 import type { Role, WsState } from "./types";
 
 export type Invite = { id: string; workspaceName: string; role: Role };
@@ -83,7 +84,8 @@ export async function forgotPassword(email: string): Promise<void> {
 }
 
 export async function setNewPassword(password: string): Promise<string | null> {
-  if (password.length < 10) return "Use at least 10 characters for your password.";
+  const problem = passwordProblem(password, info.email);
+  if (problem) return problem;
   const { error } = await sb().auth.updateUser({ password });
   if (error) return friendly(error.message);
   recovery = false; set({ invited: false }); await refresh(); return null;
