@@ -4,12 +4,13 @@ import { toast } from "sonner";
 import { useWs } from "./common";
 import { buildPack } from "@/lib/store";
 import { query, usePath } from "@/lib/router";
-import { fmtDate, latest, daysFromNow } from "@/lib/rules";
+import { fmtDate, isReady, latest, daysFromNow } from "@/lib/rules";
 import { Button, Card, Checkbox, Chip, DataTable, Empty, PageHeader, optionsOf } from "@/components/ui/ui";
 
 export function Packs() {
   const w = useWs(); const path = usePath();
   const published = w.passports.filter((p) => p.status === "published");
+  const drafts = w.records.filter((r) => !r.archived && isReady(r) && !w.passports.some((x) => x.recordId === r.id && x.status === "published"));
   const [sel, setSel] = useState<string[]>([]); const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   useEffect(() => { const s = query(path).get("select"); if (s) setSel(s.split(",").filter((id) => published.some((p) => p.id === id))); }, [path]); // eslint-disable-line
   const build = async () => { setBusy(true); setErr(""); const r = await buildPack(sel); setBusy(false); if (r.ok) { toast.success("Compliance pack built"); setSel([]); } else setErr(r.error ?? "Build failed"); };
@@ -19,11 +20,13 @@ export function Packs() {
       <PageHeader title="Compliance packs" subtitle="A frozen file built from named passport versions, for buyers, auditors and regulators. Kept for 30 days." />
       <Card className="mb-6 p-6">
         <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Build a pack</h2><Chip tone="blue">{sel.length} selected</Chip></div>
-        {published.length === 0 ? <Empty title="No published passports yet" body="Publish a passport first, then include it in a pack." /> : (
+        {published.length === 0 && drafts.length === 0 ? <Empty title="Nothing to include yet" body="Make a product ready or publish a passport, then include it in a pack." /> : (
           <div className="mt-4 space-y-2">
             {published.map((p) => (
               <div key={p.id} className="flex items-center justify-between rounded-xl border border-border px-4 py-3"><Checkbox checked={sel.includes(p.id)} disabled={!w.canWrite} onChange={(v) => setSel((s) => (v ? [...s, p.id] : s.filter((x) => x !== p.id)))} label={<span><b>{w.db.records.find((r) => r.id === p.recordId)?.name}</b> <span className="mono text-xs text-muted-foreground">{p.id}</span></span>} /><Chip>Version {latest(p).n}</Chip></div>
             ))}
+            {drafts.length > 0 && <p className="pt-3 text-sm font-semibold">Ready drafts, not public <span className="font-normal text-muted-foreground">Marked as drafts in the file. Good for a tender or a retailer before you publish.</span></p>}
+            {drafts.map((r) => <div key={r.id} className="flex items-center justify-between rounded-xl border border-border px-4 py-3"><Checkbox checked={sel.includes(`draft:${r.id}`)} disabled={!w.canWrite} onChange={(v) => setSel((s) => (v ? [...s, `draft:${r.id}`] : s.filter((x) => x !== `draft:${r.id}`)))} label={<span><b>{r.name}</b> <span className="mono text-xs text-muted-foreground">{r.code}{r.batchCode ? `, batch ${r.batchCode}` : ""}</span></span>} /><Chip tone="grey">Draft</Chip></div>)}
             {err && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl bg-destructive-soft px-4 py-3 text-sm font-medium text-destructive"><span>{err}</span><Button variant="outline" onClick={build}>Retry</Button></div>}
             <div className="pt-2"><Button disabled={!sel.length || busy || !w.canWrite} onClick={build}><PackageCheck className="size-4" />{busy ? "Building" : "Build pack"}</Button></div>
           </div>

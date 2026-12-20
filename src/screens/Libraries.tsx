@@ -4,7 +4,7 @@ import { Archive, Plus, RotateCcw, Upload } from "lucide-react";
 import { useWs } from "./common";
 import { navigate } from "@/lib/router";
 import { archive, newId, restore, save } from "@/lib/store";
-import { FACTORY_ROLES, factoryRoles, fmtDate, nowIso } from "@/lib/rules";
+import { FACTORY_ROLES, canPublish, factoryRoles, fmtDate, nowIso } from "@/lib/rules";
 import type { Factory, Material } from "@/lib/types";
 import { MaterialClass, MaterialDetails, MaterialUse } from "./MaterialFields";
 import { compositionError } from "@/lib/rules";
@@ -35,6 +35,8 @@ export function Materials() {
           <MaterialDetails type={edit.type} disabled={!w.canWrite} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
           <MaterialUse disabled={!w.canWrite} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
           {!isNew && <div><p className="text-sm font-medium">Used in</p><div className="mt-2 flex flex-wrap gap-2">{usedIn(edit).length ? usedIn(edit).map((r) => <Chip key={r.id} tone="blue" className="normal-case tracking-normal">{r.name}</Chip>) : <p className="text-sm text-muted-foreground">Not used yet.</p>}</div></div>}
+          {(edit.facts?.mill || edit.facts?.supplier || edit.type === "component") && <div className="rounded-2xl border border-border p-4"><Checkbox disabled={!w.canWrite || !canPublish(w.me.role)} checked={!!edit.shareSupplier} onChange={(v) => setEdit({ ...edit, shareSupplier: v })} label="Show the supplier or mill name on public passports" />
+            <p className="mt-1.5 pl-7 text-xs text-muted-foreground">{canPublish(w.me.role) ? "Off by default. Material, composition and origin stay public either way." : "Only an Owner or Editor can approve this. Until then, the supplier name stays internal."}</p></div>}
           {isNew ? <EvidenceDraftEditor kind="material" value={draft} onChange={setDraft} /> : <LinkedEvidence kind="material" id={edit.id} bare />}
         </>}
       </Drawer>
@@ -64,6 +66,8 @@ export function Factories() {
           <Field label="Contact">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.contact} onChange={(e) => setEdit({ ...edit, contact: e.target.value })} />}</Field>
           <fieldset className="space-y-2"><legend className="text-sm font-medium">Roles <span className="font-normal text-muted-foreground">(tick every job this factory does)</span></legend>
             <div className="grid gap-1.5 sm:grid-cols-2">{[...FACTORY_ROLES, ...factoryRoles(edit).filter((r) => !FACTORY_ROLES.includes(r))].map((r) => <Checkbox key={r} disabled={!w.canWrite} checked={factoryRoles(edit).includes(r)} onChange={(v) => { const cur = factoryRoles(edit); const next = v ? [...cur, r] : cur.filter((x) => x !== r); setEdit({ ...edit, roles: next, role: next.join(", ") }); }} label={r} />)}</div></fieldset>
+          <div className="rounded-2xl border border-border p-4"><Checkbox disabled={!w.canWrite || !canPublish(w.me.role)} checked={!!edit.shareName} onChange={(v) => setEdit({ ...edit, shareName: v })} label="Show this factory's name on public passports" />
+            <p className="mt-1.5 pl-7 text-xs text-muted-foreground">{canPublish(w.me.role) ? "Off by default. Passports then say only that the factory name is not shared, and show its country." : "Only an Owner or Editor can approve this. Until then, passports show the country only."}</p></div>
           {isNew ? <EvidenceDraftEditor kind="factory" value={draft} onChange={setDraft} /> : <LinkedEvidence kind="factory" id={edit.id} bare />}
         </>}
       </Drawer>

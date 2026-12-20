@@ -4,14 +4,14 @@ export type Assurance = "supplier" | "reviewed" | "independent";
 
 export interface User { id: string; name: string; email: string; role: Role; wsId: string | null; platformAdmin?: boolean; lastSignIn: string; disabled?: boolean }
 export interface Workspace { id: string; name: string; country: string; address: string; state: WsState; trialEnds: string; createdAt: string; lastActive: string; note?: string; customKinds?: { material: string[]; component: string[] }; hiddenKinds?: string[]; requireApproval?: boolean }
-export interface Factory { id: string; wsId: string; name: string; country: string; address: string; contact: string; role: string; roles?: string[]; archived?: boolean }
+export interface Factory { id: string; wsId: string; name: string; country: string; address: string; contact: string; role: string; roles?: string[]; /** Owner approved: the name may appear on public passports. */ shareName?: boolean; archived?: boolean }
 export interface Artisan {
   id: string; wsId: string; publicName: string; code: string; role: string; factoryId: string; story: string;
   photo?: string; video?: string; idCard?: boolean; consentForm?: boolean;
   consent: "given" | "withdrawn" | "none"; visibility: "name" | "photo" | "all";
   archived?: boolean; archivedAt?: string;
 }
-export interface Material { id: string; wsId: string; name: string; type: "material" | "component"; origin: string; composition?: string; kind?: string; kindOther?: string; facts?: Record<string, string>; care?: string; recycling?: string; repair?: string; disassembly?: string; archived?: boolean; updatedAt: string }
+export interface Material { id: string; wsId: string; shareSupplier?: boolean; name: string; type: "material" | "component"; origin: string; composition?: string; kind?: string; kindOther?: string; facts?: Record<string, string>; care?: string; recycling?: string; repair?: string; disassembly?: string; archived?: boolean; updatedAt: string }
 export interface Evidence {
   id: string; wsId: string; name: string; type: string; assurance: Assurance; issuer: string; reportNo: string;
   validUntil: string; visibility?: "public" | "internal"; factoryIds?: string[]; recordIds?: string[]; materialIds?: string[]; file?: string; fileName?: string; reviewedBy?: string; reviewedRole?: string; reviewedAt?: string; archived?: boolean; updatedAt: string;
@@ -21,7 +21,7 @@ export interface ProductRecord {
   id: string; wsId: string; kind: "product" | "batch"; name: string; category: string; code: string; productionDate: string;
   dimensions: string; weight: string; factoryId: string; materialIds: string[]; substances: "" | "none" | "present"; substancesNote: string;
   care: string; recycling: string; repair: string; disassembly: string; quantity: string; batchCode: string;
-  artisanIds: string[]; notes: string; image?: string; gtin?: string; archived?: boolean; updatedAt: string;
+  artisanIds: string[]; notes: string; image?: string; gtin?: string; parentId?: string; archived?: boolean; updatedAt: string;
 }
 export interface Snapshot {
   org: string; name: string; category: string; code: string; kind: "product" | "batch"; productionDate: string; dimensions: string; weight: string;

@@ -1,8 +1,8 @@
 import { PLACEHOLDER_PHOTOS } from "./placeholders";
 import { useSyncExternalStore } from "react";
-import type { Approval, Artisan, AuditEntry, DB, Evidence, Material, Pack, ProductRecord, ReqLang, RequestItem, Role, Session, Supplier, SupplierRequest, User, WsState } from "./types";
+import type { Approval, Passport, Artisan, AuditEntry, DB, Evidence, Material, Pack, ProductRecord, ReqLang, RequestItem, Role, Session, Supplier, SupplierRequest, User, WsState } from "./types";
 import { seed, seedRequests, seedSuppliers } from "./sample";
-import { REQ_DOC_TYPES, approvalOf, canApprove, snapHash, addDays, blocking, buildSnapshot, canManage, canPublish, diffSnapshots, hashDiff, isReady, latest, nextPassportId, nowIso, passportDiff, recordStatus, suggestCode, uid, writable } from "./rules";
+import { REQ_DOC_TYPES, approvalOf, canApprove, snapHash, addDays, blocking, buildSnapshot, canManage, canPublish, diffSnapshots, hashDiff, isReady, latest, nextPassportId, nowIso, passportDiff, recordStatus, suggestCode, codeForKind, uid, writable } from "./rules";
 import { toast } from "sonner";
 import { CUSTOM, kindsFor } from "./materialKinds";
 import { buildPackPdf } from "./pdf";
@@ -28,6 +28,9 @@ try { // one-off: give the demo products their stand-in photos, once, without to
 } catch { /* ignore */ }
 db = { ...db, approvals: db.approvals ?? [], requests: db.requests ?? (db.workspaces.some((w) => w.id === "ws_oak") ? seedRequests() : []), suppliers: db.suppliers ?? (db.workspaces.some((w) => w.id === "ws_oak") ? seedSuppliers() : []), users: db.users.map((u) => ((u.role as string) === "admin" ? { ...u, role: "editor" as Role } : (u.role as string) === "viewer" ? { ...u, role: "contributor" as Role } : u)) };
 db = { ...db, requests: (db.requests ?? []).map((r) => (r.supplierId ? r : { ...r, supplierId: (db.suppliers ?? []).find((x) => x.wsId === r.wsId && x.email.toLowerCase() === r.supplierEmail.toLowerCase())?.id })) };
+// Older demo data used FRN- codes. Products are PR- and batches are BT-, in the records and in their frozen passport versions.
+const reCode = (c: string, kind: string) => (/^FRN-/i.test(c) ? `${kind === "batch" ? "BT" : "PR"}-${c.slice(4)}` : c);
+db = { ...db, records: db.records.map((r) => ({ ...r, code: reCode(r.code, r.kind) })), passports: db.passports.map((p) => ({ ...p, versions: p.versions.map((v) => ({ ...v, snapshot: { ...v.snapshot, code: reCode(v.snapshot.code, v.snapshot.kind) } })) })) };
 let session: Session = load(SES_KEY, () => ({ userId: null, wsId: null, viewAs: null }));
 const subs = new Set<() => void>();
 function persist() {
@@ -76,9 +79,13 @@ export function save<K extends Table>(table: K, item: DB[K][number], label: stri
   if (!canWrite()) return false;
   const list = db[table] as any[];
   const exists = list.some((x) => x.id === (item as any).id);
-  const stamped = "updatedAt" in (item as object) ? { ...item, updatedAt: nowIso() } : item;
-  patch({ [table]: exists ? list.map((x) => (x.id === (item as any).id ? stamped : x)) : [stamped, ...list] } as Partial<DB>);
-  if (!opts?.silent) audit(exists ? `Edited ${label}` : `Created ${label}`, (item as any).name ?? (item as any).publicName ?? (item as any).statement ?? "");
+  let it: any = item;
+  if ((table === "factories" || table === "materials") && !canPublish(whoAmI().role)) { // only an Owner or Editor can approve showing a supplier name publicly
+    const key = table === "factories" ? "shareName" : "shareSupplier"; const old = (list.find((x) => x.id === it.id) ?? {})[key]; if (!!it[key] !== !!old) it = { ...it, [key]: old };
+  }
+  const stamped = "updatedAt" in (it as object) ? { ...it, updatedAt: nowIso() } : it;
+  patch({ [table]: exists ? list.map((x) => (x.id === it.id ? stamped : x)) : [stamped, ...list] } as Partial<DB>);
+  if (!opts?.silent) audit(exists ? `Edited ${label}` : `Created ${label}`, table === "records" ? `${it.name} (${it.code}${it.batchCode ? `, batch ${it.batchCode}` : ""})` : it.name ?? it.publicName ?? it.statement ?? "");
   emit();
   return true;
 }
@@ -103,7 +110,7 @@ export function createRecord(kind: "product" | "batch", name: string, category: 
   if (!canWrite()) return null;
   const me = whoAmI();
   const r: ProductRecord = {
-    id: uid("r"), wsId: me.wsId!, kind, name, category, code: suggestCode(name, db.records.map((x) => x.code)), productionDate: "", dimensions: "", weight: "",
+    id: uid("r"), wsId: me.wsId!, kind, name, category, code: suggestCode(name, db.records.map((x) => x.code), kind), productionDate: "", dimensions: "", weight: "",
     factoryId: "", materialIds: [], substances: "", substancesNote: "", care: "", recycling: "", repair: "", disassembly: "", quantity: "", batchCode: "",
     artisanIds: [], notes: "", updatedAt: nowIso(),
   };
@@ -116,9 +123,19 @@ export function createRecord(kind: "product" | "batch", name: string, category: 
 export function duplicateRecord(id: string): string | null {
   if (!canWrite()) return null;
   const src = db.records.find((r) => r.id === id && r.wsId === whoAmI().wsId); if (!src) return null;
-  const copy: ProductRecord = { ...src, id: uid("r"), name: `${src.name} (copy)`, code: suggestCode(src.name, db.records.map((x) => x.code)), gtin: undefined, archived: false, materialIds: [...src.materialIds], artisanIds: [...src.artisanIds], updatedAt: nowIso() };
+  const copy: ProductRecord = { ...src, id: uid("r"), name: `${src.name} (copy)`, code: suggestCode(src.name, db.records.map((x) => x.code), src.kind), gtin: undefined, parentId: src.parentId, archived: false, materialIds: [...src.materialIds], artisanIds: [...src.artisanIds], updatedAt: nowIso() };
   patch({ records: [copy, ...db.records] });
   audit("Duplicated " + src.kind, src.name); emit();
+  return copy.id;
+}
+
+/** A batch made from a product. Same ending on the code, new prefix. Everything else is copied, the batch details are left empty. */
+export function createBatchFrom(id: string): string | null {
+  if (!canWrite()) return null;
+  const src = db.records.find((r) => r.id === id && r.wsId === whoAmI().wsId); if (!src) return null;
+  const copy: ProductRecord = { ...src, id: uid("r"), kind: "batch", parentId: src.id, code: codeForKind(src.code, "batch", db.records.map((x) => x.code)), batchCode: "", quantity: "", productionDate: "", archived: false, materialIds: [...src.materialIds], artisanIds: [...src.artisanIds], updatedAt: nowIso() };
+  patch({ records: [copy, ...db.records] });
+  audit("Made batch from product", `${src.name} (${src.code} to ${copy.code})`); emit();
   return copy.id;
 }
 
@@ -139,7 +156,7 @@ export function linkEvidence(evidenceId: string, kind: "factory" | "record" | "m
   audit(on ? "Linked evidence" : "Unlinked evidence", e.name); emit(); return true;
 }
 
-export function codeTaken(code: string, exceptId: string) {
+export function codeTaken(code: string, exceptId: string, _rec?: unknown) {
   return db.records.some((r) => r.id !== exceptId && r.code.trim().toLowerCase() === code.trim().toLowerCase());
 }
 
@@ -202,11 +219,15 @@ export function artisanPassports(a: Artisan) {
   return db.records.filter((r) => r.artisanIds.includes(a.id)).map((r) => recordStatus(db, r).passport).filter(Boolean);
 }
 
-export async function buildPack(passportIds: string[]): Promise<{ ok: boolean; error?: string }> {
+export async function buildPack(ids: string[]): Promise<{ ok: boolean; error?: string }> {
   if (!canWrite()) return { ok: false, error: "Not allowed" };
   const me = whoAmI();
-  const ps = db.passports.filter((p) => passportIds.includes(p.id) && p.status === "published");
-  if (!ps.length) return { ok: false, error: "Choose at least one published passport." };
+  const real = db.passports.filter((p) => ids.includes(p.id) && p.status === "published");
+  // Ready drafts can go in a pack too, so a tender or a retailer can be answered before anything is public. They are marked as drafts.
+  const drafts = db.records.filter((r) => ids.includes(`draft:${r.id}`) && r.wsId === me.wsId && isReady(r)).map((r): Passport => ({ id: `DRAFT-${r.code}${r.batchCode ? `-${r.batchCode}` : ""}`, wsId: r.wsId, recordId: r.id, status: "published", views: 0,
+    versions: [{ n: 0, publishedAt: nowIso(), signerName: me.user?.name ?? "", signerRole: me.role, declaration: "DRAFT. Not published. Prepared for private sharing only.", snapshot: buildSnapshot(db, r) }] }));
+  const ps = [...real, ...drafts];
+  if (!ps.length) return { ok: false, error: "Choose at least one passport or ready draft." };
   try {
     const file = await buildPackPdf(db, ps, me.ws?.name ?? "", me.user?.name ?? "");
     const pack: Pack = {

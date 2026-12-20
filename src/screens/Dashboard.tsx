@@ -48,7 +48,7 @@ export function Dashboard() {
   const published = w.passports.filter((p) => p.status === "published");
   const reissue = published.filter((p) => needsReissue(db, p));
   const lapsing = evidence.filter((e) => evidenceStatus(e) !== "valid");
-  const per = records.map((r) => { const it = readinessItems(r, { factoryCount: w.factories.length }); return { r, items: it, pct: pctOf(it.filter((i) => i.ok).length, it.length), st: recordStatus(db, r) }; });
+  const per = records.map((r) => { const it = readinessItems(r, { factoryCount: w.factories.length }).filter((i) => !i.optional); return { r, items: it, pct: pctOf(it.filter((i) => i.ok).length, it.length), st: recordStatus(db, r) }; });
   const areas = [
     { label: "Products", value: pctOf(per.reduce((a, x) => a + x.pct, 0), per.length * 100) },
     { label: "Materials", value: pctOf(mats.filter((m) => m.kind && m.origin).length, mats.length) },
@@ -104,7 +104,7 @@ export function Dashboard() {
   const blocked = per.filter((x) => x.st.status === "draft" || x.st.status === "ready").map((x) => { const stop = checkRecord(db, x.r).find((i) => i.level === "blocking"); const miss = x.items.filter((i) => !i.ok); return { x, reason: stop ? stop.text : miss.length ? `Missing ${miss.slice(0, 2).map((m) => m.label.toLowerCase()).join(" and ")}${miss.length > 2 ? ` and ${miss.length - 2} more` : ""}` : "" }; }).filter((b) => b.reason);
   const ranked = [...areas].sort((a, b) => a.value - b.value);
   const ready = per.filter((x) => x.pct === 100 && x.st.status !== "revoked").length;
-  const status = urgent === 0 ? "Everything is up to date." : `${urgent} ${urgent === 1 ? "thing needs" : "things need"} you today.${next && next.d <= 60 ? ` Next expiry in ${next.d} days.` : ""}`;
+  const status = acts.length === 0 ? "Everything is up to date." : `${urgent === 0 ? "Nothing is urgent" : `${urgent} ${urgent === 1 ? "thing needs" : "things need"} you today`}${acts.length > urgent ? `${urgent === 0 ? "" : ","} ${acts.length - urgent} more ${acts.length - urgent === 1 ? "is" : "are"} ready to act on` : ""}.${next && next.d <= 60 ? ` Next expiry in ${next.d} days.` : ""}`;
 
   const Tile = ({ label, value, sub, to, tone }: { label: string; value: string; sub: string; to: string; tone?: "warn" }) => (
     <button onClick={() => navigate(to)} className="group flex flex-col rounded-2xl border border-border bg-card p-5 text-left transition-colors hover:border-foreground/40">

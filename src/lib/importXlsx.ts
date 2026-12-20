@@ -1,6 +1,6 @@
 import type { Artisan, Material, ProductRecord } from "./types";
 import { COMPONENT_KINDS, MATERIAL_KINDS, fieldsOf, kindDef, kindLabel, pruneFacts, type KindDef } from "./materialKinds";
-import { gtinError, nowIso, suggestCode } from "./rules";
+import { gtinError, nowIso, qtyValid, suggestCode } from "./rules";
 import { newId } from "./store";
 
 export type SheetName = "Products" | "Materials" | "Components" | "Artisans";
@@ -268,6 +268,7 @@ export function validate(parsed: ParsedSheet[], ex: Existing): Row[] {
       let substances: "" | "none" | "present" = ""; if (v.substances) { const o = pick(v.substances, SUBST); if (!o) errors.push(`Substances of concern must be ${SUBST.join(" or ")}.`); else substances = o === "Present" ? "present" : "none"; }
       if (substances === "present" && !v.substancesNote) warnings.push("Substances are present but none are named. Add this before publishing.");
       if (v.gtin) { const ge = gtinError(v.gtin); if (ge) errors.push(`GTIN "${v.gtin}". ${ge}`); }
+      if (v.quantity && !qtyValid(v.quantity)) errors.push(`Quantity "${v.quantity}" must be a whole number above zero.`);
       if (kind === "batch" && !v.batchCode) warnings.push("Type is Batch but there is no batch code. Add it before publishing.");
       if (code && seen.has(code.toLowerCase())) errors.push(`Code appears twice in this tab (first on row ${seen.get(code.toLowerCase())}).`); else if (code) seen.set(code.toLowerCase(), row);
       const existing = code ? ex.records.find((r) => eq(r.code, code)) : undefined; void taken;

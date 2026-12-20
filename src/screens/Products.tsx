@@ -3,8 +3,8 @@ import { X, Check, ExternalLink, LayoutGrid, List, Lock, Package, Plus, Rocket, 
 import { toast } from "sonner";
 import { useWs, RecordChip } from "./common";
 import { navigate, query, setLeaveGuard, usePath } from "@/lib/router";
-import { archive, codeTaken, createRecord, duplicateRecord, newId, publish, save } from "@/lib/store";
-import { canPublish, gtinError, applyMaterialsToProduct, checkRecord, CATEGORIES, DECLARATION, fmtDate, guidanceRequired, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
+import { archive, codeTaken, createRecord, createBatchFrom, duplicateRecord, newId, publish, save } from "@/lib/store";
+import { canPublish, codeForKind, qtyValid, gtinError, applyMaterialsToProduct, checkRecord, CATEGORIES, DECLARATION, fmtDate, guidanceRequired, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
 import type { ProductRecord } from "@/lib/types";
 import { LinkedEvidence } from "./LinkedEvidence";
 import { kindLabel } from "@/lib/materialKinds";
@@ -15,7 +15,7 @@ import { MaterialPicker, ArtisanPicker } from "./pickers";
 
 type Filter = "all" | "draft" | "ready" | "published" | "reissue";
 
-const pctReady = (r: ProductRecord, n: number) => { const it = readinessItems(r, { factoryCount: n }); return Math.round((it.filter((i) => i.ok).length / it.length) * 100); };
+const pctReady = (r: ProductRecord, n: number) => { const it = readinessItems(r, { factoryCount: n }).filter((i) => !i.optional); return Math.round((it.filter((i) => i.ok).length / it.length) * 100); };
 const STATUS_TONE = { draft: "grey", ready: "outlineGreen", published: "navy", revoked: "red" } as const;
 
 export function Products() {
@@ -87,13 +87,13 @@ function AddRecord({ open, onClose }: { open: boolean; onClose: () => void }) {
   useEffect(() => { if (open) { setName(""); setCat(""); setKind("product"); setErr(""); } }, [open]);
   const go = () => { if (!name.trim()) return setErr("Give it a name."); const id = createRecord(kind, name.trim(), cat); if (id) { onClose(); navigate(`/products/${id}`); } };
   return (
-    <Modal open={open} onClose={onClose} dirty={!!name.trim()} title="Add product or batch" description="This choice cannot be changed later."
+    <Modal open={open} onClose={onClose} dirty={!!name.trim()} title="Add product or batch" description="You can change this until a passport exists."
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={go}>Add and continue</Button></>}>
       <div className="space-y-5">
         <div className="grid grid-cols-2 gap-3">
           {(["product", "batch"] as const).map((k) => (
             <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} className={cn("rounded-2xl border-2 p-4 text-left transition-all", kind === k ? "border-primary bg-primary-soft/60" : "border-border hover:border-primary/40")}>
-              <p className="font-semibold capitalize">{k}</p><p className="mt-1 text-xs text-muted-foreground">{k === "product" ? "A model you make again and again." : "One production run with a quantity and batch code."}</p>
+              <p className="font-semibold capitalize">{k}</p><p className="mt-1 text-xs text-muted-foreground">{k === "product" ? "A bespoke piece or a design you make." : "One production run with a quantity and batch code."}</p>
             </button>
           ))}
         </div>
@@ -137,10 +137,10 @@ export function ProductEditor({ id }: { id: string }) {
   const locked = st.status === "revoked" || !w.canWrite;
   const chooseMaterials = (ids: string[]) => { const r = applyMaterialsToProduct(db, form, ids); setTouched(true); setForm((f) => (f ? { ...f, ...r.patch } : f)); if (r.filled.length) { const L: Record<string, string> = { care: "care instructions", recycling: "recycling guidance", repair: "repair information", disassembly: "disassembly information", substances: "substances of concern" }; toast.success(`Filled ${r.filled.map((k) => L[k]).join(", ")} from the materials`, { description: "Edit them any time." }); } };
   const set = <K extends keyof ProductRecord>(k: K, v: ProductRecord[K]) => { setTouched(true); setForm((f) => (f ? { ...f, [k]: v } : f)); };
-  const items = readinessItems(form, { factoryCount: w.factories.length });
+  const all = readinessItems(form, { factoryCount: w.factories.length }); const items = all.filter((i) => !i.optional); const extras = all.filter((i) => i.optional);
   const missing = items.filter((i) => !i.ok);
   const issues = checkRecord(db, form); const stops = issues.filter((i) => i.level === "blocking");
-  const codeErr = !form.code.trim() ? "Product code is required." : codeTaken(form.code, form.id) ? "That product code is already used." : "";
+  const codeErr = !form.code.trim() ? "Product code is required." : codeTaken(form.code, form.id, form) ? "That code is already used. Every product and batch needs its own code." : "";
   const factories = w.factories.filter((f) => !f.archived || f.id === form.factoryId);
   const gtinDup0 = !gtinError(form.gtin) && !!form.gtin?.trim() && w.records.some((r) => r.id !== form.id && !r.archived && (r.gtin ?? "").replace(/[\s-]/g, "") === form.gtin!.replace(/[\s-]/g, ""));
   const gtinErr = gtinError(form.gtin) || (gtinDup0 ? "Another product already uses this GTIN." : "");
@@ -154,8 +154,9 @@ export function ProductEditor({ id }: { id: string }) {
   return (
     <>
       <button onClick={() => navigate("/products")} className="-ml-2 mb-1 inline-flex min-h-10 items-center gap-1.5 px-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Products</button>
-      <PageHeader title={form.name || "Untitled"} subtitle={`${form.kind === "batch" ? "Batch" : "Product"} · ${form.code}`}
+      <PageHeader title={form.name || "Untitled"} subtitle={`${form.kind === "batch" ? "Batch" : "Product"} · ${form.code}${form.parentId && db.records.find((r) => r.id === form.parentId) ? ` · Based on ${db.records.find((r) => r.id === form.parentId)!.code}` : ""}`}
         actions={<><RecordChip r={rec} />{st.passport && <Button variant="outline" onClick={() => navigate(`/passports/${st.passport!.id}`)}><ExternalLink className="size-4" />View passport</Button>}
+          {w.canWrite && rec.kind === "product" && <Button variant="outline" onClick={() => { if (dirty && !doSave()) return; const n = createBatchFrom(rec.id); if (n) { toast.success("Batch created. Add the batch code, quantity and date."); navigate(`/products/${n}`); } }}><Plus className="size-4" />Make a batch</Button>}
           {w.canWrite && <Button variant="outline" onClick={() => { if (dirty && !doSave()) return; const n = duplicateRecord(rec.id); if (n) { toast.success("Copy created. Give it a new name and GTIN."); navigate(`/products/${n}`); } }}><Copy className="size-4" />Duplicate</Button>}
           {w.canWrite && !st.passport && <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>}</>} />
       {st.status === "revoked" && <div className="mb-4 rounded-2xl bg-destructive-soft px-4 py-3 text-sm font-medium text-destructive">This passport was revoked. The record is read only.</div>}
@@ -166,15 +167,16 @@ export function ProductEditor({ id }: { id: string }) {
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Type">{() => <div className="flex h-10 items-center gap-2 rounded-lg bg-muted px-3.5 text-sm font-medium capitalize" title="Type cannot change after creation"><Lock className="size-3.5 text-muted-foreground" />{form.kind}</div>}</Field>
               <F f="name"><Field label="Name" required>{(a) => <Input {...a} disabled={locked} value={form.name} onChange={(e) => set("name", e.target.value)} />}</Field></F>
-              <F f="category"><Field label="Category" required>{(a) => <Select {...a} disabled={locked} value={form.category} onChange={(e) => set("category", e.target.value)}><option value="">Choose</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select>}</Field></F>
-              <F f="code"><Field label="Product code" required error={codeErr} hint="Public and unique. You can edit it.">{(a) => <Input {...a} className="mono" disabled={locked} value={form.code} onChange={(e) => set("code", e.target.value.toUpperCase())} />}</Field></F>
+              <F f="category"><Field label="Category">{(a) => <Select {...a} disabled={locked} value={form.category} onChange={(e) => set("category", e.target.value)}><option value="">Choose</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select>}</Field></F>
+              <F f="kind"><Field label="Type">{(a) => <Select {...a} disabled={locked || !!st.passport} value={form.kind} onChange={(e) => { const k = e.target.value as "product" | "batch"; setTouched(true); setForm((f) => (f ? { ...f, kind: k, code: codeForKind(f.code, k, db.records.filter((r) => r.id !== f.id).map((r) => r.code)) } : f)); }}><option value="product">Product</option><option value="batch">Batch</option></Select>}</Field></F>
+              <F f="code"><Field label={st.passport ? "Product code (locked once a passport exists)" : "Product code"} required error={codeErr} hint="Public and unique.">{(a) => <Input {...a} className="mono" disabled={locked || !!st.passport} value={form.code} onChange={(e) => set("code", e.target.value.toUpperCase())} />}</Field></F>
               <F f="gtin"><Field label="GTIN" error={gtinErr} hint="Optional. The barcode number, 8, 12, 13 or 14 digits.">{(a) => <Input {...a} className="mono" inputMode="numeric" disabled={locked} value={form.gtin ?? ""} onChange={(e) => set("gtin", e.target.value)} />}</Field></F>
-              <F f="productionDate"><Field label="Production date" required>{(a) => <Input {...a} type="date" disabled={locked} value={form.productionDate} onChange={(e) => set("productionDate", e.target.value)} />}</Field></F>
+              <F f="productionDate"><Field label="Production date">{(a) => <Input {...a} type="date" disabled={locked} value={form.productionDate} onChange={(e) => set("productionDate", e.target.value)} />}</Field></F>
               <FileDrop label="Image" accept="image/*" value={form.image} onChange={(v) => !locked && set("image", v)} hint="Shown on the public passport." />
             </div>
             {form.kind === "batch" && (
               <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-                <F f="quantity"><Field label="Quantity" required>{(a) => <Input {...a} type="number" min="1" disabled={locked} value={form.quantity} onChange={(e) => set("quantity", e.target.value)} />}</Field></F>
+                <F f="quantity"><Field label="Quantity" required error={form.quantity.trim() && !qtyValid(form.quantity) ? "Use a whole number above zero." : undefined}>{(a) => <Input {...a} type="number" min="1" step="1" inputMode="numeric" disabled={locked} value={form.quantity} onChange={(e) => set("quantity", e.target.value)} />}</Field></F>
                 <F f="batchCode"><Field label="Batch code" required>{(a) => <Input {...a} className="mono" disabled={locked} value={form.batchCode} onChange={(e) => set("batchCode", e.target.value)} />}</Field></F>
               </div>
             )}
@@ -182,7 +184,7 @@ export function ProductEditor({ id }: { id: string }) {
           <Card className="space-y-4 p-6">
             <h2 className="font-semibold">Construction</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <F f="dimensions"><Field label="Dimensions" required>{(a) => <Input {...a} disabled={locked} placeholder="46 x 52 x 84 cm" value={form.dimensions} onChange={(e) => set("dimensions", e.target.value)} />}</Field></F>
+              <F f="dimensions"><Field label="Dimensions">{(a) => <Input {...a} disabled={locked} placeholder="46 x 52 x 84 cm" value={form.dimensions} onChange={(e) => set("dimensions", e.target.value)} />}</Field></F>
               <Field label="Weight">{(a) => <Input {...a} disabled={locked} placeholder="5.2 kg" value={form.weight} onChange={(e) => set("weight", e.target.value)} />}</Field>
               <F f="factoryId"><Field label="Factory" required hint={w.factories.length ? undefined : "Add a factory first."}>{(a) => <Select {...a} disabled={locked} value={form.factoryId} onChange={(e) => set("factoryId", e.target.value)}><option value="">Choose a factory</option>{factories.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>}</Field></F>
             </div>
@@ -226,6 +228,8 @@ export function ProductEditor({ id }: { id: string }) {
                   {i.ok ? <Check className="size-4 text-success" strokeWidth={3} /> : <Circle className="size-4 text-warning" />}{i.label}</button></li>
               ))}
             </ul>
+            <p className="mt-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Optional, but recommended</p>
+            <ul className="mt-1 space-y-0.5">{extras.map((i) => (<li key={i.key}><button onClick={() => jump(i.field)} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm text-muted-foreground hover:bg-muted">{i.ok ? <Check className="size-4 text-success" strokeWidth={3} /> : <Circle className="size-4 text-muted-foreground" />}{i.label}</button></li>))}</ul>
             {issues.length > 0 && <div className="mt-4 rounded-2xl border border-border p-3" data-testid="checks">
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Checks</p>
               <ul className="mt-2 space-y-2">{issues.map((i, k) => (
@@ -246,7 +250,7 @@ export function ProductEditor({ id }: { id: string }) {
       <Modal open={leaveTo !== null} onClose={() => setLeaveTo(null)} title="Leave without saving?" description="You changed this product and have not saved yet."
         footer={<><Button variant="outline" onClick={() => setLeaveTo(null)}>Keep editing</Button><Button variant="danger" onClick={() => { const to = leaveTo!; setLeaveGuard(null); setLeaveTo(null); setTouched(false); try { sessionStorage.removeItem(draftKey); } catch { /* ignore */ } navigate(to); }}>Discard and leave</Button><Button onClick={() => { const to = leaveTo!; if (saveRef.current()) { setLeaveGuard(null); setLeaveTo(null); navigate(to); } }}>Save and leave</Button></>}><p className="text-sm text-muted-foreground">Save keeps everything you entered, including materials, artisans and the factory.</p></Modal>
       <MaterialPicker open={matOpen} onClose={() => setMatOpen(false)} selected={form.materialIds} onDone={chooseMaterials} />
-      <ArtisanPicker open={artOpen} onClose={() => setArtOpen(false)} selected={form.artisanIds} onDone={(ids) => set("artisanIds", ids)} />
+      <ArtisanPicker open={artOpen} onClose={() => setArtOpen(false)} selected={form.artisanIds} onDone={(ids) => set("artisanIds", ids)} factoryId={form.factoryId} />
       <PublishDialog open={pub} onClose={() => setPub(false)} recordId={form.id} name={form.name} reissue={!!st.passport} />
       <Confirm open={arch} onClose={() => setArch(false)} title="Archive this record?" confirmLabel="Archive" danger body={<p>It disappears from the main list. Nothing is deleted and you can restore it later.</p>} onConfirm={() => { archive("records", rec.id, form.kind); navigate("/products"); }} />
     </>

@@ -30,26 +30,28 @@ export function writable(ws: Workspace | undefined, role: Role) {
 
 export const guidanceRequired = (r: Pick<ProductRecord, "substances">) => r.substances !== "none";
 
+/** Whole number above zero. */
+export const qtyValid = (q: string) => /^\d+$/.test(q.trim()) && parseInt(q.trim(), 10) > 0;
+/** Required items block publishing. Optional ones are recommended and never block. */
 export function readinessItems(r: ProductRecord, ws: { factoryCount: number }) {
-  const items: { key: string; label: string; ok: boolean; field: string }[] = [
+  const items: { key: string; label: string; ok: boolean; field: string; optional?: boolean }[] = [
     { key: "name", label: "Name", ok: !!r.name.trim(), field: "name" },
-    { key: "category", label: "Category", ok: !!r.category, field: "category" },
     { key: "code", label: "Product code", ok: !!r.code.trim(), field: "code" },
-    { key: "date", label: "Production date", ok: !!r.productionDate, field: "productionDate" },
-    { key: "dim", label: "Dimensions", ok: !!r.dimensions.trim(), field: "dimensions" },
     { key: "factory", label: "Factory", ok: !!r.factoryId, field: "factoryId" },
     { key: "mat", label: "At least one material or component", ok: r.materialIds.length > 0, field: "materialIds" },
     { key: "sub", label: "Substances of concern answer", ok: r.substances !== "" && (r.substances === "none" || !!r.substancesNote.trim()), field: "substances" },
   ];
-  // With no substances of concern, care and recycling text is helpful but not required.
-  if (guidanceRequired(r)) items.push(
-    { key: "care", label: "Care instructions", ok: !!r.care.trim(), field: "care" },
-    { key: "rec", label: "Recycling guidance", ok: !!r.recycling.trim(), field: "recycling" },
-  );
   if (r.kind === "batch") {
-    items.push({ key: "qty", label: "Quantity", ok: !!r.quantity.trim(), field: "quantity" });
     items.push({ key: "bc", label: "Batch code", ok: !!r.batchCode.trim(), field: "batchCode" });
+    items.push({ key: "qty", label: "Quantity, a whole number above zero", ok: qtyValid(r.quantity), field: "quantity" });
   }
+  items.push(
+    { key: "category", label: "Category", ok: !!r.category, field: "category", optional: true },
+    { key: "date", label: "Production date", ok: !!r.productionDate, field: "productionDate", optional: true },
+    { key: "dim", label: "Dimensions", ok: !!r.dimensions.trim(), field: "dimensions", optional: true },
+    { key: "care", label: "Care instructions", ok: !!r.care.trim(), field: "care", optional: true },
+    { key: "rec", label: "Recycling guidance", ok: !!r.recycling.trim(), field: "recycling", optional: true },
+  );
   void ws;
   return items;
 }
@@ -80,22 +82,32 @@ export function checkRecord(db: DB, r: ProductRecord): Issue[] {
   if (claimy.length && !live.length) out.push({ level: "warning", field: "materialIds", text: `${claimy.map((m) => m.name).join(", ")} ${claimy.length === 1 ? "uses" : "use"} certification or environmental wording but no live claim with evidence backs this product.` });
   for (const c of claimsFor(db, r.id).filter((c) => claimStatus(c, db) === "expired")) out.push({ level: "warning", text: `Claim "${c.statement}" has only expired evidence and is hidden from the public passport.` });
   for (const { e, via } of evidenceForRecord(db, r)) { const st = evidenceStatus(e); if (st === "expired") out.push({ level: "warning", text: `${e.name} has expired (${via.join(", ")}).` }); else if (st === "expiring") out.push({ level: "warning", text: `${e.name} expires ${fmtDate(e.validUntil)} (${via.join(", ")}).` }); }
+  for (const m of linked) { if (!db.evidence.some((e) => !e.archived && (e.materialIds ?? []).includes(m.id))) out.push({ level: "warning", field: "materialIds", text: `${m.name} has no supporting evidence yet. The passport can still be published.` }); }
   const sorry = r.artisanIds.map((id) => db.artisans.find((a) => a.id === id)).filter((a) => a && a.consent !== "given");
   if (sorry.length) out.push({ level: "warning", field: "artisanIds", text: `${sorry.map((a) => a!.publicName).join(", ")} ${sorry.length === 1 ? "has" : "have"} no valid consent, so will not be shown publicly.` });
   return out;
 }
 export const blocking = (db: DB, r: ProductRecord) => checkRecord(db, r).filter((i) => i.level === "blocking");
 
-export const isReady = (r: ProductRecord, ws = { factoryCount: 1 }) => readinessItems(r, ws).every((i) => i.ok);
+export const isReady = (r: ProductRecord, ws = { factoryCount: 1 }) => readinessItems(r, ws).every((i) => i.ok || i.optional);
 
-export function suggestCode(name: string, existing: string[]) {
+export const KIND_PREFIX = { product: "PR", batch: "BT" } as const;
+export function suggestCode(name: string, existing: string[], kind: "product" | "batch" = "product") {
   const words = name.toUpperCase().replace(/[^A-Z0-9 ]/g, " ").split(/\s+/).filter(Boolean).slice(0, 2);
-  const base = `FRN-${words.join("-") || "ITEM"}`;
+  const base = `${KIND_PREFIX[kind]}-${words.join("-") || "ITEM"}`;
   for (let i = 1; i < 1000; i++) {
     const c = `${base}-${String(i).padStart(3, "0")}`;
     if (!existing.some((e) => e.toLowerCase() === c.toLowerCase())) return c;
   }
   return base;
+}
+/** Same ending, new prefix. PR-ALBA-001 becomes BT-ALBA-001, or the next free number if that is taken. */
+export function codeForKind(code: string, kind: "product" | "batch", existing: string[]) {
+  const rest = code.replace(/^(PR|BT|FRN)-/i, ""); let c = `${KIND_PREFIX[kind]}-${rest}`;
+  const taken = (x: string) => existing.some((e) => e.toLowerCase() === x.toLowerCase());
+  const m = c.match(/^(.*?)(\d+)$/);
+  for (let i = 1; taken(c) && i < 1000; i++) c = m ? `${m[1]}${String(Number(m[2]) + i).padStart(m[2].length, "0")}` : `${c}-${String(i + 1).padStart(3, "0")}`;
+  return c;
 }
 
 export function nextPassportId(db: DB) {
@@ -106,13 +118,15 @@ export function nextPassportId(db: DB) {
   return id;
 }
 
+/** Facts that name a supplier. They stay off the public passport until an Owner approves. */
+export const SUPPLIER_LABELS = ["Mill or supplier", "Supplier or manufacturer"];
 export function buildSnapshot(db: DB, r: ProductRecord): Snapshot {
   const f = db.factories.find((x) => x.id === r.factoryId);
   const org = db.workspaces.find((w) => w.id === r.wsId)?.name ?? "";
   return {
     org, name: r.name, category: r.category, code: r.code, kind: r.kind, productionDate: r.productionDate, dimensions: r.dimensions, weight: r.weight,
-    factory: f?.name ?? "", factoryCountry: f?.country ?? "",
-    materials: r.materialIds.map((id) => db.materials.find((m) => m.id === id)).filter(Boolean).map((m) => ({ name: m!.name, type: m!.type, origin: m!.origin, composition: m!.composition || undefined, kind: kindLabel(m!), facts: factsFor(m!).length ? factsFor(m!) : undefined })),
+    factory: f ? (f.shareName ? f.name : "Factory name not shared") : "", factoryCountry: f?.country ?? "",
+    materials: r.materialIds.map((id) => db.materials.find((m) => m.id === id)).filter(Boolean).map((m) => ({ name: m!.name, type: m!.type, origin: m!.origin, composition: m!.composition || undefined, kind: kindLabel(m!), facts: (() => { const fs = factsFor(m!).filter((x) => m!.shareSupplier || !SUPPLIER_LABELS.includes(x.label)); return fs.length ? fs : undefined; })() })),
     substances: r.substances === "none" ? "No substances of concern" : r.substancesNote,
     care: r.care, recycling: r.recycling, repair: r.repair, disassembly: r.disassembly, quantity: r.quantity, batchCode: r.batchCode, image: r.image, gtin: r.gtin || undefined,
     documents: (() => { const d = evidenceForRecord(db, r).map((x) => x.e).filter((e) => e.visibility === "public" && evidenceStatus(e) !== "expired").map((e) => ({ name: e.name, type: e.type, issuer: e.issuer, validUntil: e.validUntil, assurance: ASSURANCE_LABEL[e.assurance] })); return d.length ? d : undefined; })(),
