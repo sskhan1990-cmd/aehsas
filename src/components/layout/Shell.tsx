@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bell, Eye, Menu, Search, ShieldCheck, X } from "lucide-react";
 import { Sidebar } from "./Sidebar";
 import { navigate, usePath } from "@/lib/router";
-import { exitViewAs, logout, useDB, useMe } from "@/lib/store";
+import { exitViewAs, logout, useDB, useMe, workspaceIsEmpty } from "@/lib/store";
 import { canPublish, claimStatus, daysFromNow, evidenceStatus, needsReissue, requestStatus } from "@/lib/rules";
 import { Banner, Button, cn } from "../ui/ui";
 import { authEnabled } from "@/lib/supabase";
@@ -90,6 +90,8 @@ function Notifications() {
 export function Shell({ children }: { children: ReactNode }) {
   const me = useMe(); const [sheet, setSheet] = useState(false); const path = usePath();
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem("aehsas.sidebar") === "1"; } catch { return false; } });
+  const [browserNoteDismissed, setBND] = useState(() => { try { return localStorage.getItem("aehsas.browserNote") === "1"; } catch { return false; } });
+  const dismissBrowserNote = () => { setBND(true); try { localStorage.setItem("aehsas.browserNote", "1"); } catch {} };
   const toggle = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem("aehsas.sidebar", n ? "1" : "0"); } catch {} return n; });
   useEffect(() => setSheet(false), [path]);
   const ws = me.ws;
@@ -118,7 +120,7 @@ export function Shell({ children }: { children: ReactNode }) {
             {ws?.state === "lapsed" && <Banner tone="amber">This workspace is lapsed and read only. Your QR codes and published passports stay live.{(me.role === "owner") && <button className="ml-1 underline" onClick={() => navigate("/settings?tab=billing")}>Choose a plan</button>}</Banner>}
             {ws?.state === "cancelled" && <Banner tone="red">This workspace is cancelled. It is read only for 90 days, then export only.</Banner>}
             {ws?.state === "suspended" && <Banner tone="red">This workspace is suspended by AEhsas support.</Banner>}
-            {authEnabled && <Banner tone="amber">Early access. Your account is real, but product data is saved in this browser only until the database connection is finished. Keep a copy of anything you cannot re-enter.</Banner>}
+            {authEnabled && !browserNoteDismissed && !workspaceIsEmpty() && <Banner tone="amber" action={<button onClick={dismissBrowserNote} className="rounded-lg px-2 py-1 text-xs font-semibold underline-offset-2 hover:underline">Got it</button>}>Your product data is saved in this browser only for now. Download a backup from Settings before you clear your browser or switch device.</Banner>}
             {ws?.state === "trial" && daysFromNow(ws.trialEnds) <= 7 && <Banner tone="blue" action={<Button onClick={() => navigate("/settings?tab=billing")}>Choose a plan</Button>}>Your trial ends in {Math.max(0, daysFromNow(ws.trialEnds))} days.</Banner>}
           </div>
           <div className="mt-4">{children}</div>
