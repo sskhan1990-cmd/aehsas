@@ -292,7 +292,8 @@ export function demoSetRole(role: Role) {
   const me = whoAmI(); if (!me.user) return;
   patch({ users: db.users.map((u) => (u.id === me.user!.id ? { ...u, role } : u)) }); emit();
 }
-export function demoSetState(state: WsState) { setWsState(whoAmI().wsId!, state, "Prototype control", true); }
+export function demoSetState(state: WsState) { setWsState(whoAmI().wsId!, state, "Prototype control", true); if (state === "active" && !whoAmI().ws?.plan) demoSetPlan("Growth"); }
+export function demoSetPlan(plan: "Starter" | "Growth" | "Scale") { patch({ workspaces: db.workspaces.map((w) => (w.id === whoAmI().wsId ? { ...w, plan } : w)) }); emit(); }
 
 /* Team */
 export function inviteUser(email: string, role: Role) {

@@ -3,7 +3,7 @@ export type WsState = "trial" | "active" | "lapsed" | "cancelled" | "suspended";
 export type Assurance = "supplier" | "reviewed" | "independent";
 
 export interface User { id: string; name: string; email: string; role: Role; wsId: string | null; platformAdmin?: boolean; lastSignIn: string; disabled?: boolean }
-export interface Workspace { id: string; name: string; country: string; address: string; state: WsState; trialEnds: string; createdAt: string; lastActive: string; note?: string; customKinds?: { material: string[]; component: string[] }; hiddenKinds?: string[]; requireApproval?: boolean }
+export interface Workspace { id: string; name: string; country: string; address: string; state: WsState; plan?: "Starter" | "Growth" | "Scale"; trialEnds: string; createdAt: string; lastActive: string; note?: string; customKinds?: { material: string[]; component: string[] }; hiddenKinds?: string[]; requireApproval?: boolean }
 export interface Factory { id: string; wsId: string; name: string; country: string; address: string; contact: string; role: string; roles?: string[]; /** Owner approved: the name may appear on public passports. */ shareName?: boolean; archived?: boolean }
 export interface Artisan {
   id: string; wsId: string; publicName: string; code: string; role: string; factoryId: string; story: string;

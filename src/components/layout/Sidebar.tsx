@@ -43,7 +43,7 @@ function WorkspaceHeader({ collapsed }: { collapsed: boolean }) {
   return (
     <div role={collapsed ? "img" : undefined} aria-label={collapsed ? `Company: ${wsName}` : undefined} className={cn("flex w-full items-center gap-3 rounded-2xl bg-card p-2", collapsed && "justify-center")}>
       <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-foreground text-white"><Building2 className="size-5" /></span>
-      {!collapsed && <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium leading-tight"><span className="sr-only">Company: </span>{wsName}</span><span className="block truncate text-xs text-muted-foreground">{ws ? `${stateLabel[ws.state]}${ws.state === "trial" ? `, ${days} ${days === 1 ? "day" : "days"} left` : ""}` : "Platform admin"}</span></span>}
+      {!collapsed && <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium leading-tight"><span className="sr-only">Company: </span>{wsName}</span><span className="block truncate text-xs text-muted-foreground">{ws ? (ws.state === "active" ? `${ws.plan ?? "Paid"} plan` : `${stateLabel[ws.state]}${ws.state === "trial" ? `, ${days} ${days === 1 ? "day" : "days"} left` : ""}`) : "Platform admin"}</span></span>}
     </div>
   );
 }
@@ -95,7 +95,7 @@ export function Sidebar({ onNavigate, collapsed = false, onToggle }: { onNavigat
   const ws = me.ws; const mgr = me.role === "owner";
   const d = useDensity(); const days = ws ? Math.max(0, daysFromNow(ws.trialEnds)) : 0; const total = Math.max(1, db.settings.trialDays);
   const used = Math.min(100, Math.max(4, Math.round((1 - days / total) * 100)));
-  const planLine = !ws ? "" : ws.state === "trial" ? `${days} ${days === 1 ? "day" : "days"} left` : ws.state === "active" ? "Active plan" : ws.state === "lapsed" ? "Lapsed, read only" : ws.state === "cancelled" ? "Cancelled" : "Suspended";
+  const planLine = !ws ? "" : ws.state === "trial" ? `${days} ${days === 1 ? "day" : "days"} left` : ws.state === "active" ? `${ws.plan ?? "Paid"} plan` : ws.state === "lapsed" ? "Lapsed, read only" : ws.state === "cancelled" ? "Cancelled" : "Suspended";
   return (
     <div className={cn("flex h-full flex-col", collapsed ? "px-3" : "px-4", d ? "py-3.5" : "py-5")}>
       <div className={cn("flex items-center", collapsed ? "flex-col gap-2" : "justify-between px-2")}>
