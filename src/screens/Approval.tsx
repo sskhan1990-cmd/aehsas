@@ -16,9 +16,9 @@ export function ApprovalStatus({ recordId }: { recordId: string }) {
     stale: "You changed it after sending. Send it again so the reviewer sees the latest.",
   };
   return (
-    <div className="rounded-xl bg-muted p-3 text-sm">
+    <div className="rounded-xl bg-muted p-4 text-sm">
       <Chip tone={state === "pending" ? "amber" : "grey"}>{state === "pending" ? "Awaiting approval" : state === "rejected" ? "Changes requested" : "Needs a new request"}</Chip>
-      <p className="mt-1.5 text-muted-foreground">{text[state]}</p>
+      <p className="mt-2 text-muted-foreground">{text[state]}</p>
     </div>
   );
 }
@@ -59,9 +59,9 @@ function RequestModal({ open, onClose, recordId }: { open: boolean; onClose: () 
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={reviewers.length === 0} onClick={() => { requestApproval(recordId, note); onClose(); }}>Send for approval</Button></>}>
       <div className="space-y-4 text-sm">
         <p className="text-muted-foreground">Contributors cannot publish. An Editor or Owner checks this product and its documents, then publishes it. If you change the product after sending, send it again.</p>
-        <div className="rounded-xl bg-muted p-3"><p className="text-xs text-muted-foreground">Goes to</p><p className="font-semibold">{reviewers.length ? reviewers.map((u) => `${u.name} (${ROLE_LABEL[u.role]})`).join(", ") : "Nobody yet. Ask an Owner to add an Editor."}</p></div>
+        <div className="rounded-xl bg-muted p-4"><p className="text-xs text-muted-foreground">Goes to</p><p className="font-semibold">{reviewers.length ? reviewers.map((u) => `${u.name} (${ROLE_LABEL[u.role]})`).join(", ") : "Nobody yet. Ask an Owner to add an Editor."}</p></div>
         <p className="text-muted-foreground">{ev.length} {ev.length === 1 ? "document" : "documents"} will be reviewed with it. They are notified in the app.</p>
-        <label className="block"><span className="mb-1.5 block font-medium">Note for the reviewer (optional)</span><Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example, the new test report is attached." /></label>
+        <label className="block"><span className="mb-2 block font-medium">Note for the reviewer (optional)</span><Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example, the new test report is attached." /></label>
       </div>
     </Modal>
   );
@@ -79,14 +79,14 @@ function ReviewModal({ open, onClose, recordId, approvalId }: { open: boolean; o
   return (
     <Modal open={open} onClose={onClose} wide title="Review before publishing" description={`${r.name}, sent by ${a.requestedByName}`}
       footer={<><Button variant="outline" disabled={!note.trim()} title={note.trim() ? undefined : "Add a note so they know what to fix"} onClick={() => send("rejected")}>Ask for changes</Button><Button variant="accent" disabled={!all || !ack} onClick={() => send("approved")}><Check className="size-4" />Approve and publish</Button></>}>
-      <div className="space-y-5 text-sm">
-        {a.note && <div className="rounded-xl bg-muted p-3"><p className="text-xs text-muted-foreground">Note from {a.requestedByName}</p><p>{a.note}</p></div>}
+      <div className="space-y-6 text-sm">
+        {a.note && <div className="rounded-xl bg-muted p-4"><p className="text-xs text-muted-foreground">Note from {a.requestedByName}</p><p>{a.note}</p></div>}
         <div>
           <p className="mb-2 font-semibold">Documents</p>
           {ev.length === 0 ? <p className="text-muted-foreground">No documents are linked to this product.</p> : (
             <ul className="divide-y divide-border rounded-xl border border-border">
               {ev.map(({ e }) => { const s = evidenceStatus(e); return (
-                <li key={e.id} className="flex items-center gap-3 px-3 py-2.5">
+                <li key={e.id} className="flex items-center gap-4 px-4 py-2">
                   <Checkbox checked={seen.includes(e.id)} onChange={(v) => setSeen(v ? [...seen, e.id] : seen.filter((x) => x !== e.id))} label={<span className="font-medium">{e.name}</span>} />
                   <span className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">{e.visibility === "public" ? "Public" : "Internal"}<Chip tone={s === "valid" ? "green" : s === "expiring" ? "amber" : "red"}>{s === "valid" ? "Valid" : s === "expiring" ? "Expires soon" : "Expired"}</Chip></span>
                 </li>); })}
@@ -96,11 +96,11 @@ function ReviewModal({ open, onClose, recordId, approvalId }: { open: boolean; o
         </div>
         {changes.length > 0 && (
           <div><p className="mb-2 font-semibold">What changes on the live passport</p>
-            <ul className="space-y-1.5">{changes.map((c) => <li key={c.key} className="rounded-lg bg-muted px-3 py-2"><b>{c.label}</b><span className="block text-xs text-muted-foreground">{c.from} to {c.to}</span></li>)}</ul></div>
+            <ul className="space-y-2">{changes.map((c) => <li key={c.key} className="rounded-lg bg-muted px-4 py-2"><b>{c.label}</b><span className="block text-xs text-muted-foreground">{c.from} to {c.to}</span></li>)}</ul></div>
         )}
         <div className="rounded-xl bg-muted p-4"><Checkbox checked={ack} onChange={setAck} label={<span>{w.db.settings.declaration}<span className="mt-1 block text-xs text-muted-foreground">You sign this as {w.me.user?.name}, {ROLE_LABEL[w.me.role]}.</span></span>} /></div>
-        <label className="block"><span className="mb-1.5 block font-medium">Your note (needed if you ask for changes)</span><Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-        {err && <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2 font-semibold text-destructive">{err}</p>}
+        <label className="block"><span className="mb-2 block font-medium">Your note (needed if you ask for changes)</span><Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+        {err && <p role="alert" className="rounded-xl bg-destructive-soft px-4 py-2 font-semibold text-destructive">{err}</p>}
       </div>
     </Modal>
   );

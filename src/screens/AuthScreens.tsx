@@ -30,7 +30,7 @@ function PasswordChecklist({ id, value, email }: { id: string; value: string; em
   }, [done, rules.length]);
   return (
     <>
-      <ul id={id} aria-label="Password requirements" className="space-y-1.5 text-sm">
+      <ul id={id} aria-label="Password requirements" className="space-y-2 text-sm">
         {rules.map((r) => (
           <li key={r.id} className={`flex items-center gap-2 ${r.met ? "text-success" : "text-muted-foreground"}`}>
             {r.met ? <Check aria-hidden className="size-4 shrink-0" strokeWidth={2.5} /> : <Circle aria-hidden className="size-4 shrink-0" />}
@@ -47,7 +47,7 @@ function PasswordField({ label = "Password", value, onChange, error, email = "",
   const [show, setShow] = useState(false);
   const listId = useId();
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <Field label={label} error={error}>{(a) => <Input {...a} aria-describedby={[a["aria-describedby"], listId].filter(Boolean).join(" ")} type={show ? "text" : "password"} autoComplete={autoComplete} value={value} onChange={(e) => onChange(e.target.value)} />}</Field>
       <PasswordChecklist id={listId} value={value} email={email} />
       <Checkbox checked={show} onChange={setShow} label="Show password" />
@@ -63,7 +63,7 @@ export function Forgot() {
       <form onSubmit={submit} noValidate>
         <Title title="Reset your password" body="Enter your email and we will send you a link to choose a new one." />
         <div className="mt-8"><Field label="Email">{(a) => <Input {...a} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />}</Field></div>
-        {done && <p role="status" className="mt-3 text-sm font-medium text-success">If that email has an account, a reset link is on its way.</p>}
+        {done && <p role="status" className="mt-4 text-sm font-medium text-success">If that email has an account, a reset link is on its way.</p>}
         <Button type="submit" className="mt-6 w-full" disabled={busy || !email}>{busy ? "Sending" : "Send reset link"}</Button>
         <p className="mt-6 text-center text-sm text-muted-foreground"><LinkBtn onClick={() => navigate("/login")}>Back to sign in</LinkBtn></p>
       </form>
@@ -103,7 +103,7 @@ export function Welcome() {
         {auth.invites.map((i) => (
           <div key={i.id} className="rounded-2xl border border-border p-4">
             <p className="text-sm">Join <strong>{i.workspaceName}</strong> as {ROLE_WORD[i.role]}.</p>
-            <Button className="mt-3 w-full" disabled={busy || !name.trim()} onClick={() => join(i.id)}>Join {i.workspaceName}</Button>
+            <Button className="mt-4 w-full" disabled={busy || !name.trim()} onClick={() => join(i.id)}>Join {i.workspaceName}</Button>
           </div>
         ))}
         {err && <p role="alert" className="text-sm font-medium text-destructive">{err}</p>}
@@ -143,7 +143,7 @@ export function MfaGate({ mode }: { mode: "mfa-enrol" | "mfa-verify" }) {
           <>
             <Title title="Turn on two-step login" body="Platform admin accounts need an authenticator app. Scan this code with Google Authenticator, 1Password or similar." />
             {qr && <div className="mt-6 flex justify-center"><img src={qr} alt="QR code to add AEhsas to your authenticator app" className="size-44 rounded-xl border border-border bg-white p-2" /></div>}
-            {secret && <p className="mt-3 text-center text-xs text-muted-foreground">Cannot scan? Enter this key instead: <code className="select-all font-mono text-foreground">{secret}</code></p>}
+            {secret && <p className="mt-4 text-center text-xs text-muted-foreground">Cannot scan? Enter this key instead: <code className="select-all font-mono text-foreground">{secret}</code></p>}
           </>
         ) : <Title title="Enter your code" body="Open your authenticator app and enter the 6 digit code for AEhsas." />}
         <div className="mt-6"><Field label="6 digit code" error={err}>{(a) => <Input {...a} inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} />}</Field></div>

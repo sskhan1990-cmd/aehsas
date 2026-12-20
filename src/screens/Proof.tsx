@@ -8,7 +8,7 @@ import { useWs } from "./common";
 import { archive, markReviewed, newId, restore, save } from "@/lib/store";
 import { ASSURANCE_LABEL, claimStatus, daysFromNow, evidenceStatus, fmtDate, nowIso, ROLE_LABEL } from "@/lib/rules";
 import type { Claim, Evidence } from "@/lib/types";
-import { Button, Checkbox, Chip, Confirm, DataTable, Drawer, Empty, Field, FileDrop, Input, PageHeader, Select, useDirty, optionsOf } from "@/components/ui/ui";
+import { Button, Checkbox, Chip, Confirm, DataTable, Drawer, Empty, Field, FileDrop, Input, PageHeader, Select, useDirty, optionsOf, withFileName, AttachedFile } from "@/components/ui/ui";
 
 const TYPES = ["Certificate", "Management system certificate", "Test report", "Report", "Supplier letter", "Invoice", "Other"];
 const FACTORY_TYPES = ["Management system certificate", "Certificate", "Audit report", "Other"];
@@ -22,7 +22,7 @@ export function EvidencePage() {
   const blank = (): Evidence => ({ id: newId("e"), wsId: w.me.wsId!, name: "", type: "Certificate", assurance: "supplier", issuer: "", reportNo: "", validUntil: "", updatedAt: nowIso() });
   const rows = w.evidence;
   const applyRead = (r: CertResult) => setEdit((e) => e && ({ ...e, name: e.name.trim() ? e.name : r.name || e.name, type: TYPES.includes(r.type) ? r.type : e.type, issuer: r.issuer || e.issuer, reportNo: r.reportNo || e.reportNo, validUntil: /^\d{4}-\d{2}-\d{2}$/.test(r.validUntil) ? r.validUntil : e.validUntil }));
-  const useSample = async () => { try { const b = await (await fetch("/samples/sample-certificate.pdf")).blob(); const d = await new Promise<string>((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.readAsDataURL(b); }); setFile(d); setSource(d); } catch { /* the card stays as it was */ } };
+  const useSample = async () => { try { const b = await (await fetch("/samples/sample-certificate.pdf")).blob(); const d = await new Promise<string>((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.readAsDataURL(b); }); setFile(withFileName(d, "Sample certificate.pdf")); setSource(d); } catch { /* the card stays as it was */ } };
   const path = usePath();
   useEffect(() => { // /evidence?new=factory:ID opens a new document that is already linked
     const open = query(path).get("open"); if (open) { const e = w.evidence.find((x) => x.id === open); history.replaceState(null, "", "/evidence"); if (e) { setSource(undefined); setFile(undefined); setEdit(e); } return; }
@@ -46,22 +46,23 @@ export function EvidencePage() {
         footer={edit && <><span role="status" className="mr-auto self-center text-sm text-muted-foreground">{err}</span>{!isNew && w.canWrite && (edit.archived ? <Button variant="outline" onClick={() => { restore("evidence", edit.id, "evidence"); setEdit(null); }}><RotateCcw className="size-4" />Restore</Button> : <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>)}<Button variant="outline" onClick={() => setEdit(null)}>Close</Button><Button disabled={!w.canWrite || !!err} onClick={() => save("evidence", file ? { ...edit, file } : edit, "evidence") && setEdit(null)}>Save</Button></>}>
         {edit && <>
           {isNew && <FileDrop label="File" accept=".pdf,image/*,.doc,.docx" value={file} onChange={(v) => { setFile(v); if (!v) setSource(undefined); }} onSource={setSource} hint="PDF or image, up to 4 MB." />}
+          {!isNew && <AttachedFile url={edit.file} />}
           {isNew && w.canWrite && <CertificateReader key={file ? "f" : "n"} source={source} company={w.me.ws?.name ?? ""} onRead={applyRead} onSample={useSample} />}
           <Field label="Document name" required>{(a) => <Input {...a} list="ev-names" disabled={!w.canWrite} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />}</Field>
           <datalist id="ev-names">{FACTORY_NAMES.map((n) => <option key={n} value={n} />)}</datalist>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
             <Field label="Type">{(a) => <Select {...a} disabled={!w.canWrite} value={edit.type} onChange={(e) => setEdit({ ...edit, type: e.target.value })}>{(edit.factoryIds?.length ? FACTORY_TYPES.concat(TYPES.filter((t) => !FACTORY_TYPES.includes(t))) : TYPES).map((t) => <option key={t}>{t}</option>)}</Select>}</Field>
             <Field label="Valid until" hint="Leave empty if it never expires.">{(a) => <Input {...a} type="date" disabled={!w.canWrite} value={edit.validUntil} onChange={(e) => setEdit({ ...edit, validUntil: e.target.value })} />}</Field>
           </div>
           <Field label="Who can see it" hint="Public documents are listed on the public passport. Internal ones stay inside your company and are only seen by reviewers.">{(a) => <Select {...a} disabled={!w.canWrite} value={edit.visibility ?? "internal"} onChange={(e) => setEdit({ ...edit, visibility: e.target.value as "public" | "internal" })}><option value="internal">Internal only</option><option value="public">Public, shown on the passport</option></Select>}</Field>
           <Field label="Assurance level" required hint="AEhsas does not verify evidence.">{(a) => <Select {...a} disabled={!w.canWrite || edit.assurance === "reviewed"} value={edit.assurance} onChange={(e) => setEdit({ ...edit, assurance: e.target.value as any })}>{(Object.keys(ASSURANCE_LABEL) as (keyof typeof ASSURANCE_LABEL)[]).filter((k) => k !== "reviewed" || edit.assurance === "reviewed").map((k) => <option key={k} value={k}>{ASSURANCE_LABEL[k]}</option>)}</Select>}</Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
             <Field label="Issuer" required={edit.assurance === "independent"}>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.issuer} onChange={(e) => setEdit({ ...edit, issuer: e.target.value })} />}</Field>
             <Field label="Report number" required={edit.assurance === "independent"}>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.reportNo} onChange={(e) => setEdit({ ...edit, reportNo: e.target.value })} />}</Field>
           </div>
           <LinkPickers edit={edit} setEdit={setEdit} disabled={!w.canWrite} />
           {err && edit.name.trim() && <p className="text-xs font-medium text-destructive">{err}</p>}
-          {edit.assurance === "reviewed" ? <div className="rounded-xl bg-success-soft p-3 text-sm text-success"><b>Reviewed by {edit.reviewedBy}</b>, {edit.reviewedRole ? ROLE_LABEL[edit.reviewedRole as keyof typeof ROLE_LABEL] ?? edit.reviewedRole : ""}, {fmtDate(edit.reviewedAt)}</div>
+          {edit.assurance === "reviewed" ? <div className="rounded-xl bg-success-soft p-4 text-sm text-success"><b>Reviewed by {edit.reviewedBy}</b>, {edit.reviewedRole ? ROLE_LABEL[edit.reviewedRole as keyof typeof ROLE_LABEL] ?? edit.reviewedRole : ""}, {fmtDate(edit.reviewedAt)}</div>
             : edit.assurance === "supplier" && !isNew && w.canWrite && <div className="rounded-xl border border-border p-4"><p className="text-sm font-medium">Reviewed this document yourself?</p><ReviewButton id={edit.id} onDone={() => setEdit(null)} /></div>}
           {!isNew && daysFromNow(edit.validUntil) < 0 && edit.validUntil && <p className="text-xs font-medium text-destructive">Expired. Claims that rely only on this document are no longer shown publicly.</p>}
         </>}
@@ -74,9 +75,9 @@ function LinkPickers({ edit, setEdit, disabled }: { edit: Evidence; setEdit: (e:
   const w = useWs();
   const tog = (key: "factoryIds" | "recordIds" | "materialIds", id: string, on: boolean) => { const cur = edit[key] ?? []; setEdit({ ...edit, [key]: on ? [...cur, id] : cur.filter((x) => x !== id) }); };
   const grp = (title: string, key: "factoryIds" | "recordIds" | "materialIds", items: { id: string; name: string }[]) => items.length > 0 && (
-    <div><p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{title}</p><div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">{items.map((i) => <Checkbox key={i.id} disabled={disabled} checked={(edit[key] ?? []).includes(i.id)} onChange={(v) => tog(key, i.id, v)} label={i.name} />)}</div></div>);
+    <div><p className="text-sm font-medium text-muted-foreground">{title}</p><div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">{items.map((i) => <Checkbox key={i.id} disabled={disabled} checked={(edit[key] ?? []).includes(i.id)} onChange={(v) => tog(key, i.id, v)} label={i.name} />)}</div></div>);
   return (
-    <div className="space-y-3 rounded-2xl border border-border p-4"><div><p className="text-sm font-medium">Applies to</p><p className="text-xs text-muted-foreground">Link this document to factories, products, materials or components. Materials and factories carry through to every product that uses them.</p></div>
+    <div className="space-y-4 rounded-2xl border border-border p-4"><div><p className="text-sm font-medium">Applies to</p><p className="text-xs text-muted-foreground">Link this document to factories, products, materials or components. Materials and factories carry through to every product that uses them.</p></div>
       {grp("Factories", "factoryIds", w.factories.filter((f) => !f.archived))}
       {grp("Materials and components", "materialIds", w.materials.filter((m) => !m.archived))}
       {grp("Products", "recordIds", w.records.filter((r) => !r.archived))}
@@ -97,7 +98,7 @@ export function ClaimsPage() {
     <>
       <PageHeader title="Claims" subtitle="Statements you choose to make, backed by your evidence. AEhsas never checks claims." actions={<Button disabled={!w.canWrite} onClick={() => setEdit(blank())}><Plus className="size-4" />Add claim</Button>} />
       <DataTable ariaLabel="Claims" archived={(x) => !!x.archived} search={(x) => x.statement} searchPlaceholder="Search claims" filters={[{ key: "s", label: "Status", options: [{ value: "backed", label: "Backed" }, { value: "expired", label: "Evidence expired" }, { value: "none", label: "No evidence" }], get: (x) => claimStatus(x, db) }]} rows={rows} onRowClick={setEdit} empty={<Empty title="No claims yet" body="Claims are optional. Add one only if you want to state something on a passport, then attach the evidence behind it. It shows publicly only while that evidence is valid." action={w.canWrite ? <Button onClick={() => setEdit(blank())}><Plus className="size-4" />Add claim</Button> : undefined} />}
-        cols={[{ key: "s", sort: (x) => x.statement, header: "Statement", className: "whitespace-normal min-w-[220px]", render: (c) => <b>{c.statement}</b> }, { key: "a", hide: "xl", sort: (x) => x.productIds.length + (x.materialIds ?? []).length, header: "Applies to", className: "whitespace-normal", render: (c) => (c.materialIds ?? []).length ? `${(c.materialIds ?? []).map((id) => db.materials.find((m) => m.id === id)?.name).filter(Boolean).join(", ")} (and products using it)` : c.productIds.length ? c.productIds.map((id) => db.records.find((r) => r.id === id)?.name).filter(Boolean).slice(0, 2).join(", ") + (c.productIds.length > 2 ? ` +${c.productIds.length - 2}` : "") : "None" },
+        cols={[{ key: "s", sort: (x) => x.statement, header: "Statement", className: "whitespace-normal min-w-56", render: (c) => <b>{c.statement}</b> }, { key: "a", hide: "xl", sort: (x) => x.productIds.length + (x.materialIds ?? []).length, header: "Applies to", className: "whitespace-normal", render: (c) => (c.materialIds ?? []).length ? `${(c.materialIds ?? []).map((id) => db.materials.find((m) => m.id === id)?.name).filter(Boolean).join(", ")} (and products using it)` : c.productIds.length ? c.productIds.map((id) => db.records.find((r) => r.id === id)?.name).filter(Boolean).slice(0, 2).join(", ") + (c.productIds.length > 2 ? ` +${c.productIds.length - 2}` : "") : "None" },
           { key: "b", sort: (x) => x.evidenceIds.length, header: "Backed by", render: (c) => `${c.evidenceIds.length} ${c.evidenceIds.length === 1 ? "document" : "documents"}` },
           { key: "st", sort: (x) => claimStatus(x, db), header: "Status", render: (c) => { const s = claimStatus(c, db); return <Chip tone={s === "backed" ? "green" : s === "expired" ? "red" : "amber"}>{s === "backed" ? "Backed" : s === "expired" ? "Evidence expired" : "No evidence"}</Chip>; } },
           { key: "u", hide: "wide", sort: (x) => x.updatedAt, header: "Updated", render: (c) => <span className="text-muted-foreground">{fmtDate(c.updatedAt)}</span> }]} />

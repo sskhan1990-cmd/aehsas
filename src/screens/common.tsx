@@ -30,21 +30,21 @@ export function RecordChip({ r }: { r: ProductRecord }) {
   const { db } = useWs();
   const s = recordStatus(db, r);
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-2">
       {s.status === "draft" && <Chip>Draft</Chip>}
       {s.status === "ready" && <Chip tone="green">Ready to publish</Chip>}
       {s.status === "published" && <Chip tone="green">Live</Chip>}
       {s.status === "revoked" && <Chip tone="red">Revoked</Chip>}
-      {s.reissue && <Chip tone="amber"><RefreshCw className="size-3" />Needs reissue</Chip>}
+      {s.reissue && <Chip tone="amber"><RefreshCw className="size-4" />Needs reissue</Chip>}
     </span>
   );
 }
 export function PassportChip({ p }: { p: Passport }) {
   const { db } = useWs();
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-2">
       {p.status === "published" ? <Chip tone="green">Live</Chip> : <Chip tone="red">Revoked</Chip>}
-      {needsReissue(db, p) && <Chip tone="amber"><RefreshCw className="size-3" />Needs reissue</Chip>}
+      {needsReissue(db, p) && <Chip tone="amber"><RefreshCw className="size-4" />Needs reissue</Chip>}
     </span>
   );
 }

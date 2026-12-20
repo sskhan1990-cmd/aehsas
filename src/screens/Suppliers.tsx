@@ -49,7 +49,7 @@ export function SuppliersPage() {
         {edit && <div className="space-y-4">
           {!isNew && !edit.archived && <Button variant="outline" disabled={!w.canWrite} onClick={() => setAsk(edit.id)}><Send className="size-4" />Add request</Button>}
           <Field label="Name" required>{(a) => <Input {...a} disabled={!w.canWrite} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />}</Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
             <Field label="Email address" required>{(a) => <Input {...a} type="email" disabled={!w.canWrite} value={edit.email} onChange={(e) => setEdit({ ...edit, email: e.target.value })} />}</Field>
             <Field label="Contact person">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.contactPerson ?? ""} onChange={(e) => setEdit({ ...edit, contactPerson: e.target.value })} />}</Field>
             <Field label="Country">{(a) => <CountrySelect {...a} disabled={!w.canWrite} value={edit.country} onChange={(v) => setEdit({ ...edit, country: v, lang: edit.lang === "en" || edit.lang === langFor(edit.country) ? langFor(v) : edit.lang })} />}</Field>
@@ -57,11 +57,11 @@ export function SuppliersPage() {
           </div>
           <Field label="What they supply">{(a) => <Input {...a} disabled={!w.canWrite} value={edit.supplies} placeholder="Solid oak and timber milling" onChange={(e) => setEdit({ ...edit, supplies: e.target.value })} />}</Field>
           {w.factories.some((f) => !f.archived) && <fieldset className="space-y-2"><legend className="text-sm font-medium">Also a factory <span className="font-normal text-muted-foreground">(tick any that apply)</span></legend>
-            <div className="grid gap-1.5 sm:grid-cols-2">{w.factories.filter((f) => !f.archived || edit.factoryIds.includes(f.id)).map((f) => <Checkbox key={f.id} disabled={!w.canWrite} checked={edit.factoryIds.includes(f.id)} onChange={(v) => setEdit({ ...edit, factoryIds: v ? [...edit.factoryIds, f.id] : edit.factoryIds.filter((x) => x !== f.id) })} label={f.name} />)}</div></fieldset>}
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">{w.factories.filter((f) => !f.archived || edit.factoryIds.includes(f.id)).map((f) => <Checkbox key={f.id} disabled={!w.canWrite} checked={edit.factoryIds.includes(f.id)} onChange={(v) => setEdit({ ...edit, factoryIds: v ? [...edit.factoryIds, f.id] : edit.factoryIds.filter((x) => x !== f.id) })} label={f.name} />)}</div></fieldset>}
           <Field label="Notes" hint="Only your team sees this.">{(a) => <Textarea {...a} disabled={!w.canWrite} value={edit.notes ?? ""} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} />}</Field>
           {!isNew && <div className="space-y-2 border-t border-border pt-4"><p className="text-sm font-semibold">Requests</p>
             {mine.length === 0 ? <p className="text-sm text-muted-foreground">Nothing asked yet.</p> : <ul className="space-y-2">{mine.map((r) => (
-              <li key={r.id}><button onClick={() => navigate(`/requests?open=${r.id}`)} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-border px-3.5 py-2 text-left text-sm hover:bg-muted">
+              <li key={r.id}><button onClick={() => navigate(`/requests?open=${r.id}`)} className="flex min-h-12 w-full items-center justify-between gap-4 rounded-xl border border-border px-4 py-2 text-left text-sm hover:bg-muted">
                 <span className="min-w-0"><span className="block truncate font-medium">{r.items.map((i) => i.label).join(", ")}</span><span className="text-xs text-muted-foreground">Sent {fmtDate(r.createdAt)}</span></span><ReqChip s={requestStatus(r)} /></button></li>))}</ul>}
           </div>}
         </div>}

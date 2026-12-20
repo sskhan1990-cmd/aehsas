@@ -28,11 +28,11 @@ const extOf = (url: string) => (url.startsWith("data:application/pdf") ? "pdf" :
 function Frame({ children, lang, setLang }: { children: React.ReactNode; lang: ReqLang; setLang?: (l: ReqLang) => void }) {
   return (
     <div className="min-h-screen bg-background">
-      <header className="mx-auto flex max-w-2xl flex-wrap items-center gap-3 px-5 py-5">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-foreground"><ShieldCheck className="size-4.5 text-white" /></div><span className="font-semibold">AEhsas</span>
+      <header className="mx-auto flex max-w-2xl flex-wrap items-center gap-4 px-6 py-6">
+        <div className="flex size-8 items-center justify-center rounded-lg bg-foreground"><ShieldCheck className="size-5 text-white" /></div><span className="font-semibold">AEhsas</span>
         {setLang && <div className="ml-auto max-w-full min-w-0"><Segmented label={T[lang].lang} value={lang} onChange={setLang} options={LANGS} /></div>}
       </header>
-      <main className="mx-auto max-w-2xl px-5 pb-16">{children}</main>
+      <main className="mx-auto max-w-2xl px-6 pb-16">{children}</main>
     </div>
   );
 }
@@ -66,18 +66,18 @@ export function Supply({ token }: { token: string }) {
     <Frame lang={lang} setLang={setLang}>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">{fill(t.hello, { ws })}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{t.intro}</p>
-      {st === "returned" && req.returnNote && <p role="status" className="mt-4 rounded-2xl bg-warning-soft px-4 py-3 text-sm font-medium text-warning">{fill(t.changes, { ws })} {req.returnNote}</p>}
+      {st === "returned" && req.returnNote && <p role="status" className="mt-4 rounded-2xl bg-warning-soft px-4 py-4 text-sm font-medium text-warning">{fill(t.changes, { ws })} {req.returnNote}</p>}
       {req.message && <div className="mt-4 rounded-2xl border border-border bg-card p-4 text-sm"><p className="text-xs font-medium text-muted-foreground">{fill(t.msg, { name: req.createdByName })}</p><p className="mt-1">{req.message}</p></div>}
       <p className="mt-6 text-sm font-medium text-muted-foreground">{fill(t.progress, { n: done, t: items.length })}</p>
       <ul className="mt-2 space-y-4">
         {items.map((i) => (
-          <li key={i.id}><Card className="p-5">
-            <div className="flex items-start justify-between gap-3"><div className="min-w-0"><Chip>{i.kind === "document" ? t.document : t.answer}</Chip><h2 className="mt-2 font-semibold">{shown(i)}</h2>{where(i) && <p className="text-sm text-muted-foreground">{t.for} {where(i)}</p>}</div>
-              {itemDone(i) && <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success-soft text-success"><Check className="size-4" /></span>}</div>
+          <li key={i.id}><Card className="p-6">
+            <div className="flex items-start justify-between gap-4"><div className="min-w-0"><Chip>{i.kind === "document" ? t.document : t.answer}</Chip><h2 className="mt-2 font-semibold">{shown(i)}</h2>{where(i) && <p className="text-sm text-muted-foreground">{t.for} {where(i)}</p>}</div>
+              {itemDone(i) && <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-success-soft text-success"><Check className="size-4" /></span>}</div>
             {!i.unavailable && (i.kind === "document" ? (
               <div className="mt-4 space-y-4">
                 <FileDrop label={t.upload} accept=".pdf,image/*" hint={t.hint} text={{ drop: t.drop, replace: t.replace, remove: t.remove, file: t.file, image: t.image, tooLarge: t.tooLarge }} value={i.file} onChange={(v) => upd(i.id, { file: v, fileName: v ? `${i.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "document"}.${extOf(v)}` : undefined })} />
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
                   <Field label={t.issuer}>{(a) => <Input {...a} value={i.issuer ?? ""} onChange={(e) => upd(i.id, { issuer: e.target.value })} />}</Field>
                   <Field label={t.report}>{(a) => <Input {...a} value={i.reportNo ?? ""} onChange={(e) => upd(i.id, { reportNo: e.target.value })} />}</Field>
                 </div>
@@ -87,11 +87,11 @@ export function Supply({ token }: { token: string }) {
               <div className="mt-4"><Field label={t.answerLabel}>{(a) => i.field === "composition" ? <Textarea {...a} value={i.answer ?? ""} onChange={(e) => upd(i.id, { answer: e.target.value })} /> : <Input {...a} value={i.answer ?? ""} onChange={(e) => upd(i.id, { answer: e.target.value })} />}</Field></div>
             ))}
             <div className="mt-4 border-t border-border pt-4"><Checkbox checked={!!i.unavailable} onChange={(v) => upd(i.id, { unavailable: v })} label={t.cant} />
-              {i.unavailable && <div className="mt-3"><Field label={t.why}>{(a) => <Input {...a} value={i.unavailableNote ?? ""} onChange={(e) => upd(i.id, { unavailableNote: e.target.value })} />}</Field></div>}</div>
+              {i.unavailable && <div className="mt-4"><Field label={t.why}>{(a) => <Input {...a} value={i.unavailableNote ?? ""} onChange={(e) => upd(i.id, { unavailableNote: e.target.value })} />}</Field></div>}</div>
           </Card></li>
         ))}
       </ul>
-      <div className="mt-6 space-y-3">
+      <div className="mt-6 space-y-4">
         {tried && !all && <p role="alert" className="text-sm font-medium text-destructive">{t.need}</p>}
         {saved && <p role="status" className="text-sm font-medium text-success">{t.saved}</p>}
         <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={save}>{t.save}</Button><Button onClick={send}>{fill(t.submit, { ws })}</Button></div>

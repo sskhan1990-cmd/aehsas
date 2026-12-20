@@ -100,7 +100,7 @@ export function archive(table: Table, id: string, label: string) {
   patch({ [table]: list.map((x) => (x.id === id ? { ...x, archived: true, ...(table === "artisans" ? { archivedAt: nowIso() } : {}) } : x)) } as Partial<DB>);
   audit(`Archived ${label}`, it.name ?? it.publicName ?? it.statement ?? "");
   emit();
-  toast.success(`${label[0].toUpperCase()}${label.slice(1)} archived`);
+  toast.success(`${label[0].toUpperCase()}${label.slice(1)} archived`, { action: { label: "Undo", onClick: () => { restore(table, id, label); toast.success(`${label[0].toUpperCase()}${label.slice(1)} restored`); } } });
 }
 export function restore(table: Table, id: string, label: string) {
   if (!canWrite()) return;

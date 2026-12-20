@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, Check, ExternalLink, LayoutGrid, List, Lock, Package, Plus, Rocket, AlertCircle, Circle, ArrowLeft, ArrowRight, Archive, Upload, Copy } from "lucide-react";
+import { X, Check, ExternalLink, LayoutGrid, List, Package, Plus, Rocket, AlertCircle, Circle, ArrowLeft, ArrowRight, Archive, Upload, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useWs, RecordChip } from "./common";
 import { navigate, query, setLeaveGuard, usePath } from "@/lib/router";
@@ -26,7 +26,7 @@ export function Products() {
   useEffect(() => { if (query(path).get("new") === "1" && w.canWrite) { setAdd(true); history.replaceState(null, "", "/products"); } }, [path]); // eslint-disable-line
   const base = w.records;
   const cols: Col<ProductRecord>[] = [
-              { key: "n", sort: (x) => x.name, header: "Name", render: (r) => <div className="flex items-center gap-3"><Thumb src={r.image} category={r.category} /><span><span className="font-medium">{r.name}</span>{r.kind === "batch" && <span className="block text-xs text-muted-foreground">Batch{r.batchCode ? ` ${r.batchCode}` : ""}{r.quantity ? ` · ${r.quantity} units` : ""}</span>}</span></div> },
+              { key: "n", sort: (x) => x.name, header: "Name", render: (r) => <div className="flex items-center gap-4"><Thumb src={r.image} category={r.category} /><span><span className="font-medium">{r.name}</span>{r.kind === "batch" && <span className="block text-xs text-muted-foreground">Batch{r.batchCode ? ` ${r.batchCode}` : ""}{r.quantity ? ` · ${r.quantity} units` : ""}</span>}</span></div> },
               { key: "c", sort: (x) => x.code, header: "Code", render: (r) => <span className="mono text-sm">{r.code}</span> },
               { key: "cat", hide: "xl", sort: (x) => x.category, header: "Category", render: (r) => r.category || "None" },
               { key: "rd", sort: (x) => pctReady(x, w.factories.length), header: "Readiness", render: (r) => <span className="tnum">{pctReady(r, w.factories.length)}%</span> },
@@ -50,7 +50,7 @@ export function Products() {
   const sortProp = { value: L.sort ? `${L.sort.key}:${L.sort.dir}` : "", onChange: (v: string) => { if (!v) L.setSort(null); else { const [key, dir] = v.split(":"); L.setSort({ key, dir: dir as "asc" | "desc" }); } }, options: sortOptionsFor(cols), allLabel: "Default order" };
   const toggle = (
     <div role="group" aria-label="View" className="inline-flex h-10 items-center rounded-lg border border-border bg-card p-1">
-      {([["grid", LayoutGrid, "Grid view"], ["list", List, "List view"]] as const).map(([v, Icon, label]) => <button key={v} aria-label={label} aria-pressed={view === v} onClick={() => pick(v)} className={cn("flex size-8 items-center justify-center rounded-md transition-colors", view === v ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}><Icon className="size-[18px]" /></button>)}
+      {([["grid", LayoutGrid, "Grid view"], ["list", List, "List view"]] as const).map(([v, Icon, label]) => <button key={v} aria-label={label} aria-pressed={view === v} onClick={() => pick(v)} className={cn("flex size-8 items-center justify-center rounded-md transition-colors", view === v ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}><Icon className="size-5" /></button>)}
     </div>);
   return (
     <>
@@ -62,7 +62,7 @@ export function Products() {
       {w.records.length === 0 ? <Card><Empty title="Add your first product" body="Add a product or a batch, fill the readiness checklist, then publish a passport." action={w.canWrite ? <Button onClick={() => setAdd(true)}><Plus className="size-4" />Add product</Button> : undefined} /></Card>
         : shown.length === 0 ? <Card><div className="px-6 py-16 text-center"><p className="font-semibold">Nothing matches</p><p className="mt-1 text-sm text-muted-foreground">Try a different search or clear the filters.</p></div></Card>
         : view === "grid" ? (
-          <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-label="Products and batches">
+          <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-label="Products and batches">
             {shown.map((r) => { const st = recordStatus(db, r); const pct = pctReady(r, w.factories.length); return (
               <li key={r.id}><button onClick={() => navigate(`/products/${r.id}`)} className="group block w-full overflow-hidden rounded-3xl border border-border bg-card text-left transition-shadow hover:shadow-[0_12px_32px_-16px_rgba(0,0,0,.25)]">
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
@@ -70,10 +70,10 @@ export function Products() {
                   {st.reissue && <span className="absolute left-4 top-4"><Chip tone="amber">Needs reissue</Chip></span>}
                 </div>
                 <div className="p-6">
-                  <div className="flex min-h-7 items-start justify-between gap-3"><h3 className="text-lg font-medium leading-snug tracking-[-0.01em]">{r.name}</h3><Chip tone={STATUS_TONE[st.status]} className="shrink-0">{st.status === "ready" ? "Ready" : st.status[0].toUpperCase() + st.status.slice(1)}</Chip></div>
-                  <p className="mono mt-1.5 text-sm text-muted-foreground">{r.code}{r.category ? ` · ${r.category}` : ""}{r.kind === "batch" ? " · Batch" : ""}</p>
+                  <div className="flex min-h-8 items-start justify-between gap-4"><h3 className="text-lg font-medium leading-6 tracking-[-0.01em]">{r.name}</h3><Chip tone={STATUS_TONE[st.status]} className="shrink-0">{st.status === "ready" ? "Ready" : st.status[0].toUpperCase() + st.status.slice(1)}</Chip></div>
+                  <p className="mono mt-2 text-sm text-muted-foreground">{r.code}{r.category ? ` · ${r.category}` : ""}{r.kind === "batch" ? " · Batch" : ""}</p>
                   <div className="mt-6 flex items-baseline justify-between text-sm"><span className="text-muted-foreground">Passport readiness</span><span className="tnum font-medium">{pct}%</span></div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-foreground" style={{ width: `${pct}%` }} /></div>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-foreground" style={{ width: `${pct}%` }} /></div>
                 </div></button></li>); })}
           </ul>
         ) : (
@@ -92,8 +92,8 @@ function AddRecord({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Modal open={open} onClose={onClose} dirty={!!name.trim()} title="Add product or batch" description="You can change this until a passport exists."
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={go}>Add and continue</Button></>}>
-      <div className="space-y-5">
-        <div className="grid grid-cols-2 gap-3">
+      <div className="space-y-6">
+        <div className="grid grid-cols-2 gap-4">
           {(["product", "batch"] as const).map((k) => (
             <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} className={cn("rounded-2xl border-2 p-4 text-left transition-all", kind === k ? "border-primary bg-primary-soft/60" : "border-border hover:border-primary/40")}>
               <p className="font-semibold capitalize">{k}</p><p className="mt-1 text-xs text-muted-foreground">{k === "product" ? "A bespoke piece or a design you make." : "One production run with a quantity and batch code."}</p>
@@ -109,7 +109,7 @@ function AddRecord({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 // Must live at module scope. Defined inside the editor it became a new component type on every keystroke, remounting the inputs and dropping focus.
 function Thumb({ src, category }: { src?: string; category?: string }) {
-  return src ? <img src={src} alt="" className="size-9 shrink-0 rounded-lg object-cover" /> : <ProductVisual category={category} className="size-9 shrink-0 rounded-lg" iconClass="size-5" />;
+  return src ? <img src={src} alt="" className="size-10 shrink-0 rounded-lg object-cover" /> : <ProductVisual category={category} className="size-10 shrink-0 rounded-lg" iconClass="size-5" />;
 }
 const F = ({ f, children }: { f: string; children: React.ReactNode }) => <div data-f={f}>{children}</div>;
 
@@ -133,7 +133,7 @@ export function ProductEditor({ id }: { id: string }) {
   useEffect(() => { // block in-app navigation and the browser back button while there are unsaved changes
     if (!dirty) return; setLeaveGuard((to) => { setLeaveTo(to); return true; }); return () => setLeaveGuard(null);
   }, [dirty]);
-  if (!rec || !form) return <Empty title="Record not found" body="It may belong to another workspace or was removed." action={<Button onClick={() => navigate("/products")}>Back to products</Button>} />;
+  if (!rec || !form) return <Empty page title="Record not found" body="It may belong to another workspace or was removed." action={<Button onClick={() => navigate("/products")}>Back to products</Button>} />;
   const st = recordStatus(db, rec);
   const unchanged = !!st.passport && st.passport.status === "published" && !st.reissue;
   const contrib = !canPublish(me.role);
@@ -156,22 +156,22 @@ export function ProductEditor({ id }: { id: string }) {
 
   return (
     <>
-      <button onClick={() => navigate("/products")} className="-ml-2 mb-1 inline-flex min-h-10 items-center gap-1.5 px-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Products</button>
+      <button onClick={() => navigate("/products")} className="-ml-2 mb-1 inline-flex min-h-10 items-center gap-2 px-2 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Products</button>
       <PageHeader title={form.name || "Untitled"} subtitle={`${form.kind === "batch" ? "Batch" : "Product"} · ${form.code}${form.parentId && db.records.find((r) => r.id === form.parentId) ? ` · Based on ${db.records.find((r) => r.id === form.parentId)!.code}` : ""}`}
         actions={<><RecordChip r={rec} />{st.passport && <Button variant="outline" onClick={() => navigate(`/passports/${st.passport!.id}`)}><ExternalLink className="size-4" />View passport</Button>}
           {w.canWrite && rec.kind === "product" && <Button variant="outline" onClick={() => { if (dirty && !doSave()) return; const n = createBatchFrom(rec.id); if (n) { toast.success("Batch created. Add the batch code, quantity and date."); navigate(`/products/${n}`); } }}><Plus className="size-4" />Make a batch</Button>}
           {w.canWrite && <Button variant="outline" onClick={() => { if (dirty && !doSave()) return; const n = duplicateRecord(rec.id); if (n) { toast.success("Copy created. Give it a new name and GTIN."); navigate(`/products/${n}`); } }}><Copy className="size-4" />Duplicate</Button>}
           {w.canWrite && !st.passport && <Button variant="ghost" onClick={() => setArch(true)}><Archive className="size-4" />Archive</Button>}</>} />
-      {st.status === "revoked" && <div className="mb-4 rounded-2xl bg-destructive-soft px-4 py-3 text-sm font-medium text-destructive">This passport was revoked. The record is read only.</div>}
+      {st.status === "revoked" && <div className="mb-4 rounded-2xl bg-destructive-soft px-4 py-4 text-sm font-medium text-destructive">This passport was revoked. The record is read only.</div>}
       {!st.passport && !locked && w.canWrite && (() => {
         const verb: Record<string, string> = { name: "Give it a name", code: "Add a product code", factory: "Choose the factory", mat: "Choose its materials", sub: "Answer the substances question", bc: "Add a batch code", qty: "Add the quantity" };
         const m0 = missing[0]; const s0 = stops[0];
         const ready = !m0 && !s0 && !codeErr;
         return (
-          <section aria-label="Next step" className={cn("mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border px-4 py-3", ready ? "border-success/30 bg-success-soft" : "border-border bg-card")}>
+          <section aria-label="Next step" className={cn("mb-6 flex flex-wrap items-center gap-x-4 gap-y-4 rounded-2xl border px-4 py-4", ready ? "border-success/30 bg-success-soft" : "border-border bg-card")}>
             <div role="status" aria-live="polite" className="min-w-0 flex-1">
               <p className={cn("text-sm font-semibold", ready && "text-success")}>{ready ? "Everything required is done. This product is ready to publish." : `${items.length - missing.length} of ${items.length} required items done`}</p>
-              <p className="mt-0.5 text-sm text-muted-foreground">{ready ? (contrib ? "Send it for approval from the panel on the right." : "Publish to get a public page and a QR code.") : m0 ? `Next: ${(verb[m0.key] ?? m0.label).toLowerCase()}.` : s0 ? `Fix this check before publishing: ${s0.text}` : "Fix the product code."}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{ready ? (contrib ? "Send it for approval from the panel on the right." : "Publish to get a public page and a QR code.") : m0 ? `Next: ${(verb[m0.key] ?? m0.label).toLowerCase()}.` : s0 ? `Fix this check before publishing: ${s0.text}` : "Fix the product code."}</p>
             </div>
             {ready && !contrib
               ? <Button variant="accent" onClick={() => { if (dirty && !doSave()) return; setPub(true); }}><Rocket className="size-4" />Publish</Button>
@@ -179,22 +179,21 @@ export function ProductEditor({ id }: { id: string }) {
           </section>
         );
       })()}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="space-y-6">
           <Card className="space-y-4 p-6">
             <h2 className="font-semibold">Basics</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Type">{() => <div className="flex h-10 items-center gap-2 rounded-lg bg-muted px-3.5 text-sm font-medium capitalize" title="Type cannot change after creation"><Lock className="size-3.5 text-muted-foreground" />{form.kind}</div>}</Field>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
               <F f="name"><Field label="Name" required>{(a) => <Input {...a} disabled={locked} value={form.name} onChange={(e) => set("name", e.target.value)} />}</Field></F>
               <F f="category"><Field label="Category">{(a) => <Select {...a} disabled={locked} value={form.category} onChange={(e) => set("category", e.target.value)}><option value="">Choose</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select>}</Field></F>
               <F f="kind"><Field label="Type">{(a) => <Select {...a} disabled={locked || !!st.passport} value={form.kind} onChange={(e) => { const k = e.target.value as "product" | "batch"; setTouched(true); setForm((f) => (f ? { ...f, kind: k, code: codeForKind(f.code, k, db.records.filter((r) => r.id !== f.id).map((r) => r.code)) } : f)); }}><option value="product">Product</option><option value="batch">Batch</option></Select>}</Field></F>
-              <F f="code"><Field label={st.passport ? "Product code (locked once a passport exists)" : "Product code"} required error={codeErr} hint="Public and unique.">{(a) => <Input {...a} className="mono" disabled={locked || !!st.passport} value={form.code} onChange={(e) => set("code", e.target.value.toUpperCase())} />}</Field></F>
+              <F f="code"><Field label="Product code" required error={codeErr} hint={st.passport ? "Locked because a passport exists." : "Public and unique."}>{(a) => <Input {...a} className="mono" disabled={locked || !!st.passport} value={form.code} onChange={(e) => set("code", e.target.value.toUpperCase())} />}</Field></F>
               <F f="gtin"><Field label="GTIN" error={gtinErr} hint="Optional. The barcode number, 8, 12, 13 or 14 digits.">{(a) => <Input {...a} className="mono" inputMode="numeric" disabled={locked} value={form.gtin ?? ""} onChange={(e) => set("gtin", e.target.value)} />}</Field></F>
               <F f="productionDate"><Field label="Production date">{(a) => <Input {...a} type="date" disabled={locked} value={form.productionDate} onChange={(e) => set("productionDate", e.target.value)} />}</Field></F>
               <FileDrop label="Image" accept="image/*" value={form.image} onChange={(v) => !locked && set("image", v)} hint="Shown on the public passport." />
             </div>
             {form.kind === "batch" && (
-              <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-4 border-t border-border pt-4 sm:grid-cols-2">
                 <F f="quantity"><Field label="Quantity" required error={form.quantity.trim() && !qtyValid(form.quantity) ? "Use a whole number above zero." : undefined}>{(a) => <Input {...a} type="number" min="1" step="1" inputMode="numeric" disabled={locked} value={form.quantity} onChange={(e) => set("quantity", e.target.value)} />}</Field></F>
                 <F f="batchCode"><Field label="Batch code" required>{(a) => <Input {...a} className="mono" disabled={locked} value={form.batchCode} onChange={(e) => set("batchCode", e.target.value)} />}</Field></F>
               </div>
@@ -202,7 +201,7 @@ export function ProductEditor({ id }: { id: string }) {
           </Card>
           <Card className="space-y-4 p-6">
             <h2 className="font-semibold">Construction</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
               <F f="dimensions"><Field label="Dimensions">{(a) => <Input {...a} disabled={locked} placeholder="46 x 52 x 84 cm" value={form.dimensions} onChange={(e) => set("dimensions", e.target.value)} />}</Field></F>
               <Field label="Weight">{(a) => <Input {...a} disabled={locked} placeholder="5.2 kg" value={form.weight} onChange={(e) => set("weight", e.target.value)} />}</Field>
               <F f="factoryId"><Field label="Factory" required hint={w.factories.length ? undefined : "Add a factory first."}>{(a) => <Select {...a} disabled={locked} value={form.factoryId} onChange={(e) => set("factoryId", e.target.value)}><option value="">Choose a factory</option>{factories.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>}</Field></F>
@@ -212,9 +211,9 @@ export function ProductEditor({ id }: { id: string }) {
                 {mats.length ? (
                   <ul className="divide-y divide-border rounded-xl border border-border" aria-label="Materials and components on this product">
                     {mats.map((m) => (
-                      <li key={m!.id} className="flex items-start justify-between gap-3 px-3 py-2.5">
+                      <li key={m!.id} className="flex items-start justify-between gap-4 px-4 py-2">
                         <span className="min-w-0 text-sm"><b className="block truncate">{m!.name}</b><span className="block text-xs text-muted-foreground">{[m!.type === "component" ? "Component" : "Material", kindLabel(m!), m!.origin, m!.composition].filter(Boolean).join(" · ")}</span></span>
-                        {!locked && <button type="button" aria-label={`Remove ${m!.name} from this product`} onClick={() => chooseMaterials(form.materialIds.filter((x) => x !== m!.id))} className="mt-0.5 rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive"><X className="size-4" /></button>}
+                        {!locked && <button type="button" aria-label={`Remove ${m!.name} from this product`} onClick={() => chooseMaterials(form.materialIds.filter((x) => x !== m!.id))} className="mt-1 rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-destructive"><X className="size-4" /></button>}
                       </li>))}
                   </ul>
                 ) : <p className="text-sm text-muted-foreground">None yet.</p>}
@@ -238,29 +237,29 @@ export function ProductEditor({ id }: { id: string }) {
           <LinkedEvidence kind="record" id={rec!.id} form={form} />
         </div>
         <aside aria-label="Readiness and publishing" className="lg:sticky lg:top-24 lg:self-start">
-          <Card className="p-5">
+          <Card className="p-6">
             <div className="flex items-center justify-between"><h2 className="font-semibold">Readiness</h2><Chip tone={missing.length ? "amber" : "green"}>{items.length - missing.length} of {items.length}</Chip></div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-gradient-to-r from-primary to-cyan transition-all" style={{ width: `${((items.length - missing.length) / items.length) * 100}%` }} /></div>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-gradient-to-r from-primary to-cyan transition-all" style={{ width: `${((items.length - missing.length) / items.length) * 100}%` }} /></div>
             <ul className="mt-4 space-y-1">
               {items.map((i) => (
-                <li key={i.key}><button onClick={() => jump(i.field)} className={cn("flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted", i.ok ? "text-muted-foreground" : "font-semibold")}>
+                <li key={i.key}><button onClick={() => jump(i.field)} className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-muted", i.ok ? "text-muted-foreground" : "font-semibold")}>
                   {i.ok ? <Check className="size-4 text-success" strokeWidth={3} /> : <Circle className="size-4 text-warning" />}{i.label}</button></li>
               ))}
             </ul>
-            <p className="mt-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Optional, but recommended</p>
-            <ul className="mt-1 space-y-0.5">{extras.map((i) => (<li key={i.key}><button onClick={() => jump(i.field)} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm text-muted-foreground hover:bg-muted">{i.ok ? <Check className="size-4 text-success" strokeWidth={3} /> : <Circle className="size-4 text-muted-foreground" />}{i.label}</button></li>))}</ul>
-            {issues.length > 0 && <div className="mt-4 rounded-2xl border border-border p-3" data-testid="checks">
-              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Checks</p>
+            <p className="mt-4 text-sm font-medium text-muted-foreground">Optional, but recommended</p>
+            <ul className="mt-1 space-y-1">{extras.map((i) => (<li key={i.key}><button onClick={() => jump(i.field)} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm text-muted-foreground hover:bg-muted">{i.ok ? <Check className="size-4 text-success" strokeWidth={3} /> : <Circle className="size-4 text-muted-foreground" />}{i.label}</button></li>))}</ul>
+            {issues.length > 0 && <div className="mt-4 rounded-2xl border border-border p-4" data-testid="checks">
+              <p className="text-sm font-medium text-muted-foreground">Checks</p>
               <ul className="mt-2 space-y-2">{issues.map((i, k) => (
-                <li key={k}><button onClick={() => i.field && jump(i.field)} className={cn("flex w-full gap-2 rounded-lg px-1.5 py-1 text-left text-sm leading-snug hover:bg-muted", i.level === "blocking" ? "text-destructive" : "text-warning")}><AlertCircle className="mt-0.5 size-4 shrink-0" /><span><b>{i.level === "blocking" ? "Fix before publishing. " : "Review. "}</b><span className="text-foreground/80">{i.text}</span></span></button></li>
+                <li key={k}><button onClick={() => i.field && jump(i.field)} className={cn("flex w-full gap-2 rounded-lg px-2 py-1 text-left text-sm leading-5 hover:bg-muted", i.level === "blocking" ? "text-destructive" : "text-warning")}><AlertCircle className="size-5 shrink-0" /><span><b>{i.level === "blocking" ? "Fix before publishing. " : "Review. "}</b><span className="text-foreground/80">{i.text}</span></span></button></li>
               ))}</ul></div>}
-            <div className="mt-5 space-y-2">
+            <div className="mt-6 space-y-2">
               {dirty ? <div className="space-y-2"><p role="status" className="flex items-center justify-center gap-2 text-sm text-muted-foreground">{autoFail ? `Not saved yet. ${autoFail}` : "Saving…"}</p><Button className="w-full" variant="outline" disabled={locked} onClick={doSave}>Save now</Button></div> : <p role="status" className="flex h-12 items-center justify-center gap-2 text-sm text-muted-foreground"><Check className="size-4" />{savedAt ? "Saved automatically" : "All changes saved"}</p>}
               <ApprovalStatus recordId={rec.id} />
               <ApprovalAction recordId={rec.id} hidden={unchanged} disabled={locked || missing.length > 0 || stops.length > 0 || !!codeErr || dirty} />
               {!contrib && <Button variant="accent" className="w-full" disabled={locked || missing.length > 0 || stops.length > 0 || !!codeErr || (st.passport && st.passport.status === "published" && !st.reissue && !dirty)} title={missing.length ? `Missing: ${missing.map((m) => m.label).join(", ")}` : undefined}
                 onClick={() => { if (dirty && !doSave()) return; setPub(true); }}><Rocket className="size-4" />{st.passport ? "Reissue passport" : "Publish"}</Button>}
-              {missing.length > 0 && <p className="flex gap-1.5 text-xs text-muted-foreground"><AlertCircle className="mt-0.5 size-3.5 shrink-0" />{stops.length > 0 ? "Publish is blocked until the checks above are fixed." : "Publish unlocks when every required item is done."}</p>}
+              {missing.length > 0 && <p className="flex gap-2 text-xs text-muted-foreground"><AlertCircle className="size-5 shrink-0" />{stops.length > 0 ? "Publish is blocked until the checks above are fixed." : "Publish unlocks when every required item is done."}</p>}
               {st.reissue && <p className="text-xs font-medium text-warning">Public fields changed since the last version.</p>}
             </div>
           </Card>
@@ -285,14 +284,14 @@ function PublishDialog({ open, onClose, recordId, name, reissue }: { open: boole
     <Modal open={open} onClose={onClose} title={done ? "Passport is live" : reissue ? "Reissue passport" : "Publish passport"} description={done ? undefined : name}
       footer={done ? <><Button variant="outline" onClick={() => { onClose(); navigate(`/passports/${done}`); }}>Open passport</Button><Button onClick={onClose}>Done</Button></> : <><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="accent" disabled={!ack || busy} onClick={go}>{busy ? "Publishing" : reissue ? "Reissue" : "Publish"}</Button></>}>
       {done ? (
-        <div className="space-y-3 text-sm"><div className="flex items-center gap-3 rounded-2xl bg-success-soft p-4 text-success"><Check className="size-5" strokeWidth={3} /><b>Version published</b></div>
-          <p className="text-muted-foreground">Public link</p><p className="mono break-all rounded-xl bg-muted px-3 py-2">{(location.hostname === "passport.aehsas.io" ? "passport.aehsas.io" : location.host)}/p/{done}</p></div>
+        <div className="space-y-4 text-sm"><div className="flex items-center gap-4 rounded-2xl bg-success-soft p-4 text-success"><Check className="size-5" strokeWidth={3} /><b>Version published</b></div>
+          <p className="text-muted-foreground">Public link</p><p className="mono break-all rounded-xl bg-muted px-4 py-2">{(location.hostname === "passport.aehsas.io" ? "passport.aehsas.io" : location.host)}/p/{done}</p></div>
       ) : (
         <div className="space-y-4 text-sm">
-          <p className="rounded-xl bg-muted p-4 leading-relaxed text-muted-foreground">{db.settings.declaration || DECLARATION}</p>
+          <p className="rounded-xl bg-muted p-4 leading-6 text-muted-foreground">{db.settings.declaration || DECLARATION}</p>
           <Checkbox checked={ack} onChange={setAck} label="I have read and agree to this declaration." />
-          <div className="grid grid-cols-2 gap-3"><div><p className="text-xs text-muted-foreground">Signer</p><p className="font-semibold">{me.user?.name}</p></div><div><p className="text-xs text-muted-foreground">Role</p><p className="font-semibold">{ROLE_LABEL[me.role]}</p></div></div>
-          {err && <p role="alert" className="rounded-xl bg-destructive-soft px-3 py-2 font-semibold text-destructive">{err}</p>}
+          <div className="grid grid-cols-2 gap-4"><div><p className="text-xs text-muted-foreground">Signer</p><p className="font-semibold">{me.user?.name}</p></div><div><p className="text-xs text-muted-foreground">Role</p><p className="font-semibold">{ROLE_LABEL[me.role]}</p></div></div>
+          {err && <p role="alert" className="rounded-xl bg-destructive-soft px-4 py-2 font-semibold text-destructive">{err}</p>}
         </div>
       )}
     </Modal>

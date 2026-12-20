@@ -9,7 +9,7 @@ class Boundary extends Component<{ children: ReactNode }, { err: boolean }> {
   render() {
     return this.state.err ? (
       <div className="flex min-h-screen items-center justify-center p-6 text-center"><div><h1 className="text-xl font-semibold">Something went wrong</h1><p className="mt-2 text-sm text-muted-foreground">Your data is safe. Reload the page to continue.</p>
-        <button className="mt-5 rounded-xl bg-primary px-5 py-2.5 font-semibold text-white" onClick={() => location.reload()}>Reload</button></div></div>
+        <button className="mt-6 rounded-xl bg-primary px-6 py-2 font-semibold text-white" onClick={() => location.reload()}>Reload</button></div></div>
     ) : this.props.children;
   }
 }

@@ -17,10 +17,10 @@ export function SetupGuide() {
     prev.current = doneNow;
   }, [doneNow]); // eslint-disable-line
   if (complete && just && steps.every((s) => s.done) && !path.startsWith("/passports")) return (
-    <section aria-label="Setup complete" className="mb-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-success/30 bg-success-soft px-4 py-3">
-      <div role="status" aria-live="polite" className="min-w-0 flex-1"><p className="flex items-center gap-2 text-sm font-semibold text-success"><Check aria-hidden className="size-4 shrink-0" strokeWidth={3} />{just}. Setup complete.</p><p className="mt-0.5 text-sm text-muted-foreground">You can now add more products, ask suppliers for documents and build compliance packs.</p></div>
+    <section aria-label="Setup complete" className="mb-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-4 rounded-2xl border border-success/30 bg-success-soft px-4 py-4">
+      <div role="status" aria-live="polite" className="min-w-0 flex-1"><p className="flex items-center gap-2 text-sm font-semibold text-success"><Check aria-hidden className="size-4 shrink-0" strokeWidth={3} />{just}. Setup complete.</p><p className="mt-1 text-sm text-muted-foreground">You can now add more products, ask suppliers for documents and build compliance packs.</p></div>
       <Button onClick={() => { setJust(null); navigate("/passports"); }}>View passports<ArrowRight className="size-4" /></Button>
-      <button onClick={() => setJust(null)} className="rounded-lg px-2 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Close message"><X aria-hidden className="inline size-3.5" /> Close</button>
+      <button onClick={() => setJust(null)} className="rounded-lg px-2 py-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Close message"><X aria-hidden className="inline size-4" /> Close</button>
     </section>
   );
   if (complete || path === "/" || path.startsWith("/settings") || path.startsWith("/admin") || /^\/products\/[^/]+/.test(path) || !w.canWrite) return null;
@@ -28,15 +28,15 @@ export function SetupGuide() {
   const here = step.to.split("?")[0] === path;
   const go = () => { setJust(null); navigate(step.to); };
   return (
-    <section aria-label="Setup progress" className={cn("mb-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border px-4 py-3", just ? "border-success/30 bg-success-soft" : "border-border bg-card")}>
+    <section aria-label="Setup progress" className={cn("mb-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-4 rounded-2xl border px-4 py-4", just ? "border-success/30 bg-success-soft" : "border-border bg-card")}>
       <div role="status" aria-live="polite" className="min-w-0 flex-1">
         {just
           ? <p className="flex items-center gap-2 text-sm font-semibold text-success"><Check aria-hidden className="size-4 shrink-0" strokeWidth={3} />{just}. Well done.</p>
           : <p className="text-sm font-semibold">Getting started, step {cur + 1} of {steps.length}</p>}
-        <p className="mt-0.5 text-sm text-muted-foreground">{just ? `Next: ${step.label.toLowerCase()}. ${step.why}` : here ? `${step.why} Use the Add button on this page.` : step.why}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{just ? `Next: ${step.label.toLowerCase()}. ${step.why}` : here ? `${step.why} Use the Add button on this page.` : step.why}</p>
       </div>
       {(just || !here) && <Button onClick={go}>{just ? `Next: ${step.label}` : step.label}<ArrowRight className="size-4" /></Button>}
-      <button onClick={dismissChecklist} className="rounded-lg px-2 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Hide setup guide"><X aria-hidden className="inline size-3.5" /> Hide</button>
+      <button onClick={dismissChecklist} className="rounded-lg px-2 py-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Hide setup guide"><X aria-hidden className="inline size-4" /> Hide</button>
     </section>
   );
 }

@@ -42,7 +42,7 @@ function Routes({ path }: { path: string }) {
   if ((m = match(p, "/passports/:id"))) return <PassportDetail key={m.id} id={m.id} search={p} />;
   if (p === "/packs") return <Packs />;
   if (p === "/settings") return <Settings />;
-  return <Empty title="Page not found" body="This page does not exist." />;
+  return <Empty page title="Page not found" body="This page does not exist." />;
 }
 
 export default function App() {
@@ -59,7 +59,7 @@ export default function App() {
     else if (me.user && AUTH_PATHS.includes(p)) navigate(me.user.platformAdmin && !me.ws ? "/admin" : "/", true);
     else if (me.user?.platformAdmin && !me.ws && !isAdminRoute) navigate("/admin", true);
   }, [p, me.user?.id, me.ws?.id, gated]); // eslint-disable-line
-  useEffect(() => { const seg = "/" + (path.split("?")[0].split("/")[1] ?? ""); const all = [...NAV.flatMap((g) => g.items), SETTINGS_ITEM]; const here = all.find((i) => (i.path === "/" ? seg === "/" : i.path === seg))?.label;
+  useEffect(() => { const seg = "/" + (path.split("?")[0].split("/")[1] ?? ""); const all = [...NAV.flatMap((g) => g.items), SETTINGS_ITEM]; const here = p === "/import" ? "Import" : all.find((i) => (i.path === "/" ? seg === "/" : i.path === seg))?.label;
     document.title = pub ? "Digital Product Passport" : sup ? "Supplier request" : isAdminRoute ? "Platform admin · AEhsas" : here ? `${here} · AEhsas` : "AEhsas"; }, [pub, sup, isAdminRoute, path]);
   let view;
   if (sup) view = <Supply token={sup.token} />;

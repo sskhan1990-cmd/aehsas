@@ -38,7 +38,7 @@ function BackupCard() {
         <Button variant="outline" onClick={download}><Download className="size-4" />Download backup</Button>
         <label className={cn("inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium hover:bg-muted", !can && "pointer-events-none opacity-50")}><Upload className="size-4" />Restore from file<input type="file" accept="application/json,.json" className="sr-only" disabled={!can} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} /></label>
       </div>
-      {!can && <p className="mt-3 text-xs text-muted-foreground">Only an Owner or Admin can restore a backup.</p>}
+      {!can && <p className="mt-4 text-xs text-muted-foreground">Only an Owner or Admin can restore a backup.</p>}
       <Confirm open={!!file} onClose={() => setFile(null)} title="Restore this backup?" confirmLabel="Restore backup" danger
         body={<p>This replaces your current products, passports and other data with the contents of <b>{file?.name}</b>. Anything added since that backup was made will be lost. Download a backup of the current data first if you are unsure.</p>}
         onConfirm={() => { const r = restoreBackup(file!.text); if (r.ok) toast.success("Backup restored"); else toast.error(r.error ?? "Could not restore"); }} />
@@ -53,11 +53,11 @@ function ExampleDataCard() {
     <Card className="max-w-2xl p-6">
       <h3 className="font-semibold">Placeholder data</h3>
       <p className="mt-1 text-sm text-muted-foreground">{has ? "Your company is showing placeholder factories, materials, products, proof, suppliers and passports. Remove them any time. Your own records are not touched." : "Fill every area with placeholder records so you can see each screen in detail. You can remove them again in one click."}</p>
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="mt-4 flex flex-wrap gap-4">
         {has ? <Button variant="outline" onClick={removeExampleData}>Remove placeholder data</Button> : <Button onClick={() => addExampleData()}>Add placeholder data</Button>}
         <Button variant="danger" disabled={workspaceIsEmpty()} onClick={() => setWipe(true)}><Trash2 className="size-4" />Delete all data</Button>
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">Delete all data empties every area so you can check empty states and the setup guide from the start. It keeps your company details and team.</p>
+      <p className="mt-4 text-xs text-muted-foreground">Delete all data empties every area so you can check empty states and the setup guide from the start. It keeps your company details and team.</p>
       <Confirm open={wipe} onClose={() => setWipe(false)} title="Delete all data?" confirmLabel="Delete all data" danger
         body={<><p>This deletes every factory, artisan, material, product, batch, piece of evidence, claim, supplier, request, passport and compliance pack in {w.me.ws?.name ?? "your company"}. Your own records go too, not only the placeholders.</p><p>Published passports and their QR codes stop working. Your company details and team stay. This cannot be undone.</p></>}
         onConfirm={() => { deleteAllData(); }} />
@@ -75,7 +75,7 @@ function Company() {
       <Field label="Company name" required>{(a) => <Input {...a} disabled={!can} value={f.name} onChange={(e) => set({ name: e.target.value })} />}</Field>
       <Field label="Country" required>{(a) => <CountrySelect {...a} disabled={!can} value={f.country} onChange={(v) => set({ country: v })} />}</Field>
       <Field label="Address" hint="Optional for now.">{(a) => <Input {...a} disabled={!can} value={f.address} onChange={(e) => set({ address: e.target.value })} />}</Field>
-      {can ? <div className="flex flex-wrap items-center gap-3"><Button disabled={!f.name.trim() || !f.country} onClick={() => { updateWorkspace(f); setSavedAt(new Date()); }}>Save company</Button><SavedNote at={savedAt} /></div> : <p className="text-xs text-muted-foreground">Only an Owner or Admin can edit company details.</p>}
+      {can ? <div className="flex flex-wrap items-center gap-4"><Button disabled={!f.name.trim() || !f.country} onClick={() => { updateWorkspace(f); setSavedAt(new Date()); }}>Save company</Button><SavedNote at={savedAt} /></div> : <p className="text-xs text-muted-foreground">Only an Owner or Admin can edit company details.</p>}
     </Card>
     <ExampleDataCard />
     <BackupCard />
@@ -87,7 +87,7 @@ function RolesCard() {
   return (
     <Card className="mt-4 p-6">
       <h2 className="text-lg font-semibold">Who can do what</h2>
-      <ul className="mt-3 divide-y divide-border text-sm">{(Object.keys(ROLE_LABEL) as Role[]).map((r) => <li key={r} className="flex gap-4 py-3"><b className="w-28 shrink-0 font-medium">{ROLE_LABEL[r]}</b><span className="text-muted-foreground">{ROLE_HELP[r]}</span></li>)}</ul>
+      <ul className="mt-4 divide-y divide-border text-sm">{(Object.keys(ROLE_LABEL) as Role[]).map((r) => <li key={r} className="flex gap-4 py-4"><b className="w-28 shrink-0 font-medium">{ROLE_LABEL[r]}</b><span className="text-muted-foreground">{ROLE_HELP[r]}</span></li>)}</ul>
     </Card>
   );
 }
@@ -101,7 +101,7 @@ function Team() {
       <DataTable ariaLabel="Team members" rows={w.users} empty={<Empty title="No members" />} search={(u) => `${u.name} ${u.email}`} searchPlaceholder="Search members" initialSort={{ key: "n", dir: "asc" }}
         filters={[{ key: "r", label: "Role", options: roleOpts, get: (u) => u.role }]}
         cols={[
-          { key: "n", header: "Member", sort: (u) => u.name, render: (u) => <span className="flex items-center gap-3"><Avatar name={u.name} /><span className="min-w-0"><b className="block">{u.name}{u.id === w.me.user?.id && <span className="ml-2 text-xs font-normal text-muted-foreground">You</span>}</b><span className="block text-xs text-muted-foreground">{u.email}</span></span></span> },
+          { key: "n", header: "Member", sort: (u) => u.name, render: (u) => <span className="flex items-center gap-4"><Avatar name={u.name} /><span className="min-w-0"><b className="block">{u.name}{u.id === w.me.user?.id && <span className="ml-2 text-xs font-normal text-muted-foreground">You</span>}</b><span className="block text-xs text-muted-foreground">{u.email}</span></span></span> },
           { key: "r", header: "Role", sort: (u) => ROLE_LABEL[u.role], render: (u) => <Select aria-label={`Role for ${u.name}`} className="h-8 w-36 text-sm" disabled={!w.canWrite || u.id === w.me.user?.id} value={u.role} onChange={(e) => setMemberRole(u.id, e.target.value as Role)}>{roleOpts.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}</Select> },
           { key: "x", header: "", className: "w-16 text-right", render: (u) => <Button size="icon-sm" variant="ghost" aria-label={`Remove ${u.name}`} disabled={!w.canWrite || u.id === w.me.user?.id} onClick={() => removeMember(u.id)}><Trash2 className="size-4" /></Button> },
         ]} />
@@ -118,15 +118,15 @@ function Billing() {
   const w = useWs(); const ws = w.me.ws!; const [pick, setPick] = useState(false);
   const plans = [{ n: "Starter", d: "For a first collection", f: ["Up to 25 passports", "2 team members", "Compliance packs"] }, { n: "Growth", d: "For growing brands", f: ["Up to 250 passports", "10 team members", "Compliance packs", "Priority support"] }, { n: "Scale", d: "For larger catalogues", f: ["Unlimited passports", "Unlimited members", "Compliance packs", "Dedicated support"] }];
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Card className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-br from-navy to-primary p-6 text-white">
-        <div><p className="text-xs font-medium uppercase tracking-wider text-white/70">Current plan</p><p className="mt-1 text-2xl font-semibold">{ws.state === "active" ? `${ws.plan ?? "Paid"} plan` : stateLabel[ws.state]}</p>
+        <div><p className="text-sm font-medium text-white/70">Current plan</p><p className="mt-1 text-2xl font-semibold">{ws.state === "active" ? `${ws.plan ?? "Paid"} plan` : stateLabel[ws.state]}</p>
           <p className="mt-1 text-sm text-white/80">{ws.state === "trial" ? `${Math.max(0, daysFromNow(ws.trialEnds))} days left, ends ${fmtDate(ws.trialEnds)}` : ws.state === "lapsed" ? "Read only. Your QR codes and passports stay live." : ws.state === "cancelled" ? "Read only for 90 days, then export only." : "Thank you for being a customer."}</p></div>
         <Button variant="navy" onClick={() => setPick(true)}>{ws.state === "active" ? "Manage plan" : "Choose a plan"}</Button>
       </Card>
-      <div className="grid gap-4 md:grid-cols-3">{plans.map((p) => (
-        <Card key={p.n} className={cn("flex flex-col p-5", ws.state === "active" && ws.plan === p.n && "border-foreground ring-1 ring-foreground")}><div className="flex items-center justify-between"><h3 className="text-lg font-semibold">{p.n}</h3>{ws.state === "active" && ws.plan === p.n ? <Chip tone="green">Your plan</Chip> : <Chip>Draft pricing</Chip>}</div><p className="mt-1 text-sm text-muted-foreground">{p.d}</p>
-          <ul className="mt-4 flex-1 space-y-2 text-sm">{p.f.map((x) => <li key={x} className="flex items-center gap-2"><Check className="size-4 text-success" strokeWidth={3} />{x}</li>)}</ul>{ws.state === "active" && ws.plan === p.n ? <Button className="mt-5 w-full" variant="outline" disabled>Current plan</Button> : <Button className="mt-5 w-full" variant="outline" onClick={() => setPick(true)}>{ws.state === "active" ? "Switch to" : "Choose"} {p.n}</Button>}</Card>))}</div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3">{plans.map((p) => (
+        <Card key={p.n} className={cn("flex flex-col p-6", ws.state === "active" && ws.plan === p.n && "border-foreground ring-1 ring-foreground")}><div className="flex items-center justify-between"><h3 className="text-lg font-semibold">{p.n}</h3>{ws.state === "active" && ws.plan === p.n ? <Chip tone="green">Your plan</Chip> : <Chip>Draft pricing</Chip>}</div><p className="mt-1 text-sm text-muted-foreground">{p.d}</p>
+          <ul className="mt-4 flex-1 space-y-2 text-sm">{p.f.map((x) => <li key={x} className="flex items-center gap-2"><Check className="size-4 text-success" strokeWidth={3} />{x}</li>)}</ul>{ws.state === "active" && ws.plan === p.n ? <Button className="mt-6 w-full" variant="outline" disabled>Current plan</Button> : <Button className="mt-6 w-full" variant="outline" onClick={() => setPick(true)}>{ws.state === "active" ? "Switch to" : "Choose"} {p.n}</Button>}</Card>))}</div>
       <Card className="p-6"><h3 className="font-semibold">Payment method and invoices</h3><p className="mt-1 text-sm text-muted-foreground">{ws.state === "trial" ? "No card is needed during the trial. Invoices will appear here." : "Invoices will appear here."}</p></Card>
       <Modal open={pick} onClose={() => setPick(false)} title="Billing opens soon" description="Plans, prices and payments are not live yet. We will email the account Owner before the trial ends." footer={<Button onClick={() => setPick(false)}>Got it</Button>}><p className="text-sm text-muted-foreground">Your passports and QR codes stay live whatever you decide.</p></Modal>
     </div>
@@ -151,7 +151,7 @@ function Proto() {
   return (
     <Card className="mt-8 space-y-4 border-dashed border-primary/40 p-6">
       <h3 className="font-semibold">Prototype controls</h3>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
         <Field label="Preview role">{(a) => <Select {...a} value={w.me.user?.role} onChange={(e) => demoSetRole(e.target.value as Role)}>{(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</Select>}</Field>
         <Field label="Plan (when active)">{(a) => <Select {...a} value={w.me.ws?.plan ?? ""} onChange={(e) => demoSetPlan(e.target.value as any)}>{["Starter", "Growth", "Scale"].map((x) => <option key={x} value={x}>{x}</option>)}</Select>}</Field>
         <Field label="Workspace state">{(a) => <Select {...a} value={w.me.ws?.state} onChange={(e) => demoSetState(e.target.value as any)}>{["trial", "active", "lapsed", "cancelled"].map((s) => <option key={s} value={s}>{stateLabel[s]}</option>)}</Select>}</Field>

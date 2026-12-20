@@ -28,7 +28,7 @@ export function MaterialClass({ type, value, onChange, disabled }: { type: ItemT
       )}</Field>
       {value.kind === "other" && !adding && <p className="-mt-2 text-xs text-muted-foreground">This {noun} uses the old "Other" class{value.kindOther ? `, ${value.kindOther}` : ""}. Pick a class above to replace it.</p>}
       {adding && (
-        <div className="space-y-2 rounded-xl border border-primary/30 bg-primary-soft/40 p-3">
+        <div className="space-y-2 rounded-xl border border-primary/30 bg-primary-soft/40 p-4">
           <Field label="New class name" error={err}>{(a) => <Input {...a} autoFocus value={name} onChange={(e) => { setName(e.target.value); setErr(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} placeholder={comp ? "Magnet, strap, wheel axle" : "Brass, rattan, cork"} />}</Field>
           <div className="flex gap-2"><Button size="sm" disabled={!name.trim()} onClick={add}><Plus className="size-4" />Add class</Button><Button size="sm" variant="ghost" onClick={() => { setAdding(false); setName(""); setErr(""); }}>Cancel</Button></div>
         </div>
@@ -38,7 +38,7 @@ export function MaterialClass({ type, value, onChange, disabled }: { type: ItemT
         footer={<>{hiddenCount > 0 && <Button variant="outline" className="mr-auto" onClick={() => restoreKinds(type)}>Restore {hiddenCount} removed</Button>}<Button onClick={() => setManage(false)}>Done</Button></>}>
         <ul className="divide-y divide-border" aria-label={`${noun} classes`}>
           {kindOptions(ws, type).map((k) => (
-            <li key={k.value} className="flex min-h-12 items-center justify-between gap-3 py-1.5"><span className="min-w-0 truncate text-sm font-medium">{k.label}{k.custom && <span className="ml-2 text-xs font-normal text-muted-foreground">Yours</span>}</span>
+            <li key={k.value} className="flex min-h-12 items-center justify-between gap-4 py-2"><span className="min-w-0 truncate text-sm font-medium">{k.label}{k.custom && <span className="ml-2 text-xs font-normal text-muted-foreground">Yours</span>}</span>
               <Button size="sm" variant="ghost" aria-label={`Remove ${k.label}`} onClick={() => { removeKind(type, k.value); if (value.kind === k.value) { /* keep the item's class; it only leaves the list */ } }}><Trash2 className="size-4" />Remove</Button></li>
           ))}
           {kindOptions(ws, type).length === 0 && <li className="py-6 text-center text-sm text-muted-foreground">No classes left. Use Add a new class in the form.</li>}
@@ -58,7 +58,7 @@ export type UseDraft = Pick<Material, "care" | "recycling" | "repair" | "disasse
 /** What a user needs to know about a material once the product is in use. It is copied into any product that picks it, where it stays editable. */
 export function MaterialUse({ value, onChange, disabled }: { value: UseDraft; onChange: (v: UseDraft) => void; disabled?: boolean }) {
   return (
-    <div className="space-y-3 rounded-2xl border border-border p-4" data-testid="material-use">
+    <div className="space-y-4 rounded-2xl border border-border p-4" data-testid="material-use">
       <div><p className="text-sm font-medium">Use and end of life <span className="font-normal text-muted-foreground">(optional)</span></p><p className="mt-1 text-xs text-muted-foreground">Filled into every product that uses this one. You can still edit it on the product.</p></div>
       {USE_FIELDS.map((f) => <Field key={f.key} label={f.label}>{(a) => <Textarea {...a} rows={2} disabled={disabled} value={value[f.key] ?? ""} onChange={(e) => onChange({ ...value, [f.key]: e.target.value })} placeholder={f.ph} />}</Field>)}
     </div>
@@ -73,11 +73,11 @@ export function MaterialDetails({ type, value, onChange, disabled }: { type: Ite
   const setFact = (key: string, v: string) => onChange({ ...value, facts: { ...(value.facts ?? {}), [key]: v } });
   const groups = [...new Set(fields.map((f) => f.group))];
   return (
-    <div className="space-y-5 rounded-2xl border border-border bg-muted/40 p-4" data-testid="kind-fields">
+    <div className="space-y-6 rounded-2xl border border-border bg-muted/40 p-4" data-testid="kind-fields">
       <div><p className="text-sm font-medium">{def.label} <span className="font-normal text-muted-foreground">(all optional)</span></p>{def.intro && <p className="mt-1 text-xs text-muted-foreground">{def.intro}</p>}</div>
       {groups.map((g) => (
-        <div key={g} className="space-y-3">
-          {groups.length > 1 && <p className="text-xs font-medium uppercase tracking-wider text-primary">{g}</p>}
+        <div key={g} className="space-y-4">
+          {groups.length > 1 && <p className="text-sm font-medium text-primary">{g}</p>}
           {fields.filter((f) => f.group === g).map((f) => (
             <Field key={`${def.value}-${f.key}`} label={f.label} hint={f.hint}>{(a) => f.country ? <CountrySelect {...a} disabled={disabled} value={value.facts?.[f.key] ?? ""} onChange={(v) => setFact(f.key, v)} empty="Not set" /> : f.options
               ? <Select {...a} disabled={disabled} value={value.facts?.[f.key] ?? ""} onChange={(e) => setFact(f.key, e.target.value)}><option value="">Not set</option>{f.options.map((o) => <option key={o} value={o}>{o}</option>)}</Select>

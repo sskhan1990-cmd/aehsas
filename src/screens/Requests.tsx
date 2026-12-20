@@ -79,14 +79,14 @@ export function NewRequestModal({ open, onClose, factoryId, supplierId: presetSu
           <div className="flex gap-2"><Input readOnly aria-label="Supplier link" value={link} onFocus={(e) => e.currentTarget.select()} />
             <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(link).catch(() => {}); setCopied(true); }}>{copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? "Copied" : "Copy link"}</Button></div>
           <div className="rounded-2xl border border-border p-4 text-sm">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Email the supplier receives (sample text)</p>
-            <p className="mt-3"><span className="text-muted-foreground">To </span>{made.supplierEmail}</p>
+            <p className="text-sm font-medium text-muted-foreground">Email the supplier receives (sample text)</p>
+            <p className="mt-4"><span className="text-muted-foreground">To </span>{made.supplierEmail}</p>
             <p><span className="text-muted-foreground">Subject </span><b>{w.me.ws?.name} needs {plural(made.items.length, "item", "items")} from you</b></p>
-            <div className="mt-3 space-y-2 border-t border-border pt-3">
+            <div className="mt-4 space-y-2 border-t border-border pt-4">
               <p>Hello {made.supplierName},</p>
               <p>{w.me.ws?.name} is preparing Digital Product Passports for its furniture and needs the following from you.</p>
-              <ul className="list-disc pl-5">{made.items.map((i) => <li key={i.id}>{i.label}{targetName(i) ? `, for ${targetName(i)}` : ""}</li>)}</ul>
-              {made.message && <p className="rounded-xl bg-muted p-3 text-muted-foreground">{made.message}</p>}
+              <ul className="list-disc pl-6">{made.items.map((i) => <li key={i.id}>{i.label}{targetName(i) ? `, for ${targetName(i)}` : ""}</li>)}</ul>
+              {made.message && <p className="rounded-xl bg-muted p-4 text-muted-foreground">{made.message}</p>}
               <p>Open the form. No account is needed, and you can save your progress.</p>
               <p className="break-all text-primary underline">{link}</p>
               <p className="text-muted-foreground">The link works for 30 days. The form opens in {LANGS.find((l) => l.value === made.lang)?.label}.</p>
@@ -99,34 +99,34 @@ export function NewRequestModal({ open, onClose, factoryId, supplierId: presetSu
   return (
     <Modal open={open} onClose={onClose} wide dirty={!!name || !!email || !!msg} title="Add request" description="Choose what you need and who to ask. They get a link, with no account to create."
       footer={<><span role="status" className="mr-auto self-center text-sm text-muted-foreground">{err}</span><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!!err || !w.canWrite} onClick={go}><Send className="size-4" />Create link</Button></>}>
-      <div className="space-y-5">
+      <div className="space-y-6">
         <div className="space-y-4">
           <p className="text-sm font-semibold">Who are you asking</p>
           {suppliers.length > 0 && <Field label="Saved supplier" hint="Optional. Fills in the name, email and language.">{(a) => <Select {...a} value={supplierId} onChange={(e) => pickSupplier(e.target.value)}><option value="">Choose a supplier</option>{suppliers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>}</Field>}
           {factories.length > 0 && <Field label="Start from a factory" hint="Optional. Fills in the name and language.">{(a) => <Select {...a} value="" onChange={(e) => pickFactory(e.target.value)}><option value="">Choose a factory</option>{factories.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>}</Field>}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
             <Field label="Supplier name" required>{(a) => <Input {...a} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
             <Field label="Email address" required>{(a) => <Input {...a} type="email" value={email} onChange={(e) => { setEmail(e.target.value); if (supplierId && suppliers.find((x) => x.id === supplierId)?.email !== e.target.value) setSupplierId(""); }} />}</Field>
           </div>
           <Field label="Language of the form" hint="The supplier can switch it on their page.">{(a) => <Select {...a} value={lang} onChange={(e) => setLang(e.target.value as ReqLang)}>{LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}</Select>}</Field>
         </div>
-        <div className="space-y-3">
+        <div className="space-y-4">
           <p className="text-sm font-semibold">What do you need</p>
           {items.map((it, n) => (
             <div key={it.id} className="rounded-2xl border border-border p-4">
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
                 <Field label="Ask for">{(a) => <Select {...a} value={it.kind} onChange={(e) => setKind(it, e.target.value as "document" | "answer")}><option value="document">A document</option><option value="answer">An answer</option></Select>}</Field>
                 {it.kind === "document"
                   ? <Field label="Type of document">{(a) => <Select {...a} value={it.docType} onChange={(e) => setDoc(it, e.target.value)}>{REQ_DOC_TYPES.filter((d) => d.for === "both" || d.for === it.targetKind).map((d) => <option key={d.label}>{d.label}</option>)}</Select>}</Field>
                   : <Field label="Detail">{(a) => <Select {...a} value={it.field} onChange={(e) => upd(it.id, { field: e.target.value as "origin" | "composition", label: REQ_FIELDS[e.target.value as "origin" | "composition"] })}><option value="origin">{REQ_FIELDS.origin}</option><option value="composition">{REQ_FIELDS.composition}</option></Select>}</Field>}
               </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
                 <Field label="Applies to">{(a) => <Select {...a} value={it.targetId ? `${it.targetKind}:${it.targetId}` : ""} onChange={(e) => setTarget(it, e.target.value)}><option value="">Choose</option>
                   <optgroup label="Materials and components">{materials.map((m) => <option key={m.id} value={`material:${m.id}`}>{m.name}</option>)}</optgroup>
                   {it.kind === "document" && <optgroup label="Factories">{factories.map((f) => <option key={f.id} value={`factory:${f.id}`}>{f.name}</option>)}</optgroup>}</Select>}</Field>
                 <Field label="Wording shown to the supplier">{(a) => <Input {...a} value={it.label} onChange={(e) => upd(it.id, { label: e.target.value })} />}</Field>
               </div>
-              {items.length > 1 && <Button className="mt-3" size="sm" variant="ghost" onClick={() => setItems((xs) => xs.filter((x) => x.id !== it.id))}><Trash2 className="size-4" />Remove item {n + 1}</Button>}
+              {items.length > 1 && <Button className="mt-4" size="sm" variant="ghost" onClick={() => setItems((xs) => xs.filter((x) => x.id !== it.id))}><Trash2 className="size-4" />Remove item {n + 1}</Button>}
             </div>
           ))}
           <Button size="sm" variant="outline" onClick={() => setItems((xs) => [...xs, blankItem()])}><Plus className="size-4" />Add item</Button>
@@ -154,33 +154,33 @@ function RequestDrawer({ request: r, onClose }: { request: SupplierRequest | nul
           : <><Button variant="outline" disabled={!w.canWrite} onClick={() => setBack(true)}>Ask for changes</Button><Button variant="accent" disabled={!sel.length || !w.canWrite} onClick={() => { if (acceptRequest(r.id, sel)) onClose(); }}><Check className="size-4" />Accept {sel.length ? plural(sel.length, "item", "items") : "selected"}</Button></>)
           : OPEN_REQ.includes(r.status) && status !== "expired" ? <><Button variant="ghost" className="mr-auto text-destructive hover:bg-destructive-soft" disabled={!w.canWrite} onClick={() => setCancel(true)}>Cancel request</Button><Button variant="outline" onClick={() => window.open(supplyLink(r.token), "_blank")}><ExternalLink className="size-4" />Open supplier page</Button><Button disabled={!w.canWrite} onClick={() => remindRequest(r.id)}><Send className="size-4" />Send reminder</Button></>
           : <Button variant="outline" onClick={onClose}>Close</Button>)}>
-        {r && <div className="space-y-5">
+        {r && <div className="space-y-6">
           <div className="flex flex-wrap items-center gap-2"><ReqChip s={status} /><span className="text-sm text-muted-foreground">{r.supplierEmail}</span></div>
           {status === "expired" && <Banner tone="red">This link has expired. Add a new request to ask again.</Banner>}
           {status === "returned" && r.returnNote && <Banner tone="amber">You asked for changes: {r.returnNote}</Banner>}
-          <ol className="space-y-1.5 text-sm text-muted-foreground">
+          <ol className="space-y-2 text-sm text-muted-foreground">
             <li>Sent {fmtDate(r.createdAt)} by {r.createdByName}. The link works until {fmtDate(r.expiresAt)}.</li>
             {r.openedAt && <li>Opened {fmtDate(r.openedAt)}.</li>}
             {!!r.reminders && <li>{plural(r.reminders, "reminder", "reminders")} sent, the last on {fmtDate(r.lastReminderAt)}.</li>}
             {r.submittedAt && <li>The supplier replied on {fmtDate(r.submittedAt)}.</li>}
             {r.decidedAt && <li>Accepted {fmtDate(r.decidedAt)} by {r.decidedByName}.</li>}
           </ol>
-          {r.message && <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">Your message: {r.message}</p>}
+          {r.message && <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">Your message: {r.message}</p>}
           <div>
             <p className="text-sm font-semibold">{plural(r.items.length, "item", "items")}{!reviewable && status !== "accepted" && ` · ${done} done`}</p>
-            <ul className="mt-3 space-y-3">
+            <ul className="mt-4 space-y-4">
               {r.items.map((i) => (
                 <li key={i.id} className="rounded-2xl border border-border p-4">
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0"><p className="font-medium">{i.label}</p><p className="text-xs text-muted-foreground">{i.kind === "document" ? "Document" : "Answer"} for {where(i)}</p></div>
                     {i.accepted ? <Chip tone="green">Accepted</Chip> : i.unavailable ? <Chip tone="amber">Cannot provide</Chip> : itemDone(i) ? (reviewable ? <Checkbox checked={sel.includes(i.id)} onChange={(v) => setSel((s) => (v ? [...s, i.id] : s.filter((x) => x !== i.id)))} label="Accept" /> : <Chip tone="green">Received</Chip>) : <Chip>Waiting</Chip>}
                   </div>
                   {i.unavailable && <p className="mt-2 text-sm text-muted-foreground">{i.unavailableNote || "No reason given."}</p>}
-                  {!i.unavailable && i.kind === "document" && i.file && <div className="mt-3 space-y-1 text-sm">
-                    <a className="inline-flex items-center gap-1.5 font-medium text-primary underline" href={i.file} download={i.fileName || "document"}><Download className="size-4" />{i.fileName || "Download file"}</a>
+                  {!i.unavailable && i.kind === "document" && i.file && <div className="mt-4 space-y-1 text-sm">
+                    <a className="inline-flex items-center gap-2 font-medium text-primary underline" href={i.file} download={i.fileName || "document"}><Download className="size-4" />{i.fileName || "Download file"}</a>
                     <p className="text-muted-foreground">Issued by {i.issuer || "not given"} · Number {i.reportNo || "not given"} · Valid until {i.validUntil ? fmtDate(i.validUntil) : "no expiry"}</p>
                     {reviewable && !i.accepted && <p className="text-muted-foreground">Accepting adds it to Evidence, linked to {where(i)}.</p>}</div>}
-                  {!i.unavailable && i.kind === "answer" && i.answer && <div className="mt-3 text-sm"><p className="font-medium">{i.answer}</p>
+                  {!i.unavailable && i.kind === "answer" && i.answer && <div className="mt-4 text-sm"><p className="font-medium">{i.answer}</p>
                     {reviewable && !i.accepted && <p className="text-muted-foreground">{current(i) ? `Replaces "${current(i)}" on ${where(i)}.` : `Fills in ${REQ_FIELDS[i.field!].toLowerCase()} on ${where(i)}.`}</p>}</div>}
                 </li>
               ))}
