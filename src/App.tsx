@@ -6,6 +6,9 @@ import { NAV, SETTINGS_ITEM } from "@/nav";
 import { useMe } from "@/lib/store";
 import { Shell } from "@/components/layout/Shell";
 import { Login } from "@/screens/Login";
+import { Forgot, MfaGate, ResetPassword, SignUp, Welcome } from "@/screens/AuthScreens";
+import { authEnabled, allowSignup } from "@/lib/supabase";
+import { startAuth, useAuth } from "@/lib/auth";
 import { Dashboard } from "@/screens/Dashboard";
 import { ProductEditor, Products } from "@/screens/Products";
 import { Factories, Materials } from "@/screens/Libraries";
@@ -44,20 +47,28 @@ function Routes({ path }: { path: string }) {
 
 export default function App() {
   const path = usePath(); const me = useMe(); const p = path.split("?")[0];
+  const auth = useAuth();
+  useEffect(() => { if (authEnabled) startAuth(); }, []);
+  const AUTH_PATHS = ["/login", "/forgot", ...(allowSignup ? ["/signup"] : [])];
+  const gated = authEnabled && auth.status !== "out" && auth.status !== "ready";
   const pub = match(p, "/p/:id"); const sup = match(p, "/supply/:token");
   const isAdminRoute = p.startsWith("/admin");
   useEffect(() => {
-    if (pub || sup) return;
-    if (!me.user && p !== "/login") navigate("/login", true);
-    else if (me.user && p === "/login") navigate(me.user.platformAdmin && !me.ws ? "/admin" : "/", true);
+    if (pub || sup || gated) return;
+    if (!me.user && !AUTH_PATHS.includes(p)) navigate("/login", true);
+    else if (me.user && AUTH_PATHS.includes(p)) navigate(me.user.platformAdmin && !me.ws ? "/admin" : "/", true);
     else if (me.user?.platformAdmin && !me.ws && !isAdminRoute) navigate("/admin", true);
-  }, [p, me.user?.id, me.ws?.id]); // eslint-disable-line
+  }, [p, me.user?.id, me.ws?.id, gated]); // eslint-disable-line
   useEffect(() => { const seg = "/" + (path.split("?")[0].split("/")[1] ?? ""); const all = [...NAV.flatMap((g) => g.items), SETTINGS_ITEM]; const here = all.find((i) => (i.path === "/" ? seg === "/" : i.path === seg))?.label;
     document.title = pub ? "Digital Product Passport" : sup ? "Supplier request" : isAdminRoute ? "Platform admin · AEhsas" : here ? `${here} · AEhsas` : "AEhsas"; }, [pub, sup, isAdminRoute, path]);
   let view;
   if (sup) view = <Supply token={sup.token} />;
   else if (pub) view = <PublicPassport id={pub.id} search={path.includes("?") ? "?" + path.split("?")[1] : ""} />;
-  else if (!me.user) view = p === "/login" ? <Login /> : null;
+  else if (authEnabled && auth.status === "loading") view = <div role="status" className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading</div>;
+  else if (authEnabled && auth.status === "recovery") view = <ResetPassword />;
+  else if (authEnabled && (auth.status === "mfa-enrol" || auth.status === "mfa-verify")) view = <MfaGate mode={auth.status} />;
+  else if (authEnabled && auth.status === "no-company") view = <Welcome />;
+  else if (!me.user) view = p === "/signup" && authEnabled && allowSignup ? <SignUp /> : p === "/forgot" && authEnabled ? <Forgot /> : p === "/login" ? <Login /> : null;
   else if (isAdminRoute) view = <Admin />;
   else if (!me.ws) view = <NotFound />;
   else view = <Shell><Routes path={path} /></Shell>;

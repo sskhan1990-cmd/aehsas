@@ -6,9 +6,10 @@ import { REQ_DOC_TYPES, approvalOf, canApprove, snapHash, addDays, blocking, bui
 import { toast } from "sonner";
 import { CUSTOM, kindsFor } from "./materialKinds";
 import { buildPackPdf } from "./pdf";
+import { authEnabled, supabase } from "./supabase";
 
-const DB_KEY = "aehsas.v10.db";
-const SES_KEY = "aehsas.v10.session";
+const DB_KEY = authEnabled ? "aehsas.real.db" : "aehsas.v10.db";
+const SES_KEY = authEnabled ? "aehsas.real.session" : "aehsas.v10.session";
 /** Master password is stored only as a salted hash. Real protection arrives with the backend. */
 const MASTER_HASH = "f6f8dad949321927fd80fa7d02156c527f674f7795e25c9f58e14e9416742599";
 const DUMMY_PASSWORD = "Dummy-Check-2026";
@@ -22,7 +23,9 @@ function load<T>(key: string, fallback: () => T): T {
   try { const raw = localStorage.getItem(key); if (raw) return JSON.parse(raw) as T; } catch { /* corrupted store, reseed */ }
   return fallback();
 }
-let db: DB = load(DB_KEY, seed);
+/** Real accounts start with nothing in them. No demo companies, no demo logins. */
+const emptyDB = (): DB => ({ users: [], workspaces: [], factories: [], artisans: [], materials: [], evidence: [], claims: [], records: [], passports: [], packs: [], audit: [], approvals: [], requests: [], suppliers: [], settings: { trialDays: 30, declaration: seed().settings.declaration } });
+let db: DB = load(DB_KEY, authEnabled ? emptyDB : seed);
 try { // one-off: give the demo products their stand-in photos, once, without touching anything else
   if (!localStorage.getItem("aehsas.mig.ph1")) { db = { ...db, records: db.records.map((r) => (PLACEHOLDER_PHOTOS[r.id] && !r.image ? { ...r, image: PLACEHOLDER_PHOTOS[r.id] } : r)) }; localStorage.setItem("aehsas.mig.ph1", "1"); }
 } catch { /* ignore */ }
@@ -269,7 +272,21 @@ export async function login(email: string, password: string): Promise<string | n
   emit();
   return null;
 }
-export function logout() { session = { userId: null, wsId: null, viewAs: null }; emit(); }
+export function logout() { void supabase?.auth.signOut(); session = { userId: null, wsId: null, viewAs: null }; emit(); }
+
+/** Real sign-in: put the signed-in person and their company where the screens expect to find them. */
+export type AuthMembership = { wsId: string; name: string; country: string; address: string; state: WsState; trialEnds: string; createdAt: string; role: Role };
+export function applyAuth(a: { id: string; name: string; email: string; platformAdmin: boolean; membership: AuthMembership | null }) {
+  const m = a.membership;
+  const user: User = { id: a.id, name: a.name, email: a.email, role: m?.role ?? "owner", wsId: m?.wsId ?? null, platformAdmin: a.platformAdmin || undefined, lastSignIn: nowIso() };
+  const workspaces = m
+    ? [...db.workspaces.filter((w) => w.id !== m.wsId), { ...db.workspaces.find((w) => w.id === m.wsId), id: m.wsId, name: m.name, country: m.country, address: m.address, state: m.state, trialEnds: m.trialEnds, createdAt: m.createdAt, lastActive: nowIso() }]
+    : db.workspaces;
+  db = { ...db, users: [...db.users.filter((u) => u.id !== a.id), user], workspaces };
+  session = { ...session, userId: a.id, wsId: m?.wsId ?? null, viewAs: null };
+  emit();
+}
+export function clearAuth() { if (session.userId === null && session.wsId === null) return; session = { userId: null, wsId: null, viewAs: null }; emit(); }
 export function resetDemo() { db = seed(); session = { userId: null, wsId: null, viewAs: null }; emit(); }
 export function demoSetRole(role: Role) {
   const me = whoAmI(); if (!me.user) return;

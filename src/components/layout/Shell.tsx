@@ -5,6 +5,7 @@ import { navigate, usePath } from "@/lib/router";
 import { exitViewAs, logout, useDB, useMe } from "@/lib/store";
 import { canPublish, claimStatus, daysFromNow, evidenceStatus, needsReissue, requestStatus } from "@/lib/rules";
 import { Banner, Button, cn } from "../ui/ui";
+import { authEnabled } from "@/lib/supabase";
 
 export function Logo({ light }: { light?: boolean }) {
   return (
@@ -117,6 +118,7 @@ export function Shell({ children }: { children: ReactNode }) {
             {ws?.state === "lapsed" && <Banner tone="amber">This workspace is lapsed and read only. Your QR codes and published passports stay live.{(me.role === "owner") && <button className="ml-1 underline" onClick={() => navigate("/settings?tab=billing")}>Choose a plan</button>}</Banner>}
             {ws?.state === "cancelled" && <Banner tone="red">This workspace is cancelled. It is read only for 90 days, then export only.</Banner>}
             {ws?.state === "suspended" && <Banner tone="red">This workspace is suspended by AEhsas support.</Banner>}
+            {authEnabled && <Banner tone="amber">Early access. Your account is real, but product data is saved in this browser only until the database connection is finished. Keep a copy of anything you cannot re-enter.</Banner>}
             {ws?.state === "trial" && daysFromNow(ws.trialEnds) <= 7 && <Banner tone="blue" action={<Button onClick={() => navigate("/settings?tab=billing")}>Choose a plan</Button>}>Your trial ends in {Math.max(0, daysFromNow(ws.trialEnds))} days.</Banner>}
           </div>
           <div className="mt-4">{children}</div>
