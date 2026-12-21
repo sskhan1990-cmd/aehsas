@@ -65,7 +65,7 @@ export function UserMenu({ collapsed = false, onNavigate }: { collapsed?: boolea
   const item = (icon: ReactNode, label: string, onClick: () => void, extra?: string) => (
     <button role="menuitem" onClick={onClick} className={cn("flex w-full items-center gap-4 rounded-xl px-4 py-2 text-sm font-medium hover:bg-muted", extra)}>{icon}{label}</button>);
   return (
-    <div ref={box} className="relative mt-2">
+    <div ref={box} className="relative">
       <button onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={collapsed ? `Signed in as ${u.name}, account menu` : undefined}
         className={cn("group relative flex w-full items-center gap-4 rounded-2xl p-2 text-left transition hover:bg-card", collapsed && "justify-center")}>
         <span aria-hidden><Avatar name={u.name} size={40} /></span>
@@ -114,12 +114,16 @@ export function Sidebar({ onNavigate, collapsed = false, onToggle }: { onNavigat
           </div>
         ))}
       </nav>
+      <div className="mt-2">
       {ws && (() => { const it = SETTINGS_ITEM; const on = active(it.path); return (
         <a href={it.path} aria-current={on ? "page" : undefined} aria-label={collapsed ? it.label : undefined} onClick={(e) => { e.preventDefault(); navigate("/settings?tab=company"); onNavigate?.(); }}
-          className={cn("group relative mt-2 flex items-center rounded-2xl text-sm font-medium transition-all", collapsed ? "mx-auto size-10 justify-center" : cn("gap-4 px-4", d >= 3 ? "h-7" : d ? "h-8" : "h-10"), on ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
+          className={cn("group relative flex items-center rounded-2xl text-sm font-medium transition-all", collapsed ? "mx-auto size-10 justify-center" : cn("gap-4 px-4", d >= 3 ? "h-7" : d ? "h-8" : "h-10"), on ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}>
           <it.icon className={cn("size-5 shrink-0", on && "text-coral")} strokeWidth={2.1} />{!collapsed && it.label}<Tip show={collapsed}>{it.label}</Tip>
         </a>); })()}
-      <UserMenu collapsed={collapsed} onNavigate={onNavigate} />
+        <div className={cn("border-t border-border", d >= 3 ? "mt-1 pt-1" : "mt-2 pt-2")}>
+          <UserMenu collapsed={collapsed} onNavigate={onNavigate} />
+        </div>
+      </div>
     </div>
   );
 }
