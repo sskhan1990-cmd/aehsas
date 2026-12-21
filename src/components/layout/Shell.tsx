@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Bell, Clock, Eye, Menu, Search, ShieldCheck, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Bell, Clock, Eye, MessageCircle, Menu, Search, ShieldCheck, X } from "lucide-react";
 import { Sidebar } from "./Sidebar";
 import { SetupGuide } from "./SetupGuide";
 import { useSetup } from "@/lib/setup";
 import { navigate, usePath } from "@/lib/router";
 import { exitViewAs, logout, useDB, useMe, workspaceIsEmpty } from "@/lib/store";
 import { canPublish, claimStatus, daysFromNow, evidenceStatus, needsReissue, requestStatus } from "@/lib/rules";
-import { Banner, Button, cn } from "../ui/ui";
+import { Banner, Button, Modal, cn } from "../ui/ui";
+import { chatAvailable, chatConsented, onChatOpen, openChat, rememberChatConsent } from "@/lib/chat";
 import { authEnabled } from "@/lib/supabase";
 
 export function Logo({ light }: { light?: boolean }) {
@@ -89,6 +91,26 @@ function Notifications() {
   );
 }
 
+/** Help chat. Opens a live chat that reaches the AEhsas team on their phone. Asks first, because the chat sets cookies. */
+function HelpButton() {
+  const me = useMe(); const [ask, setAsk] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [live, setLive] = useState(false);
+  useEffect(() => onChatOpen(setLive), []);
+  if (!chatAvailable) return null;
+  const who = { name: me.user?.name, email: me.user?.email, company: me.ws?.name };
+  const start = async () => { setBusy(true); setErr(""); try { await openChat(who); setAsk(false); } catch { setErr("Chat could not load. Check your connection and try again."); } finally { setBusy(false); } };
+  const click = () => { if (chatConsented()) { void openChat(who).catch(() => setAsk(true)); } else setAsk(true); };
+  return (
+    <>
+      {!live && <button type="button" onClick={click} aria-label="Help, chat with the AEhsas team" className="fixed bottom-4 right-4 z-30 flex size-14 items-center justify-center rounded-full bg-primary text-white shadow-lg transition-colors hover:bg-primary-hover sm:bottom-8 sm:right-8"><MessageCircle className="size-6" aria-hidden="true" /></button>}
+      {createPortal(<Modal open={ask} onClose={() => setAsk(false)} title="Chat with the AEhsas team" description="Your messages go straight to the AEhsas team."
+        footer={<><Button variant="ghost" onClick={() => setAsk(false)}>Not now</Button><Button onClick={() => { rememberChatConsent(); void start(); }} disabled={busy}>{busy ? "Opening chat" : "Start chat"}</Button></>}>
+        <p className="text-sm text-muted-foreground">The chat is run by Crisp, a company based in the EU. Starting it sets cookies and shares your name, email and company name with us, so we know who is writing. Please do not send passwords.</p>
+        {err && <p role="alert" className="mt-4 text-sm text-destructive">{err}</p>}
+      </Modal>, document.body)}
+    </>
+  );
+}
+
 /** The free trial, always in view in the top bar so it never sits below the fold of the menu. */
 function TrialChip() {
   const me = useMe(); const ws = me.ws; if (!ws || ws.state !== "trial") return null;
@@ -129,7 +151,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <button aria-label="Open menu" onClick={() => setSheet(true)} className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-border bg-card lg:hidden"><Menu className="size-5" /></button>
           <GlobalSearch /><div className="hidden flex-1 sm:block" /><TrialChip /><Notifications />
         </header>
-        <main id="main" className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-16 pt-2 sm:px-8">
+        <main id="main" className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-24 pt-2 sm:px-8">
           <div className="space-y-4">
             {ws?.state === "lapsed" && <Banner tone="amber">This workspace is lapsed and read only. Your QR codes and published passports stay live.{(me.role === "owner") && <button className="ml-1 underline" onClick={() => navigate("/settings?tab=billing")}>Choose a plan</button>}</Banner>}
             {ws?.state === "cancelled" && <Banner tone="red">This workspace is cancelled. It is read only for 90 days, then export only.</Banner>}
@@ -140,6 +162,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <SetupGuide />
           <div className="mt-4">{children}</div>
         </main>
+        <HelpButton />
       </div>
     </div>
   );
