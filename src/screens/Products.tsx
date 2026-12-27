@@ -4,13 +4,15 @@ import { toast } from "sonner";
 import { useWs, RecordChip } from "./common";
 import { navigate, query, setLeaveGuard, usePath } from "@/lib/router";
 import { archive, codeTaken, createRecord, createBatchFrom, duplicateRecord, newId, publish, save } from "@/lib/store";
-import { canPublish, codeForKind, qtyValid, gtinError, checkRecord, CATEGORIES, DECLARATION, fmtDate, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
+import { claimStatus, claimsFor, canPublish, codeForKind, qtyValid, gtinError, checkRecord, CATEGORIES, DECLARATION, fmtDate, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
 import type { ProductRecord } from "@/lib/types";
 import { LinkedEvidence } from "./LinkedEvidence";
 import { ProductVisual } from "@/components/ProductVisual";
-import { sortOptionsFor, type Col, Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, ListToolbar, ARCHIVED_KEY, archivedFilter, filterSelect, Modal, PageHeader, Segmented, Select, Textarea, cn, optionsOf, useListState } from "@/components/ui/ui";
+import { sortOptionsFor, type Col, Avatar, Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, ListToolbar, ARCHIVED_KEY, archivedFilter, filterSelect, Modal, PageHeader, Segmented, Select, Textarea, cn, optionsOf, useListState } from "@/components/ui/ui";
 import { ApprovalAction, ApprovalStatus } from "./Approval";
-import { ArtisanPicker } from "./pickers";
+import { PersonPicker } from "./pickers";
+import { consentState } from "./Artisans";
+import { publicBase } from "@/lib/media";
 import { ProductMaterials } from "./ProductMaterials";
 
 type Filter = "all" | "draft" | "ready" | "published" | "reissue";
@@ -113,6 +115,10 @@ function Thumb({ src, category }: { src?: string; category?: string }) {
 }
 const F = ({ f, children }: { f: string; children: React.ReactNode }) => <div data-f={f}>{children}</div>;
 
+type SectionKey = "basics" | "materials" | "people" | "proof" | "care";
+const SECTIONS: { key: SectionKey; label: string }[] = [{ key: "basics", label: "Basics" }, { key: "materials", label: "Made of" }, { key: "people", label: "Made by" }, { key: "proof", label: "Proof" }, { key: "care", label: "Care" }];
+const sectionOf = (field: string): SectionKey => (["materialIds", "substances", "substancesNote"].includes(field) ? "materials" : ["factoryId", "artisanIds", "designerIds"].includes(field) ? "people" : field === "proof" ? "proof" : ["care", "recycling", "repair", "disassembly"].includes(field) ? "care" : "basics");
+
 export function ProductEditor({ id }: { id: string }) {
   const w = useWs(); const { db, me } = w;
   const rec = db.records.find((r) => r.id === id && r.wsId === me.wsId);
@@ -120,7 +126,7 @@ export function ProductEditor({ id }: { id: string }) {
   const [form, setForm] = useState<ProductRecord | null>(() => { // restore unsaved work if the page was reloaded or left by accident
     try { const d = sessionStorage.getItem(draftKey); if (d && rec) { const p = JSON.parse(d) as ProductRecord; if (p.id === rec.id) return p; } } catch { /* ignore */ }
     return rec ?? null; });
-  const [pub, setPub] = useState(false); const [arch, setArch] = useState(false); const [artOpen, setArtOpen] = useState(false); const [touched, setTouched] = useState(() => { try { return !!sessionStorage.getItem(draftKey); } catch { return false; } });
+  const [pub, setPub] = useState(false); const [arch, setArch] = useState(false); const [people, setPeople] = useState<"artisan" | "designer" | null>(null); const [sec, setSec] = useState<SectionKey>("basics"); const [touched, setTouched] = useState(() => { try { return !!sessionStorage.getItem(draftKey); } catch { return false; } });
   const dirty = !!rec && !!form && JSON.stringify({ ...rec, updatedAt: "" }) !== JSON.stringify({ ...form, updatedAt: "" });
   useEffect(() => { if (rec && !touched) setForm(rec); }, [rec?.updatedAt]); // eslint-disable-line
   useEffect(() => { try { if (dirty && form) sessionStorage.setItem(draftKey, JSON.stringify(form)); else sessionStorage.removeItem(draftKey); } catch { /* ignore */ } }, [dirty, form]); // eslint-disable-line
@@ -150,7 +156,9 @@ export function ProductEditor({ id }: { id: string }) {
   autoRef.current = () => { const bad = codeErr || gtinErr; if (locked || bad) { setAutoFail(bad); return; } if (save("records", { ...form, gtin: form.gtin?.replace(/[\s-]/g, "") || undefined }, form.kind, { silent: true })) { setTouched(false); setAutoFail(""); setSavedAt(Date.now()); } };
   saveRef.current = () => doSave();
   const doSave = () => { if (codeErr || gtinErr) { toast.error(codeErr || gtinErr); return false; } if (save("records", form, form.kind)) { setTouched(false); toast.success("Saved"); return true; } return false; };
-  const jump = (field: string) => { const el = document.querySelector<HTMLElement>(`[data-f="${field}"]`); el?.scrollIntoView({ behavior: "smooth", block: "center" }); (el?.querySelector("input,select,textarea,button") as HTMLElement | null)?.focus({ preventScroll: true }); };
+  const jump = (field: string) => { setSec(sectionOf(field)); setTimeout(() => { const el = document.querySelector<HTMLElement>(`[data-f="${field}"]`); el?.scrollIntoView({ behavior: "smooth", block: "center" }); (el?.querySelector("input,select,textarea,button") as HTMLElement | null)?.focus({ preventScroll: true }); }, 60); };
+  const open = (k: SectionKey) => missing.filter((i) => sectionOf(i.field) === k).length + stops.filter((i) => sectionOf(i.field ?? "") === k).length;
+  const next = SECTIONS[SECTIONS.findIndex((x) => x.key === sec) + 1]; const claims = claimsFor(db, form.id);
   const mats = form.materialIds.map((m) => db.materials.find((x) => x.id === m)).filter(Boolean);
   const arts = form.artisanIds.map((a) => db.artisans.find((x) => x.id === a)).filter(Boolean);
 
@@ -181,6 +189,13 @@ export function ProductEditor({ id }: { id: string }) {
       })()}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
+          <div role="tablist" aria-label="Product sections" className="flex max-w-full gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]">
+            {SECTIONS.map((x) => { const left = open(x.key); return <button key={x.key} role="tab" id={`tab-${x.key}`} aria-controls="product-section" aria-selected={sec === x.key} tabIndex={sec === x.key ? 0 : -1} onClick={() => setSec(x.key)}
+              onKeyDown={(e) => { const i = SECTIONS.findIndex((y) => y.key === sec); const n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : -1; if (n < 0 || n >= SECTIONS.length) return; e.preventDefault(); setSec(SECTIONS[n].key); document.getElementById(`tab-${SECTIONS[n].key}`)?.focus(); }}
+              className={cn("-mb-px flex h-12 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 text-sm font-medium transition-colors", sec === x.key ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>{x.label}{left > 0 && <span className="flex size-5 items-center justify-center rounded-full bg-warning-soft text-xs text-warning"><span aria-hidden>{left}</span><span className="sr-only">{left} to do</span></span>}</button>; })}
+          </div>
+          <div role="tabpanel" id="product-section" aria-labelledby={`tab-${sec}`} className="space-y-6">
+          {sec === "basics" && <>
           <Card className="space-y-4 p-6">
             <h2 className="font-semibold">Basics</h2>
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
@@ -190,6 +205,8 @@ export function ProductEditor({ id }: { id: string }) {
               <F f="code"><Field label="Product code" required error={codeErr} hint={st.passport ? "Locked because a passport exists." : "Public and unique."}>{(a) => <Input {...a} className="mono" disabled={locked || !!st.passport} value={form.code} onChange={(e) => set("code", e.target.value.toUpperCase())} />}</Field></F>
               <F f="gtin"><Field label="GTIN" error={gtinErr} hint="Optional. The barcode number, 8, 12, 13 or 14 digits.">{(a) => <Input {...a} className="mono" inputMode="numeric" disabled={locked} value={form.gtin ?? ""} onChange={(e) => set("gtin", e.target.value)} />}</Field></F>
               <F f="productionDate"><Field label="Production date">{(a) => <Input {...a} type="date" disabled={locked} value={form.productionDate} onChange={(e) => set("productionDate", e.target.value)} />}</Field></F>
+              <F f="dimensions"><Field label="Dimensions">{(a) => <Input {...a} disabled={locked} placeholder="46 x 52 x 84 cm" value={form.dimensions} onChange={(e) => set("dimensions", e.target.value)} />}</Field></F>
+              <Field label="Weight">{(a) => <Input {...a} disabled={locked} placeholder="5.2 kg" value={form.weight} onChange={(e) => set("weight", e.target.value)} />}</Field>
               <FileDrop label="Image" accept="image/*" value={form.image} onChange={(v) => !locked && set("image", v)} hint="Shown on the public passport." />
             </div>
             {form.kind === "batch" && (
@@ -198,31 +215,45 @@ export function ProductEditor({ id }: { id: string }) {
                 <F f="batchCode"><Field label="Batch code" required>{(a) => <Input {...a} className="mono" disabled={locked} value={form.batchCode} onChange={(e) => set("batchCode", e.target.value)} />}</Field></F>
               </div>
             )}
+                      <Field label="Internal notes" hint="Never public.">{(a) => <Textarea {...a} disabled={locked} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}</Field>
           </Card>
-          <Card className="space-y-4 p-6">
-            <h2 className="font-semibold">Construction</h2>
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
-              <F f="dimensions"><Field label="Dimensions">{(a) => <Input {...a} disabled={locked} placeholder="46 x 52 x 84 cm" value={form.dimensions} onChange={(e) => set("dimensions", e.target.value)} />}</Field></F>
-              <Field label="Weight">{(a) => <Input {...a} disabled={locked} placeholder="5.2 kg" value={form.weight} onChange={(e) => set("weight", e.target.value)} />}</Field>
-              <F f="factoryId"><Field label="Factory" required hint={w.factories.length ? undefined : "Add a factory first."}>{(a) => <Select {...a} disabled={locked} value={form.factoryId} onChange={(e) => set("factoryId", e.target.value)}><option value="">Choose a factory</option>{factories.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>}</Field></F>
-            </div>
+          </>}
+          {sec === "materials" && <Card className="space-y-6 p-6">
+            <h2 className="font-semibold">Made of</h2>
             <F f="materialIds"><ProductMaterials form={form} locked={locked} onPatch={patchMaterials} /></F>
-          </Card>
-          <Card className="space-y-4 p-6">
-            <h2 className="font-semibold">Use and end of life</h2>
             <F f="substances"><Field label="Substances of concern" required>{(a) => <Select {...a} disabled={locked} value={form.substances} onChange={(e) => set("substances", e.target.value as any)}><option value="">Choose an answer</option><option value="none">None present</option><option value="present">Present, describe below</option></Select>}</Field></F>
             {form.substances === "present" && <Field label="Which substances and where" required>{(a) => <Textarea {...a} disabled={locked} value={form.substancesNote} onChange={(e) => set("substancesNote", e.target.value)} />}</Field>}
+          </Card>}
+          {sec === "people" && <Card className="space-y-6 p-6">
+            <h2 className="font-semibold">Made by</h2>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
+              <F f="factoryId"><Field label="Factory" required hint={w.factories.length ? undefined : "Add a factory first."}>{(a) => <Select {...a} disabled={locked} value={form.factoryId} onChange={(e) => set("factoryId", e.target.value)}><option value="">Choose a factory</option>{factories.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>}</Field></F>
+            </div>
+            {(["designer", "artisan"] as const).map((k) => { const list = arts.filter((a) => (a!.kind ?? "artisan") === k); return (
+              <F f={k === "artisan" ? "artisanIds" : "designerIds"} key={k}><div className="space-y-2">
+                <div className="flex items-center justify-between gap-4"><h3 className="text-sm font-medium">{k === "designer" ? "Designed by" : "Made by hand by"}</h3><Button variant="outline" disabled={locked} onClick={() => setPeople(k)}>Choose {k}s</Button></div>
+                {list.length ? <ul className="divide-y divide-border rounded-xl border border-border">{list.map((a) => { const c = consentState(a!); return <li key={a!.id} className="flex items-center gap-4 px-4 py-2 text-sm"><Avatar name={a!.publicName} src={a!.photo} /><span className="min-w-0 flex-1"><b className="block truncate font-medium">{a!.publicName}</b><span className="block text-xs text-muted-foreground">{[a!.role, a!.years ? `${a!.years} years` : ""].filter(Boolean).join(" · ")}</span></span><Chip tone={c.tone}>{c.label === "Given" ? "Shown publicly" : c.label}</Chip></li>; })}</ul>
+                  : <p className="text-sm text-muted-foreground">{k === "designer" ? "Nobody yet. Add who drew it, so buyers know whose idea it was." : "Nobody yet. Add who made it, so buyers know whose skill they are paying for."}</p>}
+              </div></F>); })}
+            <p className="text-xs text-muted-foreground">Optional. Only people with a signed consent form appear on the passport.</p>
+          </Card>}
+          {sec === "proof" && <>
+            <F f="proof"><Card className="space-y-4 p-6">
+              <div className="flex items-center justify-between gap-4"><h2 className="font-semibold">Claims on this product</h2><Button variant="outline" onClick={() => navigate("/claims")}>Manage claims</Button></div>
+              {claims.length ? <ul className="space-y-2">{claims.map((c) => { const st2 = claimStatus(c, db); return <li key={c.id} className="flex items-center justify-between gap-4 rounded-xl bg-muted/60 px-4 py-2 text-sm"><b className="font-medium">{c.statement}</b><Chip tone={st2 === "backed" ? "green" : st2 === "expired" ? "red" : "amber"}>{st2 === "backed" ? "Backed" : st2 === "expired" ? "Proof expired" : "Needs proof"}</Chip></li>; })}</ul> : <p className="text-sm text-muted-foreground">No claims. They are optional.</p>}
+              <p className="text-xs text-muted-foreground">Only backed claims go on the passport.</p>
+            </Card></F>
+            <LinkedEvidence kind="record" id={rec!.id} form={form} />
+          </>}
+          {sec === "care" && <Card className="space-y-4 p-6">
+            <h2 className="font-semibold">Care and end of life</h2>
             <F f="care"><Field label="Care instructions">{(a) => <Textarea {...a} disabled={locked} value={form.care} onChange={(e) => set("care", e.target.value)} />}</Field></F>
             <F f="recycling"><Field label="Recycling guidance">{(a) => <Textarea {...a} disabled={locked} value={form.recycling} onChange={(e) => set("recycling", e.target.value)} />}</Field></F>
             <Field label="Repair information">{(a) => <Textarea {...a} disabled={locked} value={form.repair} onChange={(e) => set("repair", e.target.value)} />}</Field>
             <Field label="Disassembly information">{(a) => <Textarea {...a} disabled={locked} value={form.disassembly} onChange={(e) => set("disassembly", e.target.value)} />}</Field>
-          </Card>
-          <Card className="space-y-4 p-6">
-            <div className="flex items-center justify-between"><h2 className="font-semibold">Artisans and notes</h2><Button variant="outline" disabled={locked} onClick={() => setArtOpen(true)}>Choose artisans</Button></div>
-            <div className="flex flex-wrap gap-2">{arts.length ? arts.map((a) => <Chip key={a!.id} tone={a!.consent === "given" ? "green" : "amber"} className="normal-case tracking-normal">{a!.publicName}{a!.consent !== "given" ? " (not shown)" : ""}</Chip>) : <p className="text-sm text-muted-foreground">Optional. Only artisans with recorded consent appear on the public passport.</p>}</div>
-            <Field label="Internal notes" hint="Never public.">{(a) => <Textarea {...a} disabled={locked} value={form.notes} onChange={(e) => set("notes", e.target.value)} />}</Field>
-          </Card>
-          <LinkedEvidence kind="record" id={rec!.id} form={form} />
+          </Card>}
+          {next && <div className="flex justify-end"><Button variant="outline" onClick={() => { setSec(next.key); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Next, {next.label.toLowerCase()}<ArrowRight className="size-4" /></Button></div>}
+          </div>
         </div>
         <aside aria-label="Readiness and publishing" className="lg:sticky lg:top-24 lg:self-start">
           <Card className="p-6">
@@ -255,7 +286,7 @@ export function ProductEditor({ id }: { id: string }) {
       </div>
       <Modal open={leaveTo !== null} onClose={() => setLeaveTo(null)} title="Leave without saving?" description="You changed this product and have not saved yet."
         footer={<><Button variant="outline" onClick={() => setLeaveTo(null)}>Keep editing</Button><Button variant="danger" onClick={() => { const to = leaveTo!; setLeaveGuard(null); setLeaveTo(null); setTouched(false); try { sessionStorage.removeItem(draftKey); } catch { /* ignore */ } navigate(to); }}>Discard and leave</Button><Button onClick={() => { const to = leaveTo!; if (saveRef.current()) { setLeaveGuard(null); setLeaveTo(null); navigate(to); } }}>Save and leave</Button></>}><p className="text-sm text-muted-foreground">Save keeps everything you entered, including materials, artisans and the factory.</p></Modal>
-      <ArtisanPicker open={artOpen} onClose={() => setArtOpen(false)} selected={form.artisanIds} onDone={(ids) => set("artisanIds", ids)} factoryId={form.factoryId} />
+      {(["designer", "artisan"] as const).map((k) => { const mine = (id: string) => (db.artisans.find((x) => x.id === id)?.kind ?? "artisan") === k; return <PersonPicker key={k} kind={k} open={people === k} onClose={() => setPeople(null)} selected={form.artisanIds.filter(mine)} onDone={(ids) => set("artisanIds", [...form.artisanIds.filter((x) => !mine(x)), ...ids])} factoryId={form.factoryId} />; })}
       <PublishDialog open={pub} onClose={() => setPub(false)} recordId={form.id} name={form.name} reissue={!!st.passport} />
       <Confirm open={arch} onClose={() => setArch(false)} title="Archive this record?" confirmLabel="Archive" danger body={<p>It disappears from the main list. Nothing is deleted and you can restore it later.</p>} onConfirm={() => { archive("records", rec.id, form.kind); navigate("/products"); }} />
     </>
@@ -266,13 +297,13 @@ function PublishDialog({ open, onClose, recordId, name, reissue }: { open: boole
   const { me, db } = useWs();
   const [ack, setAck] = useState(false); const [busy, setBusy] = useState(false); const [done, setDone] = useState<string | null>(null); const [err, setErr] = useState("");
   useEffect(() => { if (open) { setAck(false); setDone(null); setErr(""); } }, [open]);
-  const go = () => { setBusy(true); setErr(""); setTimeout(() => { const r = publish(recordId, ack); setBusy(false); if (r.ok) setDone(r.passportId!); else { setErr(r.error ?? "Publishing failed. Your live passport is unchanged."); toast.error("Publishing failed"); } }, 350); };
+  const go = () => { setBusy(true); setErr(""); setTimeout(async () => { const r = await publish(recordId, ack); setBusy(false); if (r.ok) setDone(r.passportId!); else { setErr(r.error ?? "Publishing failed. Your live passport is unchanged."); toast.error("Publishing failed"); } }, 350); };
   return (
     <Modal open={open} onClose={onClose} title={done ? "Passport is live" : reissue ? "Reissue passport" : "Publish passport"} description={done ? undefined : name}
       footer={done ? <><Button variant="outline" onClick={() => { onClose(); navigate(`/passports/${done}`); }}>Open passport</Button><Button onClick={onClose}>Done</Button></> : <><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="accent" disabled={!ack || busy} onClick={go}>{busy ? "Publishing" : reissue ? "Reissue" : "Publish"}</Button></>}>
       {done ? (
         <div className="space-y-4 text-sm"><div className="flex items-center gap-4 rounded-2xl bg-success-soft p-4 text-success"><Check className="size-5" strokeWidth={3} /><b>Version published</b></div>
-          <p className="text-muted-foreground">Public link</p><p className="mono break-all rounded-xl bg-muted px-4 py-2">{(location.hostname === "passport.aehsas.io" ? "passport.aehsas.io" : location.host)}/p/{done}</p></div>
+          <p className="text-muted-foreground">Public link</p><p className="mono break-all rounded-xl bg-muted px-4 py-2">{publicBase().replace(/^https?:\/\//, "")}/p/{done}</p></div>
       ) : (
         <div className="space-y-4 text-sm">
           <p className="rounded-xl bg-muted p-4 leading-6 text-muted-foreground">{db.settings.declaration || DECLARATION}</p>

@@ -1,103 +1,118 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { Ban, ShieldCheck, Package, Factory, Recycle, Wrench, Heart, Layers, QrCode, PlayCircle, Image as ImageIcon, X } from "lucide-react";
+import { Ban, ChevronDown, Factory, FileCheck2, Heart, Image as ImageIcon, Layers, Link2, Package, PlayCircle, Recycle, ShieldCheck, Users, Wrench, X } from "lucide-react";
 import { bumpView, useDB } from "@/lib/store";
-import { fmtDate, frozenView, latest } from "@/lib/rules";
+import { call, cloud } from "@/lib/cloud";
+import { mediaUrl, publicBase } from "@/lib/media";
+import { frozenView, latest } from "@/lib/rules";
 import { query } from "@/lib/router";
-import { Avatar } from "@/components/ui/ui";
+import { countryIn, dateIn, fill, PASS_LANGS, pickLang, plainFacts, saveLang, TEXT, type Lang, type T } from "@/lib/passportText";
+import { Avatar, Select } from "@/components/ui/ui";
 import type { Artisan, Claim, Snapshot } from "@/lib/types";
 
-function Page({ children }: { children: React.ReactNode }) {
-  return <div className="min-h-screen bg-card"><header className="mx-auto flex max-w-3xl items-center gap-2 px-6 py-6"><div className="flex size-8 items-center justify-center rounded-lg bg-foreground"><ShieldCheck className="size-5 text-white" /></div><span className="font-semibold">AEhsas</span><span className="ml-auto text-xs font-medium text-muted-foreground">Digital Product Passport</span></header>{children}</div>;
-}
-const Notice = ({ title, body, icon }: { title: string; body: string; icon: React.ReactNode }) => <Page><div className="mx-auto mt-16 max-w-md rounded-3xl border border-border bg-card p-10 text-center"><div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">{icon}</div><h1 className="text-xl font-semibold">{title}</h1><p className="mt-2 text-sm text-muted-foreground">{body}</p></div></Page>;
+/** Only what the page shows about a person. */
+export type Person = Pick<Artisan, "id" | "publicName" | "role" | "story" | "visibility" | "photo" | "video" | "kind" | "years" | "expertise">;
+type ClaimLine = Pick<Claim, "id" | "statement">;
 
-const Row = ({ k, val }: { k: string; val?: string }) => (val ? <div className="flex justify-between gap-6 border-b border-border/70 py-4 text-sm last:border-0"><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-semibold">{val}</dd></div> : null);
-const Sec = ({ icon: I, title, children, wide, changed }: { icon: any; title: string; children: React.ReactNode; wide?: boolean; changed?: boolean }) => <section className={"relative rounded-3xl border border-border bg-card p-6" + (wide ? " md:col-span-2" : "") + (changed ? " border-warning ring-2 ring-warning/40" : "")}>{changed && <span className="absolute right-4 top-4 rounded-full bg-warning-soft px-2 py-1 text-xs font-medium text-warning">Changed</span>}<h2 className="mb-4 flex items-center gap-2 text-base font-medium"><I className="size-5 text-muted-foreground" />{title}</h2>{children}</section>;
+function Page({ children, lang, setLang }: { children: React.ReactNode; lang: Lang; setLang?: (l: Lang) => void }) {
+  return <div lang={lang} className="min-h-screen bg-card"><header className="mx-auto flex max-w-3xl items-center gap-2 px-6 py-6"><div className="flex size-8 items-center justify-center rounded-lg bg-foreground"><ShieldCheck className="size-5 text-white" /></div><span className="font-semibold">AEhsas</span>
+    {setLang && <div className="ml-auto w-36"><Select aria-label={TEXT[lang].lang} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>{PASS_LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}</Select></div>}</header>{children}</div>;
+}
+const Notice = ({ title, body, icon, lang }: { title: string; body?: string; icon: React.ReactNode; lang: Lang }) => <Page lang={lang}><main id="main" className="mx-auto mt-16 max-w-md rounded-3xl border border-border bg-card p-10 text-center"><div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">{icon}</div><h1 className="text-xl font-semibold">{title}</h1>{body && <p className="mt-2 text-sm text-muted-foreground">{body}</p>}</main></Page>;
+
+const Row = ({ k, val }: { k: string; val?: string }) => (val ? <div className="flex justify-between gap-6 border-b border-border/70 py-2 text-sm last:border-0"><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-medium">{val}</dd></div> : null);
+const Sec = ({ icon: I, title, children, changed }: { icon: any; title: string; children: React.ReactNode; changed?: boolean }) => <section className={"relative rounded-3xl border border-border bg-card p-6" + (changed ? " border-warning ring-2 ring-warning/40" : "")}>{changed && <span className="absolute right-4 top-4 rounded-full bg-warning-soft px-2 py-1 text-xs font-medium text-warning">Changed</span>}<h2 className="mb-4 flex items-center gap-2 text-lg font-medium"><I aria-hidden className="size-5 text-muted-foreground" />{title}</h2>{children}</section>;
+const linkFor = (id: string) => `${publicBase()}/p/${id}`;
 
 function HeroQr({ id }: { id: string }) {
-  const [svg, setSvg] = useState(""); const link = location.hostname === "passport.aehsas.io" ? `https://passport.aehsas.io/p/${id}` : `${location.origin}/p/${id}`;
+  const [svg, setSvg] = useState(""); const link = linkFor(id);
   useEffect(() => { QRCode.toString(link, { type: "svg", margin: 0, color: { dark: "#2A211B", light: "#ffffff" } }).then(setSvg); }, [link]);
   return <div role="img" aria-label={`QR code for passport ${id}`} className="hidden size-24 shrink-0 rounded-2xl border border-border p-2 sm:block [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
-
-/** Scannable code for this passport. Uses the live page address so a scan always opens the page the reader is on. */
-function PassportQr({ id }: { id: string }) {
-  const [svg, setSvg] = useState(""); const link = location.hostname === "passport.aehsas.io" ? `https://passport.aehsas.io/p/${id}` : `${location.origin}/p/${id}`;
-  useEffect(() => { QRCode.toString(link, { type: "svg", margin: 1, color: { dark: "#2A211B", light: "#ffffff" } }).then(setSvg); }, [link]);
+function MediaViewer({ m, onClose, t }: { m: { kind: "video" | "image"; src: string; title: string }; onClose: () => void; t: T }) {
+  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [onClose]);
   return (
-    <Sec icon={QrCode} title="Scan or share this passport">
-      <div className="flex flex-col items-center gap-4 sm:flex-row">
-        <div role="img" aria-label={`QR code for passport ${id}`} className="size-40 shrink-0 rounded-2xl border border-border bg-card p-2 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
-        <div className="min-w-0 text-center sm:text-left"><p className="text-sm text-muted-foreground">Scan with a phone camera to open this passport. The code always opens the latest published version.</p><p className="mono mt-2 break-all text-xs font-medium">{link}</p>
-          <button className="mt-4 rounded-xl border border-border px-4 py-2 text-sm font-medium hover:bg-muted" onClick={() => navigator.clipboard?.writeText(link).catch(() => {})}>Copy link</button></div>
-      </div>
-    </Sec>
-  );
-}
-
-function MediaViewer({ m, onClose }: { m: { kind: "video" | "image"; src: string; title: string }; onClose: () => void }) {
-  useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [onClose]);
-  return (
-    <div role="dialog" aria-modal="true" aria-label={m.title} className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/80 p-4" onClick={onClose}>
-      <div className="relative max-h-full w-full max-w-2xl" onClick={(e) => e.stopPropagation()}>
-        <button aria-label="Close" onClick={onClose} className="absolute -top-11 right-0 flex size-10 items-center justify-center rounded-full bg-card text-foreground"><X className="size-5" /></button>
+    <div role="dialog" aria-modal="true" aria-label={m.title} className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={onClose}>
+      <div className="relative w-full max-w-2xl" onClick={(e) => e.stopPropagation()}>
+        <button autoFocus aria-label={t.close} onClick={onClose} className="absolute -top-12 right-0 flex size-10 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/20"><X className="size-5" /></button>
         {m.kind === "video" ? <video src={m.src} controls autoPlay className="max-h-[80vh] w-full rounded-2xl bg-black" /> : <img src={m.src} alt={m.title} className="max-h-[80vh] w-full rounded-2xl bg-card object-contain" />}
         <p className="mt-2 text-center text-sm font-medium text-white">{m.title}</p>
       </div>
-    </div>
-  );
+    </div>);
 }
 
-/** The passport itself. Used by the public page and by the preview inside the app, so both always match. */
-export function PassportContent({ id, s, n, publishedAt, old, claims, arts, notice, embedded, changed }: { id: string; s: Snapshot; n: number; publishedAt?: string; old?: boolean; claims: Claim[]; arts: Artisan[]; notice?: React.ReactNode; embedded?: boolean; changed?: Set<string> }) {
-  const Main = embedded ? "div" : "main"; const Hd = embedded ? "h2" : "h1";
-  const [media, setMedia] = useState<{ kind: "video" | "image"; src: string; title: string } | null>(null);
-  const live = claims; const ch = (...k: string[]) => !!changed && k.some((x) => changed.has(x));
+/** The passport itself. Used by the public page and by the preview inside the app, so both always match. People come first, because they are the point. */
+export function PassportContent({ id, s, n, publishedAt, old, claims, arts, notice, embedded, changed, lang = "en" }: { id: string; s: Snapshot; n: number; publishedAt?: string; old?: boolean; claims: ClaimLine[]; arts: Person[]; notice?: React.ReactNode; embedded?: boolean; changed?: Set<string>; lang?: Lang }) {
+  const Main = embedded ? "div" : "main"; const Hd = embedded ? "h2" : "h1"; const t = TEXT[lang];
+  const [media, setMedia] = useState<{ kind: "video" | "image"; src: string; title: string } | null>(null); const [copied, setCopied] = useState(false);
+  const ch = (...k: string[]) => !!changed && k.some((x) => changed.has(x)); const today = new Date().toISOString().slice(0, 10);
+  const docs = (s.documents ?? []).filter((d) => !d.validUntil || d.validUntil >= today);
+  const mats = s.materials.map((m) => ({ ...m, ...plainFacts(m.facts, t) })); const tech = mats.filter((m) => m.rest.length || m.kind);
+  const person = (a: Person) => (
+    <li key={a.id} className="flex gap-4 rounded-2xl bg-muted/60 p-4">
+      {a.visibility !== "name" && a.photo ? <button type="button" aria-label={`${t.photo}, ${a.publicName}`} onClick={() => setMedia({ kind: "image", src: a.photo!, title: a.publicName })} className="size-20 shrink-0 overflow-hidden rounded-2xl"><img src={a.photo} alt="" className="size-full object-cover" /></button> : <Avatar name={a.publicName} size={80} />}
+      <div className="min-w-0"><p className="text-base font-semibold">{a.publicName}</p><p className="text-sm text-muted-foreground">{[a.role, a.years ? (a.years === 1 ? t.yearOne : fill(t.years, { n: a.years })) : ""].filter(Boolean).join(" · ")}</p>
+        {a.expertise && <p className="mt-1 text-sm font-medium">{a.expertise}</p>}{a.story && <p className="mt-1 text-sm">{a.story}</p>}
+        <div className="mt-2 flex flex-wrap gap-2">
+          {a.visibility !== "name" && a.photo && <button type="button" onClick={() => setMedia({ kind: "image", src: a.photo!, title: a.publicName })} className="inline-flex min-h-8 items-center gap-2 rounded-xl bg-card px-4 text-xs font-medium text-primary shadow-sm hover:bg-primary-soft"><ImageIcon className="size-4" />{t.photo}</button>}
+          {a.visibility === "all" && a.video && <button type="button" onClick={() => setMedia({ kind: "video", src: a.video!, title: a.publicName })} className="inline-flex min-h-8 items-center gap-2 rounded-xl bg-card px-4 text-xs font-medium text-primary shadow-sm hover:bg-primary-soft"><PlayCircle className="size-4" />{t.video}</button>}</div></div></li>);
+  const group = (title: string, list: Person[]) => list.length > 0 && <div><h3 className="mb-2 text-sm font-medium text-muted-foreground">{title}</h3><ul className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">{list.map(person)}</ul></div>;
+  const designers = arts.filter((a) => a.kind === "designer"), makers = arts.filter((a) => a.kind !== "designer");
+  const text = (v: string) => <p className="whitespace-pre-line text-sm leading-6">{v}</p>;
   return (
     <>
-      <Main className={embedded ? "mx-auto max-w-4xl space-y-4 px-6 py-6" : "mx-auto max-w-4xl space-y-4 px-6 pb-16"}>
-        <div className="flex items-center justify-center gap-2 rounded-full border border-success/30 bg-success-soft px-4 py-2 text-sm text-success"><ShieldCheck className="size-4" />Digital Product Passport. Declared by the manufacturer.</div>
+      <Main id={embedded ? undefined : "main"} className={embedded ? "mx-auto max-w-3xl space-y-4 px-6 py-6" : "mx-auto max-w-3xl space-y-4 px-6 pb-16"}>
         {notice}
         <div className="overflow-hidden rounded-3xl border border-border bg-card">
-          {s.image ? <img src={s.image} alt={s.name} className="h-72 w-full object-cover sm:h-96" /> : <div className="flex h-48 items-center justify-center bg-muted text-6xl font-light text-muted-foreground/50">{s.name[0]}</div>}
-          <div className="flex items-end justify-between gap-4 p-8"><div className="min-w-0"><p className="mono text-sm text-muted-foreground">{s.org}</p>{ch("name","image","category") && <span className="mt-2 inline-block rounded-full bg-warning-soft px-2 py-1 text-xs font-medium text-warning">Changed</span>}<Hd className="mt-2 text-3xl font-medium leading-10 tracking-[-0.035em] sm:text-4xl sm:leading-12">{s.name}</Hd><p className="mono mt-2 text-sm text-muted-foreground">{s.kind === "batch" && s.batchCode ? `Batch ${s.batchCode} · ` : ""}{id}</p></div>
+          {s.image ? <img src={mediaUrl(s.image)} alt={s.name} className={embedded ? "h-64 w-full object-cover" : "h-56 w-full object-cover sm:h-96"} /> : <div aria-hidden className="flex h-40 items-center justify-center bg-muted text-6xl font-light text-muted-foreground/50">{s.name[0]}</div>}
+          <div className="flex items-end justify-between gap-4 p-6 sm:p-8"><div className="min-w-0"><p className="text-sm text-muted-foreground">{s.org}</p>{ch("name", "image", "category") && <span className="mt-2 inline-block rounded-full bg-warning-soft px-2 py-1 text-xs font-medium text-warning">Changed</span>}<Hd className="mt-1 text-3xl font-medium leading-10 tracking-[-0.035em] sm:text-4xl sm:leading-12">{s.name}</Hd><p className="mt-2 text-sm text-muted-foreground">{t.dpp}. {t.declared}.</p></div>
             {!old && !embedded && <HeroQr id={id} />}</div>
         </div>
-        <div className="grid items-start gap-4 md:grid-cols-2 [&>*]:min-w-0">
-        <Sec icon={Package} title="Key facts" changed={ch("code","gtin","productionDate","dimensions","weight","quantity","batchCode")}><dl><Row k="Product code" val={s.code} />{s.gtin && <Row k="GTIN" val={s.gtin} />}<Row k="Production date" val={fmtDate(s.productionDate)} /><Row k="Dimensions" val={s.dimensions} /><Row k="Weight" val={s.weight} />{s.kind === "batch" && <><Row k="Batch" val={s.batchCode} /><Row k="Quantity" val={s.quantity} /></>}<Row k="Substances of concern" val={s.substances} /></dl></Sec>
-        {s.materials.some((m) => m.type === "material") && <Sec icon={Layers} title="Materials" changed={ch("materials")}><ul className="space-y-4">{s.materials.filter((m) => m.type === "material").map((m, i) => <li key={i} className="flex justify-between gap-4 text-sm"><span><span className="font-semibold">{m.name}</span>{m.composition && <span className="block text-muted-foreground">{m.composition}</span>}{m.facts && <span className="mt-1 block space-y-1 text-xs text-muted-foreground">{m.facts.map((f) => <span key={f.label} className="block"><span className="font-semibold text-foreground/80">{f.label}</span>{": "}{f.value}</span>)}</span>}</span><span className="shrink-0 text-muted-foreground">{m.origin}</span></li>)}</ul></Sec>}
-        {s.materials.some((m) => m.type === "component") && <Sec icon={Layers} title="Components" changed={ch("materials")}><ul className="space-y-4">{s.materials.filter((m) => m.type === "component").map((m, i) => <li key={i} className="flex justify-between gap-4 text-sm"><span><span className="font-semibold">{m.name}</span>{m.composition && <span className="block text-muted-foreground">{m.composition}</span>}{m.facts && <span className="mt-1 block space-y-1 text-xs text-muted-foreground">{m.facts.map((f) => <span key={f.label} className="block"><span className="font-semibold text-foreground/80">{f.label}</span>{": "}{f.value}</span>)}</span>}</span><span className="shrink-0 text-muted-foreground">{m.origin}</span></li>)}</ul></Sec>}
-        <Sec icon={Factory} title="Made at" changed={ch("factory","factoryCountry")}><p className="text-sm font-medium">{s.factory}</p><p className="text-sm text-muted-foreground">{s.factoryCountry}</p></Sec>
-        {arts.length > 0 && <Sec wide icon={Heart} title="The people behind it"><div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">{arts.map((a) => <div key={a.id} className="flex gap-4 rounded-2xl bg-muted/60 p-4"><Avatar name={a.publicName} src={a.visibility !== "name" ? a.photo : undefined} size={52} /><div><p className="font-semibold">{a.publicName}</p><p className="text-xs text-muted-foreground">{a.role}</p>{a.story && <p className="mt-1 text-sm">{a.story}</p>}<div className="mt-2 flex flex-wrap gap-2">{a.visibility !== "name" && a.photo && <button onClick={() => setMedia({ kind: "image", src: a.photo!, title: `${a.publicName}, photo` })} className="inline-flex items-center gap-2 rounded-xl bg-card px-4 py-2 text-xs font-medium text-primary shadow-sm hover:bg-primary-soft"><ImageIcon className="size-4" />View photo</button>}{a.visibility === "all" && a.video && <button onClick={() => setMedia({ kind: "video", src: a.video!, title: `${a.publicName}, video` })} className="inline-flex items-center gap-2 rounded-xl bg-card px-4 py-2 text-xs font-medium text-primary shadow-sm hover:bg-primary-soft"><PlayCircle className="size-4" />Watch video</button>}</div></div></div>)}</div></Sec>}
-        {(s.documents?.length ?? 0) > 0 && <Sec icon={ShieldCheck} title="Documents" changed={ch("documents")}><ul className="space-y-2">{s.documents!.map((d, i) => <li key={i} className="rounded-xl bg-muted/60 px-4 py-2 text-sm"><b className="font-medium">{d.name}</b><span className="block text-xs text-muted-foreground">{[d.type, d.issuer, d.assurance, d.validUntil ? `valid to ${fmtDate(d.validUntil)}` : ""].filter(Boolean).join(" · ")}</span></li>)}</ul></Sec>}
-        {live.length > 0 && <Sec icon={ShieldCheck} title="Claims"><ul className="space-y-2">{live.map((c) => <li key={c.id} className="rounded-xl bg-success-soft px-4 py-2 text-sm font-medium text-success">{c.statement}</li>)}</ul><p className="mt-4 text-xs text-muted-foreground">Declared by the manufacturer and backed by current evidence. AEhsas does not verify evidence.</p></Sec>}
-        {s.care.trim() && <Sec icon={Heart} title="Care" changed={ch("care")}><p className="whitespace-pre-line text-sm">{s.care}</p></Sec>}
-        {s.repair && <Sec icon={Wrench} title="Repair" changed={ch("repair","disassembly")}><p className="whitespace-pre-line text-sm">{s.repair}</p>{s.disassembly && <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{s.disassembly}</p>}</Sec>}
-        {s.recycling.trim() && <Sec icon={Recycle} title="Recycling" changed={ch("recycling")}><p className="whitespace-pre-line text-sm">{s.recycling}</p></Sec>}
-        </div>
-        {!old && <PassportQr id={id} />}
-        <p className="pt-2 text-center text-xs text-muted-foreground">{publishedAt ? `Version ${n}, published ${fmtDate(publishedAt)}. ` : `Draft preview of version ${n}. `}Information is declared by the manufacturer.</p>
+        {arts.length > 0 && <Sec icon={Users} title={t.people} changed={ch("people")}><div className="space-y-6">{group(t.designedBy, designers)}{group(t.madeBy, makers)}</div>{arts.some((a) => a.years) && <p className="mt-4 text-xs text-muted-foreground">{fill(t.yearsNote, { org: s.org })}</p>}</Sec>}
+        <Sec icon={Layers} title={t.madeOf} changed={ch("materials", "substances")}><ul className="divide-y divide-border/70">{mats.map((m, i) => <li key={i} className="py-4 text-sm first:pt-0 last:pb-0"><p className="font-semibold">{m.name}</p><p className="text-muted-foreground">{[m.composition, m.origin ? fill(t.from, { c: countryIn(m.origin, lang) }) : ""].filter(Boolean).join(" · ")}</p>{m.plain.length > 0 && <ul className="mt-1 list-disc space-y-1 pl-4">{m.plain.map((x) => <li key={x}>{x}</li>)}</ul>}</li>)}</ul>
+          <p className="mt-4 border-t border-border/70 pt-4 text-sm"><span className="text-muted-foreground">{t.harmful}: </span><span className="font-medium">{s.substances === "No substances of concern" ? t.noHarmful : s.substances}</span></p></Sec>
+        {(claims.length > 0 || docs.length > 0) && <Sec icon={FileCheck2} title={claims.length ? t.proof : t.docs} changed={ch("claims", "documents")}>
+          {claims.length > 0 && <ul className="space-y-2">{claims.map((c) => <li key={c.id} className="rounded-xl bg-success-soft px-4 py-2 text-sm font-medium text-success">{c.statement}</li>)}</ul>}
+          {docs.length > 0 && <>{claims.length > 0 && <h3 className="mb-2 mt-4 text-sm font-medium text-muted-foreground">{t.docs}</h3>}<ul className="space-y-2">{docs.map((d, i) => <li key={i} className="rounded-xl bg-muted/60 px-4 py-2 text-sm"><b className="font-medium">{d.name}</b><span className="block text-xs text-muted-foreground">{[d.issuer, d.validUntil ? fill(t.validTo, { d: dateIn(d.validUntil, lang) }) : ""].filter(Boolean).join(" · ")}</span></li>)}</ul></>}
+          <p className="mt-4 text-xs text-muted-foreground">{t.proofNote}</p></Sec>}
+        <Sec icon={Factory} title={t.madeIn} changed={ch("factory", "factoryCountry")}><p className="text-sm font-medium">{[s.factory && s.factory !== "Factory name not shared" ? s.factory : "", countryIn(s.factoryCountry, lang)].filter(Boolean).join(", ")}</p>{s.factory === "Factory name not shared" && <p className="mt-1 text-sm text-muted-foreground">{t.factoryHidden}</p>}</Sec>
+        {s.care.trim() && <Sec icon={Heart} title={t.care} changed={ch("care")}>{text(s.care)}</Sec>}
+        {(s.repair.trim() || s.disassembly.trim()) && <Sec icon={Wrench} title={s.repair.trim() ? t.repair : t.apart} changed={ch("repair", "disassembly")}>{s.repair.trim() && text(s.repair)}{s.disassembly.trim() && <>{s.repair.trim() && <h3 className="mb-1 mt-4 text-sm font-medium text-muted-foreground">{t.apart}</h3>}{text(s.disassembly)}</>}</Sec>}
+        {s.recycling.trim() && <Sec icon={Recycle} title={t.recycle} changed={ch("recycling")}>{text(s.recycling)}</Sec>}
+        <details open={!!changed || undefined} className={"group rounded-3xl border bg-card p-6 " + (ch("code", "gtin", "productionDate", "dimensions", "weight", "quantity", "batchCode") ? "border-warning ring-2 ring-warning/40" : "border-border")}>
+          <summary className="flex cursor-pointer items-center gap-2 text-lg font-medium"><Package aria-hidden className="size-5 text-muted-foreground" />{t.details}<ChevronDown aria-hidden className="ml-auto size-5 text-muted-foreground transition-transform group-open:rotate-180" /></summary>
+          <dl className="mt-4"><Row k={t.dpp} val={id} /><Row k={t.code} val={s.code} /><Row k={t.gtin} val={s.gtin} /><Row k={t.date} val={dateIn(s.productionDate, lang)} /><Row k={t.size} val={s.dimensions} /><Row k={t.weight} val={s.weight} />{s.kind === "batch" && <><Row k={t.batch} val={s.batchCode} /><Row k={t.qty} val={s.quantity} /></>}</dl>
+          {tech.map((m, i) => <div key={i} className="mt-4"><h3 className="text-sm font-semibold">{m.name}</h3><dl>{m.kind && <Row k="Type" val={m.kind} />}{m.rest.map((f) => <Row key={f.label} k={f.label} val={f.value} />)}</dl></div>)}
+        </details>
+        <div className="space-y-2 pt-2 text-center text-xs text-muted-foreground"><p>{publishedAt ? fill(t.version, { n, d: dateIn(publishedAt, lang) }) : fill(t.draft, { n })} {t.own}</p>
+          {!embedded && <button type="button" onClick={() => { navigator.clipboard?.writeText(linkFor(id)).then(() => setCopied(true)).catch(() => {}); }} className="inline-flex min-h-8 items-center gap-2 text-sm font-medium text-primary hover:underline"><Link2 className="size-4" /><span aria-live="polite">{copied ? t.copied : t.copy}</span></button>}</div>
       </Main>
-      {media && <MediaViewer m={media} onClose={() => setMedia(null)} />}
+      {media && <MediaViewer m={media} t={t} onClose={() => setMedia(null)} />}
     </>
   );
 }
 
+type Shown = { status: "published" | "revoked"; n: number; latest: number; publishedAt: string; snapshot: Snapshot; people: Person[]; claims: ClaimLine[] };
 export function PublicPassport({ id, search }: { id: string; search: string }) {
-  const db = useDB();
-  const p = db.passports.find((x) => x.id === id);
-  useEffect(() => { if (p && p.status === "published" && !query(search).get("version")) bumpView(p.id); }, [p?.id]); // eslint-disable-line
-  if (!p) return <Notice title="Passport not available" body="We could not find a passport with this ID. Check the link or the QR code." icon={<Package className="size-6" />} />;
-  if (p.status === "revoked") return <Notice title="This passport has been withdrawn" body="The manufacturer withdrew this passport." icon={<Ban className="size-6" />} />;
-  const want = Number(query(search).get("version")) || latest(p).n;
-  const v = p.versions.find((x) => x.n === want) ?? latest(p);
-  const old = v.n !== latest(p).n;
-  const { claims: live, arts } = frozenView(db, v.snapshot);
+  const db = useDB(); const q = query(search); const want = Number(q.get("version")) || undefined;
+  const [lang, setL] = useState<Lang>(() => pickLang(q.get("lang"))); const setLang = (l: Lang) => { setL(l); saveLang(l); }; const t = TEXT[lang];
+  const [remote, setRemote] = useState<Shown | null | "loading" | "error">("loading");
+  useEffect(() => { if (!cloud) return; let on = true; void call("public_passport", { pid: id, version_n: want ?? null }).then((x) => { if (!on) return; if (x.error) return setRemote("error"); const d = x.data; if (!d) return setRemote(null);
+    setRemote(d.status === "revoked" ? { status: "revoked" } as Shown : { status: d.status, n: d.n, latest: d.latest, publishedAt: d.publishedAt, snapshot: d.snapshot, claims: d.claims, people: d.people.map((p: any) => ({ id: p.id, publicName: p.name, role: p.role ?? "", story: p.story ?? "", kind: p.kind, years: p.years ?? undefined, expertise: p.expertise ?? undefined, visibility: p.video ? "all" : p.photo ? "photo" : "name", photo: mediaUrl(p.photo), video: mediaUrl(p.video) })) }); }); return () => { on = false; }; }, [id, want]);
+  const p = cloud ? undefined : db.passports.find((x) => x.id === id); let d: Shown | null | "loading" | "error" = remote;
+  if (!cloud) { const v = p && (p.versions.find((x) => x.n === want) ?? latest(p)); const f = v && frozenView(db, v.snapshot); d = p && v ? { status: p.status, n: v.n, latest: latest(p).n, publishedAt: v.publishedAt, snapshot: v.snapshot, people: f!.arts, claims: f!.claims } : null; }
+  const live = !!d && typeof d === "object" && d.status === "published";
+  useEffect(() => { if (live && !want) bumpView(id); }, [live, id]); // eslint-disable-line
+  useEffect(() => { document.documentElement.lang = lang; return () => { document.documentElement.lang = "en"; }; }, [lang]);
+  if (d === "loading") return <Page lang={lang}><p role="status" className="py-24 text-center text-sm text-muted-foreground">{t.loading}</p></Page>;
+  if (d === "error") return <Notice lang={lang} title={t.failed} body={t.failedBody} icon={<Package className="size-6" />} />;
+  if (!d) return <Notice lang={lang} title={t.missing} body={t.missingBody} icon={<Package className="size-6" />} />;
+  if (d.status === "revoked") return <Notice lang={lang} title={t.withdrawn} body={t.withdrawnBody} icon={<Ban className="size-6" />} />;
+  const old = d.n !== d.latest;
   return (
-    <Page>
-      <PassportContent id={p.id} s={v.snapshot} n={v.n} publishedAt={v.publishedAt} old={old} claims={live} arts={arts}
-        notice={old ? <div className="rounded-2xl bg-warning-soft px-4 py-4 text-sm font-medium text-warning">This version has been superseded. <a className="underline" href={`/p/${p.id}`}>View the latest version</a></div> : null} />
+    <Page lang={lang} setLang={setLang}>
+      <PassportContent id={id} s={d.snapshot} n={d.n} publishedAt={d.publishedAt} old={old} claims={d.claims} arts={d.people} lang={lang}
+        notice={old ? <div className="rounded-2xl bg-warning-soft px-4 py-4 text-sm font-medium text-warning">{t.old} <a className="underline" href={`/p/${id}`}>{t.newest}</a></div> : null} />
     </Page>
   );
 }

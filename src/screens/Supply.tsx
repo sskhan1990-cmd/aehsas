@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, CheckCircle2, Clock, ShieldCheck } from "lucide-react";
 import { supplierOpen, supplierSave, useDB } from "@/lib/store";
+import { call, cloud } from "@/lib/cloud";
 import { REQ_FIELDS, itemDone, requestStatus } from "@/lib/rules";
 import type { ReqLang, RequestItem } from "@/lib/types";
 import { Button, Card, Checkbox, Chip, Field, FileDrop, Input, Segmented, Textarea } from "@/components/ui/ui";
@@ -40,15 +41,24 @@ const Notice = ({ lang, icon, title, body }: { lang: ReqLang; icon: React.ReactN
   <Frame lang={lang}><Card className="mt-10 p-10 text-center"><div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary-soft text-primary">{icon}</div><h1 className="text-xl font-semibold tracking-tight">{title}</h1>{body && <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">{body}</p>}</Card></Frame>
 );
 
+/** What the supplier's page needs, whichever place it comes from. */
+type View = { org: string; lang: ReqLang; status: string; message?: string; from?: string; returnNote?: string; items: RequestItem[] };
 export function Supply({ token }: { token: string }) {
-  const db = useDB(); const req = (db.requests ?? []).find((r) => r.token === token);
-  const [lang, setLangState] = useState<ReqLang>(() => { try { const l = localStorage.getItem(`aehsas.supply.lang.${token}`) as ReqLang | null; if (l && l in T) return l; } catch { /* ignore */ } return req?.lang ?? "en"; });
-  const setLang = (l: ReqLang) => { setLangState(l); try { localStorage.setItem(`aehsas.supply.lang.${token}`, l); } catch { /* ignore */ } }; const [items, setItems] = useState<RequestItem[]>(req?.items ?? []); const [editing, setEditing] = useState(false); const [saved, setSaved] = useState(false); const [tried, setTried] = useState(false);
-  useEffect(() => { supplierOpen(token); }, [token]);
-  useEffect(() => { if (req) setItems(req.items); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [req?.id]);
-  if (!req) return <Notice lang="en" icon={<Clock className="size-6" />} title={T.en.invalid} body={T.en.invalidBody} />;
-  const t = T[lang]; const ws = db.workspaces.find((w) => w.id === req.wsId)?.name ?? "";
-  const st = requestStatus(req);
+  const db = useDB(); const local = (db.requests ?? []).find((r) => r.token === token); const [remote, setRemote] = useState<View | null | "loading" | "error">("loading");
+  const fetchIt = async () => { const x = await call("supply_get", { tok: token }); setRemote(x.error ? "error" : x.data ?? null); };
+  useEffect(() => { if (cloud) void fetchIt(); else supplierOpen(token); }, [token]); // eslint-disable-line
+  if (cloud && remote === "loading") return <Notice lang="en" icon={<Clock className="size-6" />} title="Loading" />;
+  if (cloud && remote === "error") return <Notice lang="en" icon={<Clock className="size-6" />} title="Could not open this page" body="Check your connection and reload." />;
+  const view: View | null = cloud ? (remote as View | null) : local ? { org: db.workspaces.find((w) => w.id === local.wsId)?.name ?? "", lang: local.lang, status: requestStatus(local), message: local.message, from: local.createdByName, returnNote: local.returnNote, items: local.items.map((i) => ({ ...i, targetName: i.targetName ?? (i.targetKind === "factory" ? db.factories : db.materials).find((x) => x.id === i.targetId)?.name })) } : null;
+  if (!view) return <Notice lang="en" icon={<Clock className="size-6" />} title={T.en.invalid} body={T.en.invalidBody} />;
+  const send = async (items: RequestItem[], submit: boolean) => { if (!cloud) return supplierSave(token, items, submit); const x = await call("supply_save", { tok: token, new_items: items, submit }); if (!x.error && submit) await fetchIt(); return { ok: !x.error, error: x.error }; };
+  return <SupplyForm key={view.status} token={token} req={view} store={send} />;
+}
+function SupplyForm({ token, req, store }: { token: string; req: View; store: (items: RequestItem[], submit: boolean) => Promise<{ ok: boolean; error?: string }> | { ok: boolean; error?: string } }) {
+  const [lang, setLangState] = useState<ReqLang>(() => { try { const l = localStorage.getItem(`aehsas.supply.lang.${token}`) as ReqLang | null; if (l && l in T) return l; } catch { /* ignore */ } return req.lang; });
+  const setLang = (l: ReqLang) => { setLangState(l); try { localStorage.setItem(`aehsas.supply.lang.${token}`, l); } catch { /* ignore */ } }; const [items, setItems] = useState<RequestItem[]>(req.items); const [editing, setEditing] = useState(false); const [saved, setSaved] = useState(false); const [tried, setTried] = useState(false); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const t = T[lang]; const ws = req.org;
+  const st = req.status;
   if (st === "expired") return <Notice lang={lang} icon={<Clock className="size-6" />} title={t.expired} body={fill(t.expiredBody, { ws })} />;
   if (st === "cancelled") return <Notice lang={lang} icon={<Clock className="size-6" />} title={t.cancelled} body={fill(t.expiredBody, { ws })} />;
   if ((st === "submitted" && !editing) || st === "accepted") return (
@@ -57,17 +67,18 @@ export function Supply({ token }: { token: string }) {
       {st === "submitted" && <Button className="mt-6" variant="outline" onClick={() => setEditing(true)}>{t.edit}</Button>}</Card></Frame>
   );
   const upd = (id: string, p: Partial<RequestItem>) => { setSaved(false); setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...p } : x))); };
-  const where = (i: RequestItem) => (i.targetKind === "factory" ? db.factories : db.materials).find((x) => x.id === i.targetId)?.name ?? "";
+  const where = (i: RequestItem) => i.targetName ?? "";
   const shown = (i: RequestItem) => (i.label === i.docType || (i.field && i.label === REQ_FIELDS[i.field]) ? t[i.label] ?? i.label : i.label);
   const done = items.filter(itemDone).length; const all = done === items.length;
-  const save = () => { if (supplierSave(token, items, false).ok) setSaved(true); };
-  const send = () => { setTried(true); if (!all) return; if (supplierSave(token, items, true).ok) setEditing(false); };
+  const go = async (submit: boolean) => { setErr(""); setBusy(true); const x = await store(items, submit); setBusy(false); if (!x.ok) setErr(x.error ?? ""); return x.ok; };
+  const save = async () => { if (await go(false)) setSaved(true); };
+  const send = async () => { setTried(true); if (!all) return; if (await go(true)) setEditing(false); };
   return (
     <Frame lang={lang} setLang={setLang}>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight">{fill(t.hello, { ws })}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{t.intro}</p>
       {st === "returned" && req.returnNote && <p role="status" className="mt-4 rounded-2xl bg-warning-soft px-4 py-4 text-sm font-medium text-warning">{fill(t.changes, { ws })} {req.returnNote}</p>}
-      {req.message && <div className="mt-4 rounded-2xl border border-border bg-card p-4 text-sm"><p className="text-xs font-medium text-muted-foreground">{fill(t.msg, { name: req.createdByName })}</p><p className="mt-1">{req.message}</p></div>}
+      {req.message && <div className="mt-4 rounded-2xl border border-border bg-card p-4 text-sm"><p className="text-xs font-medium text-muted-foreground">{fill(t.msg, { name: req.from ?? ws })}</p><p className="mt-1">{req.message}</p></div>}
       <p className="mt-6 text-sm font-medium text-muted-foreground">{fill(t.progress, { n: done, t: items.length })}</p>
       <ul className="mt-2 space-y-4">
         {items.map((i) => (
@@ -93,8 +104,9 @@ export function Supply({ token }: { token: string }) {
       </ul>
       <div className="mt-6 space-y-4">
         {tried && !all && <p role="alert" className="text-sm font-medium text-destructive">{t.need}</p>}
+        {err && <p role="alert" className="text-sm font-medium text-destructive">{err}</p>}
         {saved && <p role="status" className="text-sm font-medium text-success">{t.saved}</p>}
-        <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={save}>{t.save}</Button><Button onClick={send}>{fill(t.submit, { ws })}</Button></div>
+        <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={save}>{t.save}</Button><Button disabled={busy} onClick={send}>{fill(t.submit, { ws })}</Button></div>
         <p className="pt-2 text-xs text-muted-foreground">{fill(t.privacy, { ws })}</p>
       </div>
     </Frame>

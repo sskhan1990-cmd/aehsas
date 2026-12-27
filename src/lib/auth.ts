@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from "react";
 import { landingType, supabase } from "./supabase";
-import { applyAuth, clearAuth } from "./store";
+import { applyAuth, clearAuth, loadCompany } from "./store";
+import { refreshIfQuiet, syncStore } from "./cloud";
 import { passwordProblem } from "./passwordRules";
 import type { Role, WsState } from "./types";
 
 export type Invite = { id: string; workspaceName: string; role: Role };
-export type AuthStatus = "loading" | "out" | "recovery" | "mfa-enrol" | "mfa-verify" | "no-company" | "ready";
+export type AuthStatus = "loading" | "load-failed" | "out" | "recovery" | "mfa-enrol" | "mfa-verify" | "no-company" | "ready";
 export interface AuthInfo { status: AuthStatus; name: string; email: string; invites: Invite[]; blocked: string; invited: boolean }
 
 let info: AuthInfo = { status: "loading", name: "", email: "", invites: [], blocked: "", invited: landingType === "invite" };
@@ -14,6 +15,7 @@ const set = (next: Partial<AuthInfo>) => { info = { ...info, ...next }; subs.for
 export const useAuth = () => useSyncExternalStore((cb) => { subs.add(cb); return () => subs.delete(cb); }, () => info);
 
 const sb = () => { if (!supabase) throw new Error("Sign-in is not set up"); return supabase; };
+let loadedFor = "";
 let recovery = landingType === "invite" || landingType === "recovery";
 
 /** Works out who is signed in and what they should see next. Safe to call at any time. */
@@ -44,6 +46,8 @@ export async function refresh() {
       set({ status: "out", blocked: "This workspace is suspended. Contact AEhsas support." }); return;
     }
     applyAuth({ id: user.id, name: row.name || name, email, platformAdmin: isAdmin, membership: { wsId: w.id, name: w.name, country: w.country, address: w.address, state: w.state, trialEnds: w.trial_ends, createdAt: w.created_at, role: row.role } });
+    if (syncStore.get().loaded && info.status === "ready" && loadedFor === w.id + user.id) { void refreshIfQuiet(); return; }
+    try { await loadCompany(w.id, user.id); loadedFor = w.id + user.id; } catch { set({ status: "load-failed", name, email }); return; }
     set({ status: "ready", name: row.name || name, email, invites: [], blocked: "" }); return;
   }
   if (isAdmin) { applyAuth({ id: user.id, name, email, platformAdmin: true, membership: null }); set({ status: "ready", name, email, invites: [], blocked: "" }); return; }

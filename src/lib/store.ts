@@ -1,4 +1,6 @@
 import "./remember";
+import { call, cloud, connectStore, fromPassport, insertRow, loadAll, reload, settled, track, unload, updateRow } from "./cloud";
+import { hasConsent, needsProof } from "./rules";
 import { PLACEHOLDER_PHOTOS } from "./placeholders";
 import { useSyncExternalStore } from "react";
 import type { Approval, Passport, Artisan, AuditEntry, DB, Evidence, Material, Pack, ProductRecord, ReqLang, RequestItem, Role, Session, Supplier, SupplierRequest, User, WsState } from "./types";
@@ -22,7 +24,7 @@ function load<T>(key: string, fallback: () => T): T {
 }
 /** Real accounts start with nothing in them. No demo companies, no demo logins. */
 const emptyDB = (): DB => ({ users: [], workspaces: [], factories: [], artisans: [], materials: [], evidence: [], claims: [], records: [], passports: [], packs: [], audit: [], approvals: [], requests: [], suppliers: [], settings: { trialDays: 30, declaration: seed().settings.declaration } });
-let db: DB = load(DB_KEY, authEnabled ? emptyDB : seed);
+let db: DB = authEnabled ? emptyDB() : load(DB_KEY, seed);
 try { // one-off: give the demo products their stand-in photos, once, without touching anything else
   if (!localStorage.getItem("aehsas.mig.ph1")) { db = { ...db, records: db.records.map((r) => (PLACEHOLDER_PHOTOS[r.id] && !r.image ? { ...r, image: PLACEHOLDER_PHOTOS[r.id] } : r)) }; localStorage.setItem("aehsas.mig.ph1", "1"); }
 } catch { /* ignore */ }
@@ -37,10 +39,12 @@ db = { ...db, passports: db.passports.map((p) => { const r = db.records.find((x)
 let session: Session = load(SES_KEY, () => ({ userId: null, wsId: null, viewAs: null }));
 const subs = new Set<() => void>();
 function persist() {
-  try { localStorage.setItem(DB_KEY, JSON.stringify(db)); localStorage.setItem(SES_KEY, JSON.stringify(session)); }
+  try { if (!cloud) localStorage.setItem(DB_KEY, JSON.stringify(db)); localStorage.setItem(SES_KEY, JSON.stringify(session)); }
   catch { toast.error("Your browser storage is full. Remove large images and try again."); }
 }
-function emit() { persist(); subs.forEach((s) => s()); }
+const tell = () => subs.forEach((s) => s());
+function emit() { persist(); tell(); track(db); }
+connectStore({ get: () => db, set: (p) => { db = { ...db, ...p }; tell(); }, toast: (m) => { toast.error("Not saved", { description: m }); } });
 const use = <T,>(get: () => T) => useSyncExternalStore((cb) => { subs.add(cb); return () => subs.delete(cb); }, get);
 export const useDB = () => use(() => db);
 export const useSession = () => use(() => session);
@@ -86,6 +90,19 @@ export function save<K extends Table>(table: K, item: DB[K][number], label: stri
   if ((table === "factories" || table === "materials") && !canPublish(whoAmI().role)) { // only an Owner or Editor can approve showing a supplier name publicly
     const key = table === "factories" ? "shareName" : "shareSupplier"; const old = (list.find((x) => x.id === it.id) ?? {})[key]; if (!!it[key] !== !!old) it = { ...it, [key]: old };
   }
+  if (table === "artisans" && !canPublish(whoAmI().role)) { // consent and the ID check are for an Owner or Editor. Taking consent away is open to everyone.
+    const old = (list.find((x) => x.id === it.id) ?? {}) as Partial<Artisan>;
+    if (it.consent === "given" && old.consent !== "given") return (toast.error("Only an Owner or Editor can confirm consent."), false);
+    if (!!it.idCard !== !!old.idCard || (old.consent === "given" && it.consentFile !== old.consentFile)) return (toast.error("Only an Owner or Editor can change consent or the ID check."), false);
+  }
+  if (table === "artisans") {
+    const old = (list.find((x) => x.id === it.id) ?? {}) as Partial<Artisan>; const who = whoAmI().user?.name;
+    if (it.consent === "given" && !it.consentFile) return (toast.error("Upload the signed consent form first."), false);
+    if (old.idCard && !it.idCard && !old.archived) return (toast.error("The ID record stays while the person works here."), false);
+    if (it.consent === "given" && (old.consent !== "given" || old.consentFile !== it.consentFile)) it = { ...it, consentBy: who, consentAt: nowIso() };
+    if (!!it.idCard !== !!old.idCard) it = { ...it, idBy: it.idCard ? who : undefined, idAt: it.idCard ? nowIso() : undefined };
+  }
+  if (table === "evidence" && !it.file) return (toast.error("Attach the document. Evidence without a file is not proof."), false);
   const stamped = "updatedAt" in (it as object) ? { ...it, updatedAt: nowIso() } : it;
   patch({ [table]: exists ? list.map((x) => (x.id === it.id ? stamped : x)) : [stamped, ...list] } as Partial<DB>);
   if (!opts?.silent) audit(exists ? `Edited ${label}` : `Created ${label}`, table === "records" ? `${it.name} (${it.code}${it.batchCode ? `, batch ${it.batchCode}` : ""})` : it.name ?? it.publicName ?? it.statement ?? "");
@@ -107,13 +124,14 @@ export function restore(table: Table, id: string, label: string) {
   patch({ [table]: (db[table] as any[]).map((x) => (x.id === id ? { ...x, archived: false } : x)) } as Partial<DB>);
   audit(`Restored ${label}`, id); emit();
 }
-export const newId = uid;
+/** A new id. The database needs a UUID. */
+export const newId = (p: string) => (cloud ? crypto.randomUUID() : uid(p));
 
 export function createRecord(kind: "product" | "batch", name: string, category: string): string | null {
   if (!canWrite()) return null;
   const me = whoAmI();
   const r: ProductRecord = {
-    id: uid("r"), wsId: me.wsId!, kind, name, category, code: suggestCode(name, db.records.map((x) => x.code), kind), productionDate: "", dimensions: "", weight: "",
+    id: newId("r"), wsId: me.wsId!, kind, name, category, code: suggestCode(name, db.records.map((x) => x.code), kind), productionDate: "", dimensions: "", weight: "",
     factoryId: "", materialIds: [], substances: "", substancesNote: "", care: "", recycling: "", repair: "", disassembly: "", quantity: "", batchCode: "",
     artisanIds: [], notes: "", updatedAt: nowIso(),
   };
@@ -126,7 +144,7 @@ export function createRecord(kind: "product" | "batch", name: string, category: 
 export function duplicateRecord(id: string): string | null {
   if (!canWrite()) return null;
   const src = db.records.find((r) => r.id === id && r.wsId === whoAmI().wsId); if (!src) return null;
-  const copy: ProductRecord = { ...src, id: uid("r"), name: `${src.name} (copy)`, code: suggestCode(src.name, db.records.map((x) => x.code), src.kind), gtin: undefined, parentId: src.parentId, archived: false, materialIds: [...src.materialIds], artisanIds: [...src.artisanIds], updatedAt: nowIso() };
+  const copy: ProductRecord = { ...src, id: newId("r"), name: `${src.name} (copy)`, code: suggestCode(src.name, db.records.map((x) => x.code), src.kind), gtin: undefined, parentId: src.parentId, archived: false, materialIds: [...src.materialIds], artisanIds: [...src.artisanIds], updatedAt: nowIso() };
   patch({ records: [copy, ...db.records] });
   audit("Duplicated " + src.kind, src.name); emit();
   return copy.id;
@@ -136,7 +154,7 @@ export function duplicateRecord(id: string): string | null {
 export function createBatchFrom(id: string): string | null {
   if (!canWrite()) return null;
   const src = db.records.find((r) => r.id === id && r.wsId === whoAmI().wsId); if (!src) return null;
-  const copy: ProductRecord = { ...src, id: uid("r"), kind: "batch", parentId: src.id, code: codeForKind(src.code, "batch", db.records.map((x) => x.code)), batchCode: "", quantity: "", productionDate: "", archived: false, materialIds: [...src.materialIds], artisanIds: [...src.artisanIds], updatedAt: nowIso() };
+  const copy: ProductRecord = { ...src, id: newId("r"), kind: "batch", parentId: src.id, code: codeForKind(src.code, "batch", db.records.map((x) => x.code)), batchCode: "", quantity: "", productionDate: "", archived: false, materialIds: [...src.materialIds], artisanIds: [...src.artisanIds], updatedAt: nowIso() };
   patch({ records: [copy, ...db.records] });
   audit("Made batch from product", `${src.name} (${src.code} to ${copy.code})`); emit();
   return copy.id;
@@ -163,7 +181,8 @@ export function codeTaken(code: string, exceptId: string, _rec?: unknown) {
   return db.records.some((r) => r.id !== exceptId && r.code.trim().toLowerCase() === code.trim().toLowerCase());
 }
 
-export function publish(recordId: string, ack: boolean, via?: { by: string; at: string; requestedBy: string }): { ok: boolean; passportId?: string; error?: string } {
+export async function publish(recordId: string, ack: boolean, via?: { by: string; at: string; requestedBy: string }, approvalId?: string): Promise<{ ok: boolean; passportId?: string; error?: string }> {
+  if (cloud && !(await settled())) return { ok: false, error: "Your last changes are not saved yet. Check your connection and try again." };
   if (!canWrite()) return { ok: false, error: "Not allowed" };
   const me = whoAmI();
   const r = db.records.find((x) => x.id === recordId);
@@ -176,6 +195,11 @@ export function publish(recordId: string, ack: boolean, via?: { by: string; at: 
   if (existing?.status === "revoked") return { ok: false, error: "This passport was revoked and cannot be republished" };
   if (existing && passportDiff(db, existing).length === 0) return { ok: true, passportId: existing.id };
   const snap = buildSnapshot(db, r);
+  if (cloud) {
+    const x = await call("publish_version", { rec: recordId, snap, snap_hash: snapHash(db, r), decl: db.settings.declaration, approval: approvalId ?? null });
+    if (x.error) return { ok: false, error: x.error };
+    await reload(); return { ok: true, passportId: x.data.id };
+  }
   const v = { n: (existing ? latest(existing).n : 0) + 1, publishedAt: nowIso(), signerName: me.user.name, signerRole: me.role, declaration: db.settings.declaration, snapshot: snap, ...(via ? { approval: via } : {}) };
   if (existing) patch({ passports: db.passports.map((p) => (p.id === existing.id ? { ...p, versions: [...p.versions, v], dismissedHash: undefined, dismissReason: undefined } : p)) });
   else patch({ passports: [...db.passports, { id: nextPassportId(db), wsId: r.wsId, recordId, status: "published", versions: [v], views: 0 }] });
@@ -188,6 +212,7 @@ export function publish(recordId: string, ack: boolean, via?: { by: string; at: 
 export function dismissReissue(passportId: string, reason: string) {
   if (!canWrite()) return;
   const p = db.passports.find((x) => x.id === passportId); if (!p) return;
+  if (cloud) void call("dismiss_reissue", { pid: passportId, h: hashDiff(passportDiff(db, p)), reason }).then((x) => { if (x.error) { toast.error(x.error); void reload(); } });
   patch({ passports: db.passports.map((x) => (x.id === passportId ? { ...x, dismissedHash: hashDiff(passportDiff(db, p)), dismissReason: reason } : x)) });
   audit("Dismissed reissue", `${passportId}: ${reason}`); emit();
 }
@@ -195,6 +220,7 @@ export function revoke(passportId: string, reason: string) {
   const me = whoAmI();
   if (!canWrite()) return;
   if (!canManage(me.role)) return void toast.error("Only an Owner can revoke a passport.");
+  if (cloud) return void call("revoke_passport", { pid: passportId, reason }).then(async (x) => { if (x.error) return toast.error(x.error); await reload(); toast.success("Passport revoked"); });
   patch({ passports: db.passports.map((p) => (p.id === passportId ? { ...p, status: "revoked", revokedAt: nowIso(), revokeReason: reason } : p)) });
   audit("Revoked passport", `${passportId}: ${reason}`); emit();
   toast.success("Passport revoked");
@@ -207,7 +233,7 @@ export function markReviewed(evId: string) {
 }
 export function withdrawConsent(id: string) {
   if (!canWrite()) return;
-  patch({ artisans: db.artisans.map((a) => (a.id === id ? { ...a, consent: "withdrawn" as const, photo: undefined, video: undefined } : a)),
+  patch({ artisans: db.artisans.map((a) => (a.id === id ? { ...a, consent: "withdrawn" as const, photo: undefined, video: undefined, consentFile: undefined } : a)),
     passports: db.passports.map((p) => ({ ...p, versions: p.versions.map((v) => (v.snapshot.people?.some((x) => x.id === id) ? { ...v, snapshot: { ...v.snapshot, people: v.snapshot.people.filter((x) => x.id !== id) } } : v)) })) });
   audit("Withdrew artisan consent", id); emit();
   toast.success("Consent withdrawn. Name, photo and video are removed from every passport.");
@@ -235,7 +261,7 @@ export async function buildPack(ids: string[]): Promise<{ ok: boolean; error?: s
   try {
     const file = await buildPackPdf(db, ps, me.ws?.name ?? "", me.user?.name ?? "");
     const pack: Pack = {
-      id: uid("pk"), wsId: me.wsId!, name: `Compliance pack ${new Date().toISOString().slice(0, 10)} (${ps.length})`,
+      id: newId("pk"), wsId: me.wsId!, name: `Compliance pack ${new Date().toISOString().slice(0, 10)} (${ps.length})`,
       passports: ps.map((p) => ({ id: p.id, version: latest(p).n })), createdBy: me.user!.name, createdAt: nowIso(), expiresAt: addDays(30), file,
     };
     patch({ packs: [pack, ...db.packs] });
@@ -249,6 +275,7 @@ export async function buildPack(ids: string[]): Promise<{ ok: boolean; error?: s
 export function bumpView(passportId: string) {
   const key = `aehsas.seen.${passportId}`;
   try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch { /* ignore */ }
+  if (cloud) return void call("count_view", { pid: passportId });
   patch({ passports: db.passports.map((p) => (p.id === passportId ? { ...p, views: p.views + 1 } : p)) }); emit();
 }
 
@@ -286,7 +313,9 @@ export function applyAuth(a: { id: string; name: string; email: string; platform
   session = { ...session, userId: a.id, wsId: m?.wsId ?? null, viewAs: null };
   emit();
 }
-export function clearAuth() { if (session.userId === null && session.wsId === null) return; session = { userId: null, wsId: null, viewAs: null }; emit(); }
+/** Loads the company's records from the database. */
+export const loadCompany = (wsId: string, userId: string) => loadAll(wsId, userId);
+export function clearAuth() { if (cloud) { unload(); db = emptyDB(); } if (session.userId === null && session.wsId === null) return; session = { userId: null, wsId: null, viewAs: null }; emit(); }
 export function resetDemo() { db = seed(); session = { userId: null, wsId: null, viewAs: null }; emit(); }
 export function demoSetRole(role: Role) {
   const me = whoAmI(); if (!me.user) return;
@@ -300,7 +329,8 @@ export function inviteUser(email: string, role: Role) {
   const me = whoAmI();
   if (!canWrite() || !canManage(me.role)) return void toast.error("Only an Owner can invite people.");
   if (db.users.some((u) => u.email.toLowerCase() === email.toLowerCase())) return void toast.error("That email already has an account.");
-  const u: User = { id: uid("u"), name: email.split("@")[0], email, role, wsId: me.wsId, lastSignIn: "" };
+  if (cloud) return void insertRow("invites", { email: email.trim().toLowerCase(), role, invited_by: me.user!.id }).then((e) => (e ? toast.error(/duplicate/.test(e) ? "That person is already invited." : e) : (audit("Invited member", `${email} as ${role}`), emit(), toast.success("Invite saved", { description: "AEhsas does not send emails yet. They can join once AEhsas has set up their sign-in." }))));
+  const u: User = { id: newId("u"), name: email.split("@")[0], email, role, wsId: me.wsId, lastSignIn: "" };
   patch({ users: [...db.users, u] }); audit("Invited member", `${email} as ${role}`); emit(); toast.success(`Invite sent to ${email}`);
 }
 export function setMemberRole(userId: string, role: Role) {
@@ -309,6 +339,7 @@ export function setMemberRole(userId: string, role: Role) {
   const owners = db.users.filter((u) => u.wsId === me.wsId && u.role === "owner");
   const target = db.users.find((u) => u.id === userId);
   if (target?.role === "owner" && owners.length === 1 && role !== "owner") return void toast.error("A workspace needs at least one Owner.");
+  if (cloud) void updateRow("members", { workspace_id: me.wsId!, user_id: userId }, { role }).then((e) => { if (e) { toast.error(e); void reload(); } });
   patch({ users: db.users.map((u) => (u.id === userId ? { ...u, role } : u)) }); audit("Changed role", `${target?.email} to ${role}`); emit();
 }
 export function removeMember(userId: string) {
@@ -316,18 +347,45 @@ export function removeMember(userId: string) {
   if (!canWrite() || !canManage(me.role)) return;
   const t = db.users.find((u) => u.id === userId);
   if (t?.role === "owner") return void toast.error("Owners cannot be removed. Change their role first.");
+  if (cloud) void updateRow("members", { workspace_id: me.wsId!, user_id: userId }, null).then((e) => { if (e) { toast.error(e); void reload(); } });
   patch({ users: db.users.filter((u) => u.id !== userId) }); audit("Removed member", t?.email ?? ""); emit();
 }
-export function updateWorkspace(p: { name: string; country: string; address: string }) {
+export function updateWorkspace(p: { name: string; country: string; address: string; operatorId?: string }) {
   const me = whoAmI();
   if (!canWrite() || !canManage(me.role)) return;
+  if (cloud) void updateRow("workspaces", { id: me.wsId! }, { name: p.name, country: p.country, address: p.address, operator_id: p.operatorId ?? "" }).then((e) => { if (e) { toast.error(e); void reload(); } });
   patch({ workspaces: db.workspaces.map((w) => (w.id === me.wsId ? { ...w, ...p } : w)) }); audit("Edited company", p.name); emit(); toast.success("Company saved");
 }
 
 /* Example data for test accounts. Real mode only. Copies the demo company's records into the signed in workspace
- * with ids prefixed "ex_", so they can all be removed again in one click. */
-const EX = "ex_";
+ * with ids that start with a fixed prefix, so they can all be removed again in one click. */
+const EX = "eeee0000-";
 const isExample = (id: string) => id.startsWith(EX);
+const isUuid = (t: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t);
+/** Gives every record a fresh database id and keeps the links between them. */
+function remapIds<T>(part: T, make: () => string, all = false): T {
+  const map = new Map<string, string>(); const walk = (v: unknown) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === "object") { const o = v as Record<string, unknown>; if (typeof o.id === "string" && typeof o.wsId === "string" && (all || !isUuid(o.id))) map.set(o.id, make()); Object.values(o).forEach(walk); } };
+  walk(part); const swap = (v: unknown): unknown => (typeof v === "string" ? map.get(v) ?? v : Array.isArray(v) ? v.map(swap) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, swap(x)])) : v);
+  return swap(part) as T;
+}
+type Part = Partial<Record<"factories" | "artisans" | "materials" | "evidence" | "claims" | "records" | "suppliers", any[]>>;
+/** Puts older records into the account: from a backup file, or from this browser before AEhsas had a database. Proof rules still apply. */
+function bringIn(src: Part): Record<string, number> {
+  const me = whoAmI(); const p = remapIds(src, () => crypto.randomUUID()); const counts: Record<string, number> = {}; const next: any = {};
+  for (const t of ["factories", "artisans", "materials", "evidence", "claims", "records", "suppliers"] as const) {
+    let rows = (p[t] ?? []).map((x) => ({ ...x, wsId: me.wsId }));
+    if (t === "evidence") rows = rows.filter((x) => x.file); if (t === "artisans") rows = rows.map((x) => ({ ...x, consent: x.consent === "given" && !x.consentFile ? "none" : x.consent, idCard: false }));
+    const cur = (db[t] ?? []) as any[]; const codes = new Set(cur.map((x) => String(t === "records" ? x.code : t === "suppliers" ? x.email : x.id).toLowerCase())); rows = rows.filter((x) => !cur.some((c) => c.id === x.id) && !codes.has(String(t === "records" ? x.code : t === "suppliers" ? x.email : x.id).toLowerCase()));
+    counts[t] = rows.length; next[t] = [...rows, ...cur];
+  }
+  patch(next); return counts;
+}
+const OLD_KEY = "aehsas.real.db";
+/** Records this browser still holds from before the database. */
+export function oldRecords(): number { if (!cloud) return 0; try { const d = JSON.parse(localStorage.getItem(OLD_KEY) ?? "null") as DB | null; const w = whoAmI().wsId; return d ? (["factories", "artisans", "materials", "evidence", "claims", "records", "suppliers"] as const).reduce((n, t) => n + (d[t] ?? []).filter((x: { wsId: string; id: string }) => x.wsId === w && !x.id.startsWith("ex_")).length, 0) : 0; } catch { return 0; } }
+export async function moveOldRecords() { if (!canWrite()) return; try { const d = JSON.parse(localStorage.getItem(OLD_KEY)!) as DB; const w = whoAmI().wsId; const part: Part = {}; for (const t of ["factories", "artisans", "materials", "evidence", "claims", "records", "suppliers"] as const) part[t] = (d[t] ?? []).filter((x: { wsId: string; id: string }) => x.wsId === w && !x.id.startsWith("ex_"));
+  bringIn(part); audit("Moved records from this browser", ""); emit(); if (await settled()) { localStorage.removeItem(OLD_KEY); emit(); toast.success("Your records are now in your account", { description: "Publish again to get passports that open on any device." }); } else toast.error("Could not move everything. Nothing was deleted from this browser."); } catch { toast.error("Could not read the older records."); } }
+export function forgetOldRecords() { localStorage.removeItem(OLD_KEY); emit(); }
 /** Test accounts only. Set VITE_EXAMPLE_DATA_EMAILS (comma separated) in Vercel. Unset means nobody gets it. */
 const TEST_ACCOUNTS = ["0fad3ad99606c6e3d92beb8b93e12541bb6e09c7e75c16f301a8fe5f25b3a4a3"]; // SHA-256 of the test account emails, so the public repo does not list them
 export function exampleDataAllowed(): boolean {
@@ -355,14 +413,10 @@ export function addExampleData(): boolean {
   const src = seed(); const from = "ws_oak";
   const pick = <T extends { wsId: string }>(l: T[] | undefined) => (l ?? []).filter((x) => x.wsId === from);
   const part = { factories: pick(src.factories), artisans: pick(src.artisans), materials: pick(src.materials), evidence: pick(src.evidence), claims: pick(src.claims), records: pick(src.records), passports: pick(src.passports), suppliers: pick(src.suppliers), requests: pick(src.requests) };
-  const owners = src.users.filter((u) => u.wsId === from);
-  let json = JSON.stringify(part);
-  const ids = new Set<string>(); const walk = (v: unknown) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === "object") { const o = v as Record<string, unknown>; if (typeof o.id === "string") ids.add(o.id); Object.values(o).forEach(walk); } };
-  walk(part);
-  for (const id of [...ids].sort((a, b) => b.length - a.length)) json = json.split(`"${id}"`).join(`"${EX}${id}"`);
-  for (const o of owners) { json = json.split(`"${o.id}"`).join(`"${me.user.id}"`); json = json.split(`"${o.name}"`).join(JSON.stringify(me.user.name)); }
-  json = json.split(`"${from}"`).join(JSON.stringify(me.wsId));
-  const d = JSON.parse(json) as typeof part;
+  const me2 = { id: me.user.id, name: me.user.name }; let n = 0; const run = crypto.randomUUID().slice(9, 23);
+  const d = remapIds(part, () => `${EX}${run}-${String(++n).padStart(12, "0")}`, true) as typeof part;
+  const people = new Map(src.users.map((u) => [u.id, u.name])); const mine = <T extends { wsId: string }>(l: T[]) => l.map((x) => ({ ...x, wsId: me.wsId! }));
+  Object.assign(d, { factories: mine(d.factories), artisans: mine(d.artisans), materials: mine(d.materials), evidence: mine(d.evidence), claims: mine(d.claims), records: mine(d.records), suppliers: mine(d.suppliers), passports: [], requests: mine(d.requests).map((r) => ({ ...r, token: newToken(), createdBy: me2.id, createdByName: me2.name })) }); void people;
   const now = nowIso();
   patch({
     factories: [...db.factories, ...d.factories], artisans: [...db.artisans, ...d.artisans], materials: [...db.materials, ...d.materials], evidence: [...db.evidence, ...d.evidence],
@@ -371,8 +425,9 @@ export function addExampleData(): boolean {
   });
   void now; audit("Added example data", "Example records in every area"); emit(); toast.success("Placeholder data added"); return true;
 }
-export function removeExampleData() {
+export async function removeExampleData() {
   const me = whoAmI(); if (!me.wsId || !canWrite() || !canManage(me.role)) return;
+  if (cloud) { await settled(); const ids = [db.factories, db.artisans, db.materials, db.evidence, db.claims, db.records, db.suppliers ?? [], db.requests ?? []].flat().filter((x) => isExample(x.id)).map((x) => x.id); const x = await call("test_delete", { ws: me.wsId, ids }); if (x.error) return void toast.error(x.error); await reload(); return void toast.success("Placeholder data removed"); }
   const keep = <T extends { id: string }>(l: T[] | undefined) => (l ?? []).filter((x) => !isExample(x.id));
   patch({ factories: keep(db.factories), artisans: keep(db.artisans), materials: keep(db.materials), evidence: keep(db.evidence), claims: keep(db.claims), records: keep(db.records), passports: keep(db.passports), suppliers: keep(db.suppliers), requests: keep(db.requests) });
   audit("Removed example data", "Example records removed"); emit(); toast.success("Placeholder data removed");
@@ -381,7 +436,8 @@ export function removeExampleData() {
 /** Test accounts only. Wipes every record in this company so empty states and onboarding can be checked from scratch. Keeps the company, team and settings. */
 export function deleteAllData(): boolean {
   const me = whoAmI(); if (!exampleDataAllowed() || !me.wsId || !canWrite() || !canManage(me.role)) return false;
-  const w = me.wsId; const other = <T extends { wsId: string }>(l: T[] | undefined) => (l ?? []).filter((x) => x.wsId !== w);
+  const w = me.wsId; if (cloud) { void settled().then(() => call("test_delete", { ws: w, ids: null })).then(async (x) => { if (x.error) return toast.error(x.error); await reload(); audit("Deleted all data", "Every record in the company was deleted"); emit(); toast.success("All data deleted"); }); return true; }
+  const other = <T extends { wsId: string }>(l: T[] | undefined) => (l ?? []).filter((x) => x.wsId !== w);
   patch({ factories: other(db.factories), artisans: other(db.artisans), materials: other(db.materials), evidence: other(db.evidence), claims: other(db.claims), records: other(db.records), passports: other(db.passports), packs: other(db.packs), approvals: other(db.approvals), suppliers: other(db.suppliers), requests: other(db.requests) });
   const { [w]: _gone, ...rest } = session.dismissedChecklist ?? {}; void _gone; session = { ...session, dismissedChecklist: rest };
   audit("Deleted all data", "Every record in the company was deleted"); emit(); toast.success("All data deleted"); return true;
@@ -422,6 +478,7 @@ export function setPlatformSettings(s: Partial<DB["settings"]>) { if (!isAdmin()
 export function updateProfile(name: string): boolean {
   const me = whoAmI(); const n = name.trim();
   if (!me.user || !n || me.viewAs) return false;
+  if (cloud && me.wsId) void call("set_my_name", { ws: me.wsId, nm: n }).then((x) => { if (x.error) toast.error(x.error); });
   patch({ users: db.users.map((u) => (u.id === me.user!.id ? { ...u, name: n } : u)) }); emit(); return true;
 }
 export function dismissChecklist() { const me = whoAmI(); session = { ...session, dismissedChecklist: { ...session.dismissedChecklist, [me.wsId!]: true } }; emit(); }
@@ -446,6 +503,7 @@ export function restoreBackup(text: string): { ok: boolean; error?: string; coun
   let f: any; try { f = JSON.parse(text); } catch { return { ok: false, error: "This is not a valid backup file." }; }
   if (f?.app !== "aehsas" || f.format !== 1 || !f.data) return { ok: false, error: "This is not an AEhsas backup file." };
   if (f.wsId !== me.wsId) return { ok: false, error: `This backup belongs to ${f.workspaceName ?? "another company"}. Sign in to that company to restore it.` };
+  if (cloud) { const c = bringIn(f.data as Part); audit("Restored backup", `${f.workspaceName ?? ""}, from ${String(f.exportedAt ?? "").slice(0, 10)}`); emit(); return { ok: true, counts: c }; }
   const next: any = { ...db }; const counts: Record<string, number> = {};
   for (const t of TABLES) {
     // A backup made before a table was included must not empty that table.
@@ -464,6 +522,7 @@ export function restoreBackup(text: string): { ok: boolean; error?: string; coun
   return { ok: true, counts };
 }
 
+const pushKinds = () => { const ws = whoAmI().ws; if (cloud && ws) void call("set_kinds", { ws: ws.id, custom: ws.customKinds ?? { material: [], component: [] }, hidden: ws.hiddenKinds ?? [] }).then((x) => { if (x.error) { toast.error(x.error); void reload(); } }); };
 /** Material and component classes a company adds or hides for itself. */
 export function addCustomKind(type: "material" | "component", name: string): { ok: boolean; value?: string; error?: string } {
   if (!canWrite()) return { ok: false, error: "Not allowed" };
@@ -472,30 +531,31 @@ export function addCustomKind(type: "material" | "component", name: string): { o
   if (n.length > 40) return { ok: false, error: "Keep it under 40 characters." };
   const lower = n.toLowerCase(); const mine = ws.customKinds?.[type] ?? [];
   const builtIn = kindsFor(type).find((k) => k.label.toLowerCase() === lower && k.value !== "other");
-  if (builtIn) { const key = `${type}:${builtIn.value}`; if ((ws.hiddenKinds ?? []).includes(key)) { patch({ workspaces: db.workspaces.map((w) => (w.id === ws.id ? { ...w, hiddenKinds: (w.hiddenKinds ?? []).filter((x) => x !== key) } : w)) }); emit(); } return { ok: true, value: builtIn.value }; }
+  if (builtIn) { const key = `${type}:${builtIn.value}`; if ((ws.hiddenKinds ?? []).includes(key)) { patch({ workspaces: db.workspaces.map((w) => (w.id === ws.id ? { ...w, hiddenKinds: (w.hiddenKinds ?? []).filter((x) => x !== key) } : w)) }); emit(); pushKinds(); } return { ok: true, value: builtIn.value }; }
   const dup = mine.find((x) => x.toLowerCase() === lower); if (dup) return { ok: true, value: CUSTOM + dup };
   patch({ workspaces: db.workspaces.map((w) => (w.id === ws.id ? { ...w, customKinds: { material: w.customKinds?.material ?? [], component: w.customKinds?.component ?? [], [type]: [...mine, n] } } : w)) });
-  audit("Added class", `${type}: ${n}`); emit(); return { ok: true, value: CUSTOM + n };
+  audit("Added class", `${type}: ${n}`); emit(); pushKinds(); return { ok: true, value: CUSTOM + n };
 }
 export function removeKind(type: "material" | "component", value: string) {
   if (!canWrite()) return;
   const me = whoAmI(); const ws = db.workspaces.find((w) => w.id === me.wsId); if (!ws) return;
   if (value.startsWith(CUSTOM)) { const n = value.slice(CUSTOM.length); patch({ workspaces: db.workspaces.map((w) => (w.id === ws.id ? { ...w, customKinds: { material: w.customKinds?.material ?? [], component: w.customKinds?.component ?? [], [type]: (w.customKinds?.[type] ?? []).filter((x) => x !== n) } } : w)) }); audit("Removed class", `${type}: ${n}`); }
   else { patch({ workspaces: db.workspaces.map((w) => (w.id === ws.id ? { ...w, hiddenKinds: [...new Set([...(w.hiddenKinds ?? []), `${type}:${value}`])] } : w)) }); audit("Hid class", `${type}: ${value}`); }
-  emit();
+  emit(); pushKinds();
 }
 export function restoreKinds(type: "material" | "component") {
   if (!canWrite()) return;
-  const me = whoAmI(); patch({ workspaces: db.workspaces.map((w) => (w.id === me.wsId ? { ...w, hiddenKinds: (w.hiddenKinds ?? []).filter((x) => !x.startsWith(`${type}:`)) } : w)) }); audit("Restored classes", type); emit();
+  const me = whoAmI(); patch({ workspaces: db.workspaces.map((w) => (w.id === me.wsId ? { ...w, hiddenKinds: (w.hiddenKinds ?? []).filter((x) => !x.startsWith(`${type}:`)) } : w)) }); audit("Restored classes", type); emit(); pushKinds();
 }
 
 /** Internal approval before anything goes public. */
-export function requestApproval(recordId: string, note: string) {
+export async function requestApproval(recordId: string, note: string) {
+  if (cloud && !(await settled())) return void toast.error("Your last changes are not saved yet. Try again in a moment.");
   const me = whoAmI(); const r = db.records.find((x) => x.id === recordId);
   if (!canWrite() || !me.user || !r) return;
   if (canPublish(me.role)) return void toast.error("You can publish this yourself.");
   const prev = (db.approvals ?? []).map((a) => (a.recordId === recordId && a.status === "pending" ? { ...a, status: "withdrawn" as const } : a));
-  const a: Approval = { id: uid("ap"), wsId: r.wsId, recordId, hash: snapHash(db, r), requestedBy: me.user.id, requestedByName: me.user.name, requestedAt: nowIso(), note: note.trim() || undefined, status: "pending" };
+  const a: Approval = { id: newId("ap"), wsId: r.wsId, recordId, hash: snapHash(db, r), requestedBy: me.user.id, requestedByName: me.user.name, requestedAt: nowIso(), note: note.trim() || undefined, status: "pending" };
   patch({ approvals: [a, ...prev] }); audit("Requested approval", r.name); emit(); toast.success("Sent for approval");
 }
 export function withdrawApproval(id: string) {
@@ -503,15 +563,17 @@ export function withdrawApproval(id: string) {
   patch({ approvals: (db.approvals ?? []).map((x) => (x.id === id ? { ...x, status: "withdrawn" as const } : x)) });
   audit("Withdrew approval request", db.records.find((r) => r.id === a.recordId)?.name ?? ""); emit();
 }
-export function decideApproval(id: string, decision: "approved" | "rejected", note: string, reviewed: string[], ack = false): { ok: boolean; error?: string; passportId?: string } {
+export async function decideApproval(id: string, decision: "approved" | "rejected", note: string, reviewed: string[], ack = false): Promise<{ ok: boolean; error?: string; passportId?: string }> {
+  if (cloud) await reload();
   const me = whoAmI(); const a = (db.approvals ?? []).find((x) => x.id === id); const r = db.records.find((x) => x.id === a?.recordId);
   if (!a || !r || !me.user || !canWrite() || a.status !== "pending") return { ok: false };
   if (!canApprove(db, { id: me.user.id, role: me.role, wsId: me.wsId }, a)) return { ok: false, error: "Only an Editor or Owner can decide, and not on their own request." };
   if (a.hash !== snapHash(db, r)) return { ok: false, error: "This changed after it was sent. Ask for a new request." };
   const done = (status: "approved" | "rejected") => patch({ approvals: (db.approvals ?? []).map((x) => (x.id === id ? { ...x, status, decidedBy: me.user!.id, decidedByName: me.user!.name, decidedAt: nowIso(), decisionNote: note.trim() || undefined, reviewed } : x)) });
   if (decision === "rejected") { done("rejected"); audit("Asked for changes", r.name); emit(); toast.success("Sent back with your notes"); return { ok: true }; }
-  const x = publish(a.recordId, ack, { by: me.user.name, at: nowIso(), requestedBy: a.requestedByName });
+  const x = await publish(a.recordId, ack, { by: me.user.name, at: nowIso(), requestedBy: a.requestedByName }, id);
   if (!x.ok) return x;
+  if (cloud) { toast.success("Approved and published"); return x; }
   done("approved"); audit("Approved and published", `${r.name}, requested by ${a.requestedByName}`); emit();
   toast.success("Approved and published");
   return x;
@@ -534,7 +596,7 @@ const REQ_TYPE_OF = (label?: string) => REQ_DOC_TYPES.find((d) => d.label === la
 
 export function createRequest(p: { supplierId?: string; country?: string; supplierName: string; supplierEmail: string; lang: ReqLang; message: string; items: RequestItem[] }): SupplierRequest | null {
   const me = whoAmI(); if (!canWrite() || !me.user || !me.wsId) return null;
-  const sup = upsertSupplierFor(me.wsId, p); const r: SupplierRequest = { id: uid("rq"), supplierId: sup, wsId: me.wsId, token: newToken(), supplierName: p.supplierName.trim(), supplierEmail: p.supplierEmail.trim(), lang: p.lang, message: p.message.trim() || undefined, items: p.items, status: "sent", createdBy: me.user.id, createdByName: me.user.name, createdAt: nowIso(), expiresAt: addDays(30) };
+  const sup = upsertSupplierFor(me.wsId, p); const r: SupplierRequest = { id: newId("rq"), supplierId: sup, wsId: me.wsId, token: newToken(), supplierName: p.supplierName.trim(), supplierEmail: p.supplierEmail.trim(), lang: p.lang, message: p.message.trim() || undefined, items: p.items.map((i) => ({ ...i, targetName: (i.targetKind === "factory" ? db.factories : db.materials).find((x) => x.id === i.targetId)?.name })), status: "sent", createdBy: me.user.id, createdByName: me.user.name, createdAt: nowIso(), expiresAt: addDays(30) };
   patch({ requests: [r, ...reqs()] }); audit("Asked a supplier", `${r.supplierName}, ${r.items.length} ${r.items.length === 1 ? "item" : "items"}`); emit();
   return r;
 }
@@ -559,13 +621,13 @@ export function acceptRequest(id: string, itemIds: string[]): boolean {
   const evidence: Evidence[] = []; let materials = db.materials;
   for (const i of picked) {
     if (i.kind === "document" && i.file) {
-      evidence.push({ id: uid("e"), wsId: me.wsId, name: i.label, type: REQ_TYPE_OF(i.docType), assurance: "supplier", issuer: i.issuer?.trim() || r.supplierName, reportNo: i.reportNo?.trim() ?? "", validUntil: i.validUntil ?? "", visibility: "internal",
+      evidence.push({ id: newId("e"), wsId: me.wsId, name: i.label, type: REQ_TYPE_OF(i.docType), assurance: "supplier", issuer: i.issuer?.trim() || r.supplierName, reportNo: i.reportNo?.trim() ?? "", validUntil: i.validUntil ?? "", visibility: "internal",
         ...(i.targetKind === "factory" ? { factoryIds: [i.targetId] } : { materialIds: [i.targetId] }), file: i.file, fileName: i.fileName, updatedAt: nowIso() });
     } else if (i.kind === "answer" && i.field && i.answer?.trim()) {
       materials = materials.map((m) => (m.id === i.targetId ? { ...m, [i.field!]: i.answer!.trim(), updatedAt: nowIso() } : m));
     }
   }
-  const items = r.items.map((i) => (picked.some((p) => p.id === i.id) ? { ...i, accepted: true } : i));
+  const items = r.items.map((i) => (picked.some((p) => p.id === i.id) ? { ...i, accepted: true, file: i.file ? "evidence" : undefined } : i));
   const all = items.every((i) => i.accepted || i.unavailable);
   patch({ evidence: [...evidence, ...db.evidence], materials, requests: reqs().map((x) => (x.id === id ? { ...x, items, status: all ? "accepted" : x.status, decidedAt: all ? nowIso() : x.decidedAt, decidedByName: all ? me.user?.name : x.decidedByName } : x)) });
   audit("Accepted supplier items", `${r.supplierName}, ${picked.length} ${picked.length === 1 ? "item" : "items"}`); emit();
@@ -595,7 +657,7 @@ function upsertSupplierFor(wsId: string, p: { supplierId?: string; supplierName:
   const email = p.supplierEmail.trim().toLowerCase();
   const found = sups().find((x) => x.wsId === wsId && (x.id === p.supplierId || x.email.toLowerCase() === email));
   if (found) return found.id;
-  const s: Supplier = { id: uid("s"), wsId, name: p.supplierName.trim(), email: p.supplierEmail.trim(), country: p.country ?? "", lang: p.lang, supplies: "", factoryIds: [], createdAt: nowIso() };
+  const s: Supplier = { id: newId("s"), wsId, name: p.supplierName.trim(), email: p.supplierEmail.trim(), country: p.country ?? "", lang: p.lang, supplies: "", factoryIds: [], createdAt: nowIso() };
   patch({ suppliers: [s, ...sups()] }); audit("Added supplier", s.name);
   return s.id;
 }

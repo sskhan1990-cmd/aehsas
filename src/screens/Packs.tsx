@@ -1,3 +1,4 @@
+import { openFile } from "@/lib/cloud";
 import { useEffect, useState } from "react";
 import { Download, PackageCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -14,7 +15,7 @@ export function Packs() {
   const [sel, setSel] = useState<string[]>([]); const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   useEffect(() => { const s = query(path).get("select"); if (s) setSel(s.split(",").filter((id) => published.some((p) => p.id === id))); }, [path]); // eslint-disable-line
   const build = async () => { setBusy(true); setErr(""); const r = await buildPack(sel); setBusy(false); if (r.ok) { toast.success("Compliance pack built"); setSel([]); } else setErr(r.error ?? "Build failed"); };
-  const download = (file: string, name: string) => { const a = document.createElement("a"); a.href = file; a.download = `${name}.pdf`; a.click(); };
+  const download = (file: string, name: string) => void openFile(file, `${name}.pdf`);
   return (
     <>
       <PageHeader title="Compliance packs" subtitle="A frozen file built from named passport versions for buyers and auditors. Kept 30 days." />

@@ -1,3 +1,5 @@
+import { openFile } from "@/lib/cloud";
+import { isPrivate, nameFromPath } from "@/lib/media";
 import { forwardRef, useEffect, useId, useMemo, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronsUpDown, MoreHorizontal, FileText, Inbox, Search, Upload, X } from "lucide-react";
 import { clsx } from "clsx";
@@ -388,8 +390,9 @@ export function Thumb({ src, name, size = 40 }: { src?: string; name: string; si
 export type FileDropText = { drop: string; replace: string; remove: string; file: string; image: string; tooLarge: string };
 /** A file name rides inside the stored data URL (data:type;name=...;base64,...) so it survives saving without a new field. */
 export const withFileName = (url: string, name?: string) => (name && !url.includes(";name=") ? url.replace(";base64,", `;name=${encodeURIComponent(name)};base64,`) : url);
-export const fileNameOf = (url?: string) => { const m = /^data:[^;,]+;name=([^;,]+);/.exec(url ?? ""); try { return m ? decodeURIComponent(m[1]) : ""; } catch { return ""; } };
+export const fileNameOf = (url?: string) => { if (isPrivate(url)) return nameFromPath(url); const m = /^data:[^;,]+;name=([^;,]+);/.exec(url ?? ""); try { return m ? decodeURIComponent(m[1]) : ""; } catch { return ""; } };
 export const stripFileName = (url: string) => url.replace(/;name=[^;,]+;base64,/, ";base64,");
+const isPicture = (v: string) => v.startsWith("data:image") || /^https?:.*\.(png|jpe?g|webp)$/i.test(v);
 const FILE_TEXT: FileDropText = { drop: "Drop a file or click to upload", replace: "Replace", remove: "Remove", file: "File attached", image: "Image attached", tooLarge: "File is too large. Keep it under 4 MB." };
 export function FileDrop({ label, accept, value, onChange, onSource, hint, text }: { label: string; accept: string; value?: string; onChange: (dataUrl: string | undefined) => void; /** Gets a sharper copy of a photo (up to 1800px) for reading by AI. The stored copy stays small. */ onSource?: (dataUrl: string | undefined) => void; hint?: string; text?: Partial<FileDropText> }) {
   const tx = { ...FILE_TEXT, ...text };
@@ -414,10 +417,10 @@ export function FileDrop({ label, accept, value, onChange, onSource, hint, text 
       <input id={id} type="file" accept={accept} className="sr-only" onChange={(e) => { read(e.target.files?.[0]); e.target.value = ""; }} />
       {value ? (
         <div className="flex items-center gap-4 rounded-xl border border-border p-2">
-          {value.startsWith("data:image") ? <img src={value} alt="" className="size-12 shrink-0 rounded-lg object-cover" /> : <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><FileText className="size-5" /></span>}
+          {isPicture(value) ? <img src={value} alt="" className="size-12 shrink-0 rounded-lg object-cover" /> : <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><FileText className="size-5" /></span>}
           {(() => { const nm = fileNameOf(value); return nm
             ? <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium" title={nm}>{nm}</span><span className="block text-xs text-muted-foreground">Attached</span></span>
-            : <span className="min-w-0 flex-1 truncate text-sm font-medium">{value.startsWith("data:image") ? tx.image : tx.file}</span>; })()}
+            : <span className="min-w-0 flex-1 truncate text-sm font-medium">{isPicture(value) ? tx.image : tx.file}</span>; })()}
           <label htmlFor={id} className="inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#CFC3B3] bg-card px-4 text-sm font-medium transition-colors hover:border-foreground hover:bg-muted">{tx.replace}</label>
           <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive-soft" onClick={() => onChange(undefined)}>{tx.remove}</Button>
         </div>
@@ -442,7 +445,7 @@ export function AttachedFile({ url, label = "File" }: { url?: string; label?: st
         <div className="flex items-center gap-4 rounded-xl border border-border p-2">
           {img ? <img src={url} alt="" className="size-12 shrink-0 rounded-lg object-cover" /> : <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><FileText className="size-5" aria-hidden /></span>}
           <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium" title={nm || undefined}>{nm || (img ? "Image attached" : "File attached")}</span>{nm && <span className="block text-xs text-muted-foreground">Attached</span>}</span>
-          <a href={url} download={nm || (img ? "image" : "document")} className="inline-flex h-8 items-center rounded-lg border border-[#CFC3B3] bg-card px-4 text-sm font-medium transition-colors hover:border-foreground hover:bg-muted">Download</a>
+          <Button size="sm" variant="outline" onClick={() => void openFile(url, nm || (img ? "image" : "document"))}>Download</Button>
         </div>
       ) : <p className="text-sm text-warning">No file attached</p>}
     </div>

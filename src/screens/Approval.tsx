@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, Clock, ShieldCheck, Undo2 } from "lucide-react";
 import { useWs } from "./common";
 import { decideApproval, requestApproval, withdrawApproval } from "@/lib/store";
-import { approvalOf, canApprove, canPublish, evidenceForRecord, evidenceStatus, fmtDate, passportDiff, ROLE_LABEL } from "@/lib/rules";
+import { approvalOf, canApprove, canPublish, evidenceForRecord, evidenceStatus, EV_LABEL, EV_TONE, fmtDate, passportDiff, ROLE_LABEL } from "@/lib/rules";
 import { Button, Checkbox, Chip, Modal, Textarea } from "@/components/ui/ui";
 
 /** Where a request stands. Shown to everyone, only when something is in flight. */
@@ -75,7 +75,7 @@ function ReviewModal({ open, onClose, recordId, approvalId }: { open: boolean; o
   const ev = evidenceForRecord(w.db, r); const p = w.db.passports.find((x) => x.recordId === r.id);
   const changes = p ? passportDiff(w.db, p) : [];
   const all = ev.length === 0 || seen.length === ev.length;
-  const send = (d: "approved" | "rejected") => { const x = decideApproval(a.id, d, note, seen, ack); if (x.ok) onClose(); else setErr(x.error ?? "You cannot decide on this one."); };
+  const send = async (d: "approved" | "rejected") => { const x = await decideApproval(a.id, d, note, seen, ack); if (x.ok) onClose(); else setErr(x.error ?? "You cannot decide on this one."); };
   return (
     <Modal open={open} onClose={onClose} wide title="Review before publishing" description={`${r.name}, sent by ${a.requestedByName}`}
       footer={<><Button variant="outline" disabled={!note.trim()} title={note.trim() ? undefined : "Add a note so they know what to fix"} onClick={() => send("rejected")}>Ask for changes</Button><Button variant="accent" disabled={!all || !ack} onClick={() => send("approved")}><Check className="size-4" />Approve and publish</Button></>}>
@@ -88,7 +88,7 @@ function ReviewModal({ open, onClose, recordId, approvalId }: { open: boolean; o
               {ev.map(({ e }) => { const s = evidenceStatus(e); return (
                 <li key={e.id} className="flex items-center gap-4 px-4 py-2">
                   <Checkbox checked={seen.includes(e.id)} onChange={(v) => setSeen(v ? [...seen, e.id] : seen.filter((x) => x !== e.id))} label={<span className="font-medium">{e.name}</span>} />
-                  <span className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">{e.visibility === "public" ? "Public" : "Internal"}<Chip tone={s === "valid" ? "green" : s === "expiring" ? "amber" : "red"}>{s === "valid" ? "Valid" : s === "expiring" ? "Expires soon" : "Expired"}</Chip></span>
+                  <span className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">{e.visibility === "public" ? "Public" : "Internal"}<Chip tone={EV_TONE[s]}>{EV_LABEL[s]}</Chip></span>
                 </li>); })}
             </ul>
           )}

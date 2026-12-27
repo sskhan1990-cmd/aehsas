@@ -1,3 +1,4 @@
+import { publicBase } from "@/lib/media";
 import { ProductVisual } from "@/components/ProductVisual";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Ban, GitCompare, Copy, Download, ExternalLink, FileText, PackageCheck, QrCode, RefreshCw } from "lucide-react";
@@ -13,7 +14,6 @@ import { canManage, canPublish, frozenView, fmtDate, fmtDateTime, buildSnapshot,
 import type { Passport, Snapshot } from "@/lib/types";
 import { Banner, Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, Menu, Modal, PageHeader, Select, Toggle, cn } from "@/components/ui/ui";
 
-export const publicBase = () => (typeof location !== "undefined" && location.hostname === "passport.aehsas.io" ? "https://passport.aehsas.io" : typeof location !== "undefined" ? location.origin : "https://passport.aehsas.io");
 export const publicLink = (id: string, version?: number) => `${publicBase()}/p/${id}${version ? `?version=${version}` : ""}`;
 
 const Thumb = ({ r, cls = "size-10 rounded-lg" }: { r?: { image?: string; category?: string }; cls?: string }) => r?.image ? <img src={r.image} alt="" className={cn("shrink-0 object-cover", cls)} /> : <ProductVisual category={r?.category as any} className={cn("shrink-0", cls)} iconClass="size-5" />;
@@ -102,7 +102,7 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
               {draft ? <Chip tone="amber">Not public</Chip> : isLive ? <Chip tone="green">Live</Chip> : <Chip>Superseded</Chip>}
             </div>
             <div className="max-h-[784px] overflow-y-auto bg-card" tabIndex={0} aria-label="Passport preview">
-              <PassportContent embedded changed={draft ? new Set(d.map((x) => x.key)) : undefined} notice={!isLive && !draft ? <div className="rounded-2xl bg-muted px-4 py-4 text-sm text-muted-foreground">Claims and the people behind the product are not kept per version, so they are not shown for older versions.</div> : null} id={p.id} s={snap} n={draft ? cur.n + 1 : ver!.n} publishedAt={draft ? undefined : ver!.publishedAt} old={!isLive && !draft} claims={claims} arts={arts} />
+              <PassportContent embedded changed={draft ? new Set(d.map((x) => x.key)) : undefined} notice={!isLive && !draft ? <div className="rounded-2xl bg-muted px-4 py-4 text-sm text-muted-foreground">This version was replaced by a newer one.</div> : null} id={p.id} s={snap} n={draft ? cur.n + 1 : ver!.n} publishedAt={draft ? undefined : ver!.publishedAt} old={!isLive && !draft} claims={claims} arts={arts} />
             </div>
           </div>
           <div className="space-y-4">
@@ -162,7 +162,7 @@ function CompareBody({ p, view, against, only }: { p: Passport; view: string; ag
   const groups = GROUPS.map((g) => ({ ...g, keys: g.keys.filter((k) => !only || keys.has(k)) })).filter((g) => g.keys.length);
   const needsAp = !canPublish(me.role);
   const signing = a === "live" && b === "draft" && reissue && p.status === "published";
-  const doReissue = () => { if (!r) return; const x = publish(r.id, true); if (x.ok) { toast.success(`Version ${cur.n + 1} published`); navigate(`/passports/${p.id}`); } else toast.error(x.error ?? "Could not publish. Try again."); };
+  const doReissue = async () => { if (!r) return; const x = await publish(r.id, true); if (x.ok) { toast.success(`Version ${cur.n + 1} published`); navigate(`/passports/${p.id}`); } else toast.error(x.error ?? "Could not publish. Try again."); };
   return (
     <>
       <div className="space-y-4">

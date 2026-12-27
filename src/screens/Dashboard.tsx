@@ -125,7 +125,7 @@ const greet = () => { const h = new Date().getHours(); return h < 5 ? "Working l
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function Dashboard() {
-  const w = useWs(); const { db, me } = w;
+  const w = useWs(); const { db, me } = w; const [all, setAll] = useState(false);
   const records = w.records.filter((r) => !r.archived);
   const evidence = w.evidence.filter((e) => !e.archived);
   const claims = w.claims.filter((c) => !c.archived);
@@ -148,8 +148,10 @@ export function Dashboard() {
   const askFor = (e: { factoryIds?: string[] }) => { const sp = w.suppliers.find((x) => !x.archived && x.factoryIds.some((f) => e.factoryIds?.includes(f))); return sp && !w.requests.some((q) => q.supplierId === sp.id && ["sent", "opened", "in_progress", "returned"].includes(q.status)) ? sp : undefined; };
   type Act = { label: string; cta: string; to: string; tone: "red" | "amber" | "grey" };
   const acts: Act[] = [
-    ...records.filter((r) => checkRecord(db, r).some((i) => i.level === "blocking")).map((r) => ({ label: `${r.name} has a blocking check`, cta: "Fix check", to: `/products/${r.id}`, tone: "red" as const })),
+    ...records.filter((r) => checkRecord(db, r).some((i) => i.level === "blocking")).map((r) => ({ label: `${r.name} cannot be published. ${checkRecord(db, r).find((i) => i.level === "blocking")!.text}`, cta: "Fix it", to: `/products/${r.id}`, tone: "red" as const })),
     ...lapsing.filter((e) => evidenceStatus(e) === "expired").map((e) => { const sp = askFor(e); return sp ? { label: `${e.name} has expired. Ask ${sp.name} for a new one`, cta: "Ask supplier", to: `/suppliers?open=${sp.id}`, tone: "red" as const } : { label: `${e.name} has expired`, cta: "Renew", to: "/evidence", tone: "red" as const }; }),
+    ...evidence.filter((e) => evidenceStatus(e) === "nofile").map((e) => ({ label: `${e.name} has no file, so it proves nothing`, cta: "Attach file", to: `/evidence?open=${e.id}`, tone: "red" as const })),
+    ...claims.filter((c) => claimStatus(c, db) === "none").map((c) => ({ label: `"${c.statement}" needs proof before it can be shown`, cta: "Add proof", to: "/claims", tone: "grey" as const })),
     ...claims.filter((c) => claimStatus(c, db) === "expired").map((c) => ({ label: `"${c.statement}" has no valid evidence`, cta: "Fix claim", to: "/claims", tone: "red" as const })),
     ...records.filter((r) => { const a = approvalOf(db, r); return a.state === "pending" && !!a.approval && canApprove(db, me.user ? { id: me.user.id, role: me.role, wsId: me.wsId } : null, a.approval); }).map((r) => ({ label: `${r.name} is waiting for your approval`, cta: "Review", to: `/products/${r.id}`, tone: "amber" as const })),
     ...w.requests.filter((q) => requestStatus(q) === "submitted").map((q) => ({ label: `${q.supplierName} replied with ${q.items.length === 1 ? "1 item" : `${q.items.length} items`} to review`, cta: "Review reply", to: `/requests?open=${q.id}`, tone: "amber" as const })),
@@ -158,6 +160,7 @@ export function Dashboard() {
     ...w.requests.filter((q) => ["sent", "opened", "in_progress"].includes(requestStatus(q)) && waitDays(q.createdAt) >= 7).map((q) => ({ label: `${q.supplierName} has not replied after ${waitDays(q.createdAt)} days`, cta: "Send reminder", to: `/requests?open=${q.id}`, tone: "grey" as const })),
     ...per.filter((x) => x.st.status === "ready").map((x) => ({ label: `${x.r.name} is ready to publish`, cta: canPublish(me.role) ? "Publish" : "Send for approval", to: `/products/${x.r.id}`, tone: "grey" as const })),
   ];
+  acts.sort((a, b) => "red amber grey".indexOf(a.tone) - "red amber grey".indexOf(b.tone));
   const urgent = acts.filter((a) => a.tone !== "grey").length;
   const { steps, complete, firstTime } = useSetup();
   const first = (me.user?.name ?? "").split(/\s+/)[0];
@@ -220,26 +223,18 @@ export function Dashboard() {
         <Tile label="Claims at risk" value={String(atRisk.length)} sub={atRisk.length ? "Claims without a valid document" : "Every claim has a valid document"} to="/claims" tone={atRisk.length ? "warn" : undefined} />
       </div>
 
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1.5fr_1fr]">
-        <Card className="flex flex-col overflow-hidden">
-          {head2("Needs your attention", "Tasks that need a person, most urgent first.")}
-          <ul className="flex-1 divide-y divide-border border-t border-border">
-            {acts.length === 0 && <li className="flex flex-col items-center gap-2 px-6 py-12 text-center"><span className="flex size-10 items-center justify-center rounded-full bg-success-soft text-success"><Check className="size-5" /></span><p className="font-medium">All clear</p><p className="text-sm text-muted-foreground">Nothing needs your attention right now.</p></li>}
-            {acts.slice(0, 6).map((a, i) => (
-              <li key={i}><button onClick={() => navigate(a.to)} className="group flex w-full items-center gap-4 px-6 py-4 text-left transition-colors hover:bg-muted">
-                <span aria-hidden className={cn("size-2 shrink-0 rounded-full", a.tone === "red" ? "bg-destructive" : a.tone === "amber" ? "bg-warning" : "bg-muted-foreground/40")} />
-                <span className="min-w-0 flex-1 truncate">{a.label}</span>
-                <span className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground group-hover:text-foreground">{a.cta}<ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" /></span></button></li>))}
-          </ul>
-          {acts.length > 6 && <p className="mt-auto border-t border-border px-6 py-4 text-sm text-muted-foreground">{acts.length - 6} more tasks on Products, Evidence, Requests and Passports.</p>}
-        </Card>
-
-        <Card>
-          {head2("How complete your data is", "Records with every required field filled in. Lowest first.")}
-          <ul className="divide-y divide-border border-t border-border">{ranked.map((a, i) => (
-            <li key={a.label} className="flex items-center justify-between gap-4 px-6 py-4 text-sm"><span>{a.label}{i === 0 && a.n > 0 && a.value < 100 && <span className="ml-2 text-xs font-medium text-warning">Fix this first</span>}</span>{a.n === 0 ? <span className="text-muted-foreground">Nothing to measure yet</span> : <span className="tnum font-medium">{a.value}%</span>}</li>))}</ul>
-        </Card>
-      </div>
+      <Card className="mt-4 overflow-hidden">
+        {head2("Needs your attention", "Most urgent first.")}
+        <ul className="divide-y divide-border border-t border-border">
+          {acts.length === 0 && <li className="flex flex-col items-center gap-2 px-6 py-12 text-center"><span className="flex size-10 items-center justify-center rounded-full bg-success-soft text-success"><Check className="size-5" /></span><p className="font-medium">All clear</p><p className="text-sm text-muted-foreground">Nothing needs your attention right now.</p></li>}
+          {(all ? acts : acts.slice(0, 6)).map((a, i) => (
+            <li key={i}><button onClick={() => navigate(a.to)} className="group flex w-full items-center gap-4 px-6 py-4 text-left transition-colors hover:bg-muted">
+              <span aria-hidden className={cn("size-2 shrink-0 rounded-full", a.tone === "red" ? "bg-destructive" : a.tone === "amber" ? "bg-warning" : "bg-muted-foreground/40")} />
+              <span className="min-w-0 flex-1">{a.label}</span>
+              <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-muted-foreground group-hover:text-foreground">{a.cta}<ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" /></span></button></li>))}
+        </ul>
+        {acts.length > 6 && <div className="border-t border-border px-6 py-2"><Button variant="ghost" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show ${acts.length - 6} more`}</Button></div>}
+      </Card>
 
       <Card className="mt-4">
         {head2("Products", "Where each product is on the way to a public passport.", ["View all", "/products"])}
@@ -260,40 +255,6 @@ export function Dashboard() {
           </div>)}
       </Card>
 
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-        <Card>
-          {head2("Blocked from publishing", "Products that cannot go live yet, and why.", ["View products", "/products"])}
-          <ul className="divide-y divide-border border-t border-border">
-            {blocked.length === 0 && <li className="px-6 py-8 text-center text-sm text-muted-foreground">Nothing is blocked.</li>}
-            {blocked.slice(0, 5).map(({ x, reason }) => <li key={x.r.id}><button onClick={() => navigate(`/products/${x.r.id}`)} className="group flex w-full items-center gap-4 px-6 py-4 text-left hover:bg-muted"><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{x.r.name}</span><span className="block truncate text-xs text-muted-foreground">{reason}</span></span><ArrowRight className="size-4 text-muted-foreground group-hover:text-foreground" /></button></li>)}
-          </ul>
-        </Card>
-        <Card>
-          {head2("Products with the basics in place", "How many have every field AEhsas asks for before publishing.", undefined)}
-          <div className="border-t border-border px-6 py-4">
-            <p className="tnum text-3xl font-semibold tracking-[-0.02em]">{ready} of {records.length}</p>
-            <p className="mt-1 text-sm text-muted-foreground">products have every required field and no blocking checks.</p>
-            <p className="mt-4 rounded-xl bg-muted p-4 text-sm text-muted-foreground">The EU is expected to adopt the furniture requirements around 2028. That date comes from the Commission's working plan and is indicative. No binding deadline exists yet, so these are not the final requirements. Clean data now gives you a head start.</p>
-          </div>
-        </Card>
-      </div>
-
-      <Card className="mt-4">
-        {head2("Documents expiring soon", "Certificates and reports run out. Replace them before they do, or the claims they support stop being valid.", ["View evidence", "/evidence"])}
-        <div className="px-6 pb-6">
-        {dated.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No documents with an expiry date yet.</p> : (
-          <>
-            <div className="flex flex-wrap gap-2 text-sm"><Chip tone={expired.length ? "red" : "grey"}>{expired.length} expired</Chip><Chip tone={exp30 ? "amber" : "grey"}>{exp30} in 30 days</Chip><Chip>{exp90} in 90 days</Chip></div>
-            {expired.length > 0 && <div className="mt-4 flex flex-wrap items-center gap-2"><span className="text-sm text-muted-foreground">Expired</span>{expired.map((x) => <button key={x.e.id} onClick={() => navigate("/evidence")}><Chip tone="red">{x.e.name}</Chip></button>)}</div>}
-            <div className="relative mt-6 h-14">
-              <div className="absolute inset-x-0 top-5 h-px bg-border" /><div className="absolute left-0 top-3 text-xs font-medium"><div className="mb-1 h-4 w-px bg-foreground" />Today</div>
-              {ticks.map((t, i) => <div key={i} className="absolute top-3 -translate-x-1/2 text-xs text-muted-foreground" style={{ left: `${Math.min(97, Math.max(2, t.left))}%` }}><div className="mx-auto mb-1 h-4 w-px bg-border" /><span className="hidden sm:inline">{t.label}</span></div>)}
-              {soon.map((x) => <button key={x.e.id} onClick={() => navigate("/evidence")} title={`${x.e.name}, ${fmtDate(x.e.validUntil)}`} aria-label={`${x.e.name} expires in ${x.d} days`} className="group absolute top-2 flex size-6 max-sm:hidden -translate-x-1/2 items-center justify-center rounded-full" style={{ left: `${Math.min(97, Math.max(2, (x.d / 365) * 100))}%` }}><span className={cn("size-4 rounded-full border-2 border-card ring-1 transition-transform group-hover:scale-125", x.d <= 30 ? "bg-warning ring-warning" : "bg-foreground ring-foreground")} /></button>)}
-            </div>
-            <ul className="mt-2 divide-y divide-border">{soon.slice(0, 3).map((x) => <li key={x.e.id} className="flex items-baseline justify-between gap-4 py-2 text-sm"><span className="truncate">{x.e.name}</span><span className="shrink-0 text-muted-foreground">{fmtDate(x.e.validUntil)} · {x.d === 0 ? "today" : `in ${x.d} days`}</span></li>)}{soon.length === 0 && <li className="text-sm text-muted-foreground">Nothing expires in the next 12 months.</li>}</ul>
-          </>)}
-        </div>
-      </Card>
       </>}
       <p className="mt-6 text-center text-xs text-muted-foreground">Data is declared by you. AEhsas does not verify it.</p>
     </div>

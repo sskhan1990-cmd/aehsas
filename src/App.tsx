@@ -22,7 +22,7 @@ import { SuppliersPage } from "@/screens/Suppliers";
 import { RequestsPage } from "@/screens/Requests";
 import { Supply } from "@/screens/Supply";
 import { Admin, NotFound } from "@/screens/Admin";
-import { Empty } from "@/components/ui/ui";
+import { Button, Empty } from "@/components/ui/ui";
 
 function Routes({ path }: { path: string }) {
   const p = path.split("?")[0]; let m: Record<string, string> | null;
@@ -65,6 +65,7 @@ export default function App() {
   if (sup) view = <Supply token={sup.token} />;
   else if (pub) view = <PublicPassport id={pub.id} search={path.includes("?") ? "?" + path.split("?")[1] : ""} />;
   else if (authEnabled && auth.status === "loading") view = <div role="status" className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading</div>;
+  else if (authEnabled && auth.status === "load-failed") view = <div role="alert" className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center"><p className="font-semibold">Could not load your company</p><p className="text-sm text-muted-foreground">Check your connection and try again. Nothing is lost.</p><Button onClick={() => location.reload()}>Try again</Button></div>;
   else if (authEnabled && auth.status === "recovery") view = <ResetPassword />;
   else if (authEnabled && (auth.status === "mfa-enrol" || auth.status === "mfa-verify")) view = <MfaGate mode={auth.status} />;
   else if (authEnabled && auth.status === "no-company") view = <Welcome />;

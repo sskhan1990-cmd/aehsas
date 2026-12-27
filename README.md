@@ -12,18 +12,9 @@ npm run build    # type check and production build
 
 ## Status
 
-This is the full front end, rebuilt from scratch. All data lives in the browser (localStorage) so the whole product can be used and reviewed without a backend.
+With `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set, records live in the Supabase database (`supabase/migrations`). Files go to private or public storage. Rules are checked on screen and again in the database. Without those values the app runs as an offline demo in the browser. Set `VITE_DEMO_PASSWORD` in a private `.env.local` file first. No password is kept in this repo.
 
-Sign in with the master account (platform admin) or the dummy checking account. Set `VITE_DEMO_PASSWORD` in a private `.env.local` file first. No password is kept in this repo.
-
-Add `?proto=1` to the Settings URL for prototype controls (role, plan state, reset).
-
-## Not built yet (needed before real customers)
-
-- Real backend. Auth, database with row level security, file storage and the publish function. All rules live in `src/lib/rules.ts` and `src/lib/store.ts` and are written so they can move to Postgres functions one to one.
-- Real payments and plan tiers (Settings, Plan and billing shows draft pricing).
-- Server side email (invites, password reset), MFA for the platform admin, GDPR review of artisan data retention.
-- The ID card 180 day auto removal runs on a server job, not in this front end.
+Not built yet: payments, trial expiry, emails, automatic removal of ID records.
 
 ## Structure
 

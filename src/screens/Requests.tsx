@@ -1,3 +1,4 @@
+import { cloud } from "@/lib/cloud";
 import { useEffect, useState } from "react";
 import { query, usePath } from "@/lib/router";
 import { Check, Copy, Download, ExternalLink, Plus, Send, Trash2 } from "lucide-react";
@@ -75,7 +76,7 @@ export function NewRequestModal({ open, onClose, factoryId, supplierId: presetSu
       <Modal open={open} onClose={onClose} wide title="Request ready" description={`Send this link to ${made.supplierName}. They do not need an account.`}
         footer={<><Button variant="outline" onClick={() => window.open(link, "_blank")}><ExternalLink className="size-4" />Open supplier page</Button><Button onClick={onClose}>Done</Button></>}>
         <div className="space-y-4">
-          <Banner tone="amber">Prototype. Emails are not sent yet, and this link only opens in this browser. With the live version AEhsas emails it for you.</Banner>
+          <Banner tone="amber">{cloud ? "AEhsas does not send emails yet. Copy the link and send it to them yourself. It opens on any device." : "Offline demo. This link only opens in this browser."}</Banner>
           <div className="flex gap-2"><Input readOnly aria-label="Supplier link" value={link} onFocus={(e) => e.currentTarget.select()} />
             <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(link).catch(() => {}); setCopied(true); }}>{copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? "Copied" : "Copy link"}</Button></div>
           <div className="rounded-2xl border border-border p-4 text-sm">
@@ -176,7 +177,7 @@ function RequestDrawer({ request: r, onClose }: { request: SupplierRequest | nul
                     {i.accepted ? <Chip tone="green">Accepted</Chip> : i.unavailable ? <Chip tone="amber">Cannot provide</Chip> : itemDone(i) ? (reviewable ? <Checkbox checked={sel.includes(i.id)} onChange={(v) => setSel((s) => (v ? [...s, i.id] : s.filter((x) => x !== i.id)))} label="Accept" /> : <Chip tone="green">Received</Chip>) : <Chip>Waiting</Chip>}
                   </div>
                   {i.unavailable && <p className="mt-2 text-sm text-muted-foreground">{i.unavailableNote || "No reason given."}</p>}
-                  {!i.unavailable && i.kind === "document" && i.file && <div className="mt-4 space-y-1 text-sm">
+                  {!i.unavailable && i.kind === "document" && i.file?.startsWith("data:") && <div className="mt-4 space-y-1 text-sm">
                     <a className="inline-flex items-center gap-2 font-medium text-primary underline" href={i.file} download={i.fileName || "document"}><Download className="size-4" />{i.fileName || "Download file"}</a>
                     <p className="text-muted-foreground">Issued by {i.issuer || "not given"} · Number {i.reportNo || "not given"} · Valid until {i.validUntil ? fmtDate(i.validUntil) : "no expiry"}</p>
                     {reviewable && !i.accepted && <p className="text-muted-foreground">Accepting adds it to Evidence, linked to {where(i)}.</p>}</div>}

@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { cloud, syncStore } from "@/lib/cloud";
+import { forgetOldRecords, moveOldRecords, oldRecords } from "@/lib/store";
+import { useSyncExternalStore, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Bell, Clock, Eye, MessageCircle, Menu, Search, ShieldCheck, X } from "lucide-react";
 import { Sidebar } from "./Sidebar";
@@ -35,7 +37,7 @@ function GlobalSearch() {
     db.passports.filter((x) => x.wsId === w && x.id.toLowerCase().includes(s)).forEach((x) => r.push({ label: x.id, sub: "Passport", to: `/passports/${x.id}` }));
     db.materials.filter((x) => x.wsId === w && x.name.toLowerCase().includes(s)).forEach((x) => r.push({ label: x.name, sub: x.type === "material" ? "Material" : "Component", to: "/materials" }));
     db.factories.filter((x) => x.wsId === w && x.name.toLowerCase().includes(s)).forEach((x) => r.push({ label: x.name, sub: "Factory", to: "/factories" }));
-    db.artisans.filter((x) => x.wsId === w && (x.publicName + x.code).toLowerCase().includes(s)).forEach((x) => r.push({ label: x.publicName, sub: "Artisan", to: "/artisans" }));
+    db.artisans.filter((x) => x.wsId === w && (x.publicName + x.code).toLowerCase().includes(s)).forEach((x) => r.push({ label: x.publicName, sub: x.kind === "designer" ? "Designer" : "Artisan", to: "/artisans" }));
     db.evidence.filter((x) => x.wsId === w && x.name.toLowerCase().includes(s)).forEach((x) => r.push({ label: x.name, sub: "Evidence", to: "/evidence" }));
     db.claims.filter((x) => x.wsId === w && x.statement.toLowerCase().includes(s)).forEach((x) => r.push({ label: x.statement, sub: "Claim", to: "/claims" }));
     return r.slice(0, 8);
@@ -72,7 +74,7 @@ function Notifications() {
     });
     (db.requests ?? []).filter((q) => q.wsId === me.wsId && requestStatus(q) === "submitted").forEach((q) => out.push({ label: `${q.supplierName} replied to your request`, to: `/requests?open=${q.id}` }));
     db.passports.filter((p) => p.wsId === me.wsId && needsReissue(db, p)).forEach((p) => out.push({ label: `${db.records.find((r) => r.id === p.recordId)?.name} needs reissue`, to: `/passports/${p.id}/compare` }));
-    db.evidence.filter((e) => e.wsId === me.wsId && !e.archived && evidenceStatus(e) !== "valid").forEach((e) => out.push({ label: `${e.name} is ${evidenceStatus(e) === "expired" ? "expired" : "expiring soon"}`, to: "/evidence" }));
+    db.evidence.filter((e) => e.wsId === me.wsId && !e.archived && evidenceStatus(e) !== "valid").forEach((e) => out.push({ label: `${e.name}${evidenceStatus(e) === "nofile" ? " has no file" : evidenceStatus(e) === "expired" ? " is expired" : " is expiring soon"}`, to: "/evidence" }));
     db.claims.filter((c) => c.wsId === me.wsId && !c.archived && claimStatus(c, db) === "expired").forEach((c) => out.push({ label: `Claim lost its evidence: ${c.statement}`, to: "/claims" }));
     return out;
   }, [db, me.wsId]);
@@ -125,8 +127,7 @@ function TrialChip() {
 export function Shell({ children }: { children: ReactNode }) {
   const me = useMe(); const [sheet, setSheet] = useState(false); const path = usePath();
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem("aehsas.sidebar") === "1"; } catch { return false; } });
-  const [browserNoteDismissed, setBND] = useState(() => { try { return localStorage.getItem("aehsas.browserNote") === "1"; } catch { return false; } });
-  const dismissBrowserNote = () => { setBND(true); try { localStorage.setItem("aehsas.browserNote", "1"); } catch {} };
+  const sync = useSyncExternalStore(syncStore.subscribe, syncStore.get); const old = oldRecords();
   const setup = useSetup();
   const toggle = () => setCollapsed((c) => { const n = !c; try { localStorage.setItem("aehsas.sidebar", n ? "1" : "0"); } catch {} return n; });
   useEffect(() => setSheet(false), [path]);
@@ -156,7 +157,8 @@ export function Shell({ children }: { children: ReactNode }) {
             {ws?.state === "lapsed" && <Banner tone="amber">This workspace is lapsed and read only. Your QR codes and published passports stay live.{(me.role === "owner") && <button className="ml-1 underline" onClick={() => navigate("/settings?tab=billing")}>Choose a plan</button>}</Banner>}
             {ws?.state === "cancelled" && <Banner tone="red">This workspace is cancelled. It is read only for 90 days, then export only.</Banner>}
             {ws?.state === "suspended" && <Banner tone="red">This workspace is suspended by AEhsas support.</Banner>}
-            {authEnabled && !browserNoteDismissed && setup.complete && !workspaceIsEmpty() && <Banner tone="amber" action={<button onClick={dismissBrowserNote} className="rounded-lg px-2 py-1 text-xs font-semibold underline-offset-2 hover:underline">Got it</button>}>Your product data is saved in this browser only for now. Download a backup from Settings before you clear your browser or switch device.</Banner>}
+            {sync.state === "offline" && <Banner tone="amber">Your last changes are not saved yet. We keep trying. Leave this page open until this message goes.</Banner>}
+            {cloud && old > 0 && me.role === "owner" && <Banner tone="amber" action={<span className="flex gap-2"><Button size="sm" onClick={() => void moveOldRecords()}>Move them</Button><Button size="sm" variant="ghost" onClick={forgetOldRecords}>Delete them</Button></span>}>This browser still holds {old} records from before your data moved to your account.</Banner>}
             {ws?.state === "trial" && daysFromNow(ws.trialEnds) <= 7 && <Banner tone="blue" action={<Button onClick={() => navigate("/settings?tab=billing")}>Choose a plan</Button>}>Your trial ends in {Math.max(0, daysFromNow(ws.trialEnds))} days.</Banner>}
           </div>
           <SetupGuide />

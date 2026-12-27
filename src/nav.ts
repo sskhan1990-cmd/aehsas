@@ -11,7 +11,7 @@ export const NAV: NavGroup[] = [
     { path: "/materials", label: "Materials", icon: Layers },
     { path: "/factories", label: "Factories", icon: Factory },
     { path: "/suppliers", label: "Suppliers", icon: Truck },
-    { path: "/artisans", label: "Artisans", icon: Users },
+    { path: "/artisans", label: "Artisans and designers", icon: Users },
   ] },
   { label: "Proof", items: [
     { path: "/evidence", label: "Evidence", icon: FileCheck2 },

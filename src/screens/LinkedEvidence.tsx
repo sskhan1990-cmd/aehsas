@@ -2,13 +2,13 @@ import { useState } from "react";
 import { ExternalLink, Link2, Pencil, Plus, X } from "lucide-react";
 import { useWs } from "./common";
 import { linkEvidence, newId, save } from "@/lib/store";
-import { evidenceFor, evidenceForRecord, evidenceKey, evidenceStatus, fmtDate, nowIso, type LinkKind } from "@/lib/rules";
+import { EV_LABEL, EV_TONE, type EvStatus, evidenceFor, evidenceForRecord, evidenceKey, evidenceStatus, fmtDate, nowIso, type LinkKind } from "@/lib/rules";
 import type { Evidence } from "@/lib/types";
 import { navigate } from "@/lib/router";
 import { Button, Card, Checkbox, Chip, Field, FileDrop, Input, Modal, Select } from "@/components/ui/ui";
 
-const toneOf = (s: string) => (s === "valid" ? "green" : s === "expiring" ? "amber" : "red") as "green" | "amber" | "red";
-const labelOf = (s: string) => (s === "valid" ? "Valid" : s === "expiring" ? "Expiring soon" : "Expired");
+const toneOf = (s: EvStatus) => EV_TONE[s];
+const labelOf = (s: EvStatus) => EV_LABEL[s];
 
 /** Documents linked to one factory, product or material. Link an existing one, or add a new one that arrives pre-linked. */
 export function LinkedEvidence({ kind, id, bare, form }: { kind: LinkKind; id: string; bare?: boolean; form?: { materialIds: string[]; factoryId: string } }) {

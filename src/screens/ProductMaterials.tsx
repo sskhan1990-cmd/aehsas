@@ -93,7 +93,7 @@ export function ProductMaterials({ form, locked, onPatch }: { form: ProductRecor
         </ul>
       )}
       <p role="status" className="sr-only">{said}</p>
-      {chosen.length > 0 && <p className="text-xs text-muted-foreground">What each one says about care, recycling, repair and disassembly is copied into Use and end of life below. You can edit it there.</p>}
+      {chosen.length > 0 && <p className="text-xs text-muted-foreground">What each one says about care, recycling, repair and disassembly is copied into the Care section. You can edit it there.</p>}
       <Modal open={!!edit} onClose={() => setEdit(null)} dirty={!!edit && JSON.stringify(edit) !== JSON.stringify(original)} title={edit?.name || "Details"} description="All optional. Saved for every product that uses it."
         footer={<><Button variant="outline" onClick={() => setEdit(null)}>Cancel</Button><Button disabled={!edit?.name.trim() || !!(edit && compositionError(edit))} onClick={saveDetails}>Save</Button></>}>
         {edit && <div className="space-y-4">

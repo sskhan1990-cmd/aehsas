@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, Download, Trash2, Upload, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useWs } from "./common";
+import { cloud } from "@/lib/cloud";
 import { navigate, query, usePath } from "@/lib/router";
 import { demoSetRole, demoSetState, demoSetPlan, exportBackup, restoreBackup, inviteUser, removeMember, resetDemo, setMemberRole, updateWorkspace, addExampleData, removeExampleData, deleteAllData, hasExampleData, workspaceIsEmpty, exampleDataAllowed } from "@/lib/store";
 import { canManage, ROLE_HELP, daysFromNow, fmtDate, fmtDateTime, ROLE_LABEL, stateLabel } from "@/lib/rules";
@@ -33,14 +34,14 @@ function BackupCard() {
   return (
     <Card className="max-w-2xl p-6">
       <h2 className="text-lg font-semibold">Backup</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Your data lives in this browser. Download a copy now and then, and before clearing browser data or changing computer. The file holds your products, materials, factories, artisans, evidence, claims, passports, packs, suppliers, supplier requests, approvals and history.</p>
+      <p className="mt-1 text-sm text-muted-foreground">{cloud ? "Your records are saved in your AEhsas account and open on any device. A backup is an extra copy of the text of your records. Uploaded files stay in your account and are not inside it." : "Offline demo. Your data lives in this browser. The file holds your products, materials, factories, people, evidence, claims, passports, packs, suppliers, supplier requests, approvals and history."}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button variant="outline" onClick={download}><Download className="size-4" />Download backup</Button>
         <label className={cn("inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium hover:bg-muted", !can && "pointer-events-none opacity-50")}><Upload className="size-4" />Restore from file<input type="file" accept="application/json,.json" className="sr-only" disabled={!can} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} /></label>
       </div>
-      {!can && <p className="mt-4 text-xs text-muted-foreground">Only an Owner or Admin can restore a backup.</p>}
+      {!can && <p className="mt-4 text-xs text-muted-foreground">Only an Owner can restore a backup.</p>}
       <Confirm open={!!file} onClose={() => setFile(null)} title="Restore this backup?" confirmLabel="Restore backup" danger
-        body={<p>This replaces your current products, passports and other data with the contents of <b>{file?.name}</b>. Anything added since that backup was made will be lost. Download a backup of the current data first if you are unsure.</p>}
+        body={cloud ? <p>This adds back any records in <b>{file?.name}</b> that are missing from your account. Nothing you have now is changed or removed. Passports are not restored from a file, because published versions are kept in your account.</p> : <p>This replaces your current products, passports and other data with the contents of <b>{file?.name}</b>. Anything added since that backup was made will be lost. Download a backup of the current data first if you are unsure.</p>}
         onConfirm={() => { const r = restoreBackup(file!.text); if (r.ok) toast.success("Backup restored"); else toast.error(r.error ?? "Could not restore"); }} />
     </Card>
   );
@@ -54,7 +55,7 @@ function ExampleDataCard() {
       <h3 className="font-semibold">Placeholder data</h3>
       <p className="mt-1 text-sm text-muted-foreground">{has ? "Your company is showing placeholder factories, materials, products, proof, suppliers and passports. Remove them any time. Your own records are not touched." : "Fill every area with placeholder records so you can see each screen in detail. You can remove them again in one click."}</p>
       <div className="mt-4 flex flex-wrap gap-4">
-        {has ? <Button variant="outline" onClick={removeExampleData}>Remove placeholder data</Button> : <Button onClick={() => addExampleData()}>Add placeholder data</Button>}
+        {has ? <Button variant="outline" onClick={() => void removeExampleData()}>Remove placeholder data</Button> : <Button onClick={() => addExampleData()}>Add placeholder data</Button>}
         <Button variant="danger" disabled={workspaceIsEmpty()} onClick={() => setWipe(true)}><Trash2 className="size-4" />Delete all data</Button>
       </div>
       <p className="mt-4 text-xs text-muted-foreground">Delete all data empties every area so you can check empty states and the setup guide from the start. It keeps your company details and team.</p>
@@ -66,7 +67,7 @@ function ExampleDataCard() {
 }
 
 function Company() {
-  const w = useWs(); const ws = w.me.ws!; const [f, setF] = useState({ name: ws.name, country: ws.country, address: ws.address });
+  const w = useWs(); const ws = w.me.ws!; const [f, setF] = useState({ name: ws.name, country: ws.country, address: ws.address, operatorId: ws.operatorId ?? "" });
   const can = w.canWrite && canManage(w.me.role); const [savedAt, setSavedAt] = useState<Date | null>(null);
   const set = (p: Partial<typeof f>) => { setF({ ...f, ...p }); setSavedAt(null); };
   return (
@@ -75,7 +76,8 @@ function Company() {
       <Field label="Company name" required>{(a) => <Input {...a} disabled={!can} value={f.name} onChange={(e) => set({ name: e.target.value })} />}</Field>
       <Field label="Country" required>{(a) => <CountrySelect {...a} disabled={!can} value={f.country} onChange={(v) => set({ country: v })} />}</Field>
       <Field label="Address" hint="Optional for now.">{(a) => <Input {...a} disabled={!can} value={f.address} onChange={(e) => set({ address: e.target.value })} />}</Field>
-      {can ? <div className="flex flex-wrap items-center gap-4"><Button disabled={!f.name.trim() || !f.country} onClick={() => { updateWorkspace(f); setSavedAt(new Date()); }}>Save company</Button><SavedNote at={savedAt} /></div> : <p className="text-xs text-muted-foreground">Only an Owner or Admin can edit company details.</p>}
+      <Field label="Company identifier" hint="Optional for now. The EU passport registry will ask for one, such as your EORI number.">{(a) => <Input {...a} disabled={!can} value={f.operatorId} onChange={(e) => set({ operatorId: e.target.value })} />}</Field>
+      {can ? <div className="flex flex-wrap items-center gap-4"><Button disabled={!f.name.trim() || !f.country} onClick={() => { updateWorkspace(f); setSavedAt(new Date()); }}>Save company</Button><SavedNote at={savedAt} /></div> : <p className="text-xs text-muted-foreground">Only an Owner can edit company details.</p>}
     </Card>
     <ExampleDataCard />
     <BackupCard />
@@ -116,7 +118,8 @@ function Team() {
 
 function Billing() {
   const w = useWs(); const ws = w.me.ws!; const [pick, setPick] = useState(false);
-  const plans = [{ n: "Starter", d: "For a first collection", f: ["Up to 25 passports", "2 team members", "Compliance packs"] }, { n: "Growth", d: "For growing brands", f: ["Up to 250 passports", "10 team members", "Compliance packs", "Priority support"] }, { n: "Scale", d: "For larger catalogues", f: ["Unlimited passports", "Unlimited members", "Compliance packs", "Dedicated support"] }];
+  const every = ["Artisans and designers on passports", "Claims with proof", "Compliance packs"];
+  const plans = [{ n: "Starter", price: 249, d: "For a first collection", f: ["Up to 100 products", "2 team members", ...every] }, { n: "Growth", price: 599, d: "For growing brands", f: ["Up to 300 products", "10 team members", ...every, "Priority support"] }, { n: "Scale", price: 1399, d: "For larger catalogues", f: ["Up to 800 products", "Unlimited team members", ...every, "Dedicated support"] }];
   return (
     <div className="space-y-6">
       <Card className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-br from-navy to-primary p-6 text-white">
@@ -125,7 +128,7 @@ function Billing() {
         <Button variant="navy" onClick={() => setPick(true)}>{ws.state === "active" ? "Manage plan" : "Choose a plan"}</Button>
       </Card>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3">{plans.map((p) => (
-        <Card key={p.n} className={cn("flex flex-col p-6", ws.state === "active" && ws.plan === p.n && "border-foreground ring-1 ring-foreground")}><div className="flex items-center justify-between"><h3 className="text-lg font-semibold">{p.n}</h3>{ws.state === "active" && ws.plan === p.n ? <Chip tone="green">Your plan</Chip> : <Chip>Draft pricing</Chip>}</div><p className="mt-1 text-sm text-muted-foreground">{p.d}</p>
+        <Card key={p.n} className={cn("flex flex-col p-6", ws.state === "active" && ws.plan === p.n && "border-foreground ring-1 ring-foreground")}><div className="flex items-center justify-between"><h3 className="text-lg font-semibold">{p.n}</h3>{ws.state === "active" && ws.plan === p.n ? <Chip tone="green">Your plan</Chip> : <Chip>Draft price</Chip>}</div><p className="mt-1 text-sm text-muted-foreground">{p.d}</p><p className="mt-4"><span className="tnum text-3xl font-semibold tracking-[-0.02em]">£{p.price.toLocaleString("en-GB")}</span> <span className="text-sm text-muted-foreground">a month</span></p>
           <ul className="mt-4 flex-1 space-y-2 text-sm">{p.f.map((x) => <li key={x} className="flex items-center gap-2"><Check className="size-4 text-success" strokeWidth={3} />{x}</li>)}</ul>{ws.state === "active" && ws.plan === p.n ? <Button className="mt-6 w-full" variant="outline" disabled>Current plan</Button> : <Button className="mt-6 w-full" variant="outline" onClick={() => setPick(true)}>{ws.state === "active" ? "Switch to" : "Choose"} {p.n}</Button>}</Card>))}</div>
       <Card className="p-6"><h3 className="font-semibold">Payment method and invoices</h3><p className="mt-1 text-sm text-muted-foreground">{ws.state === "trial" ? "No card is needed during the trial. Invoices will appear here." : "Invoices will appear here."}</p></Card>
       <Modal open={pick} onClose={() => setPick(false)} title="Billing opens soon" description="Plans, prices and payments are not live yet. We will email the account Owner before the trial ends." footer={<Button onClick={() => setPick(false)}>Got it</Button>}><p className="text-sm text-muted-foreground">Your passports and QR codes stay live whatever you decide.</p></Modal>
