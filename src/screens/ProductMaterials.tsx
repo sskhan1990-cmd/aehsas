@@ -1,0 +1,107 @@
+import { useId, useRef, useState } from "react";
+import { Plus, Search, X } from "lucide-react";
+import { useWs } from "./common";
+import { newId, save } from "@/lib/store";
+import { applyMaterialsToProduct, compositionError, nowIso } from "@/lib/rules";
+import { kindLabel } from "@/lib/materialKinds";
+import type { Material, ProductRecord } from "@/lib/types";
+import { MaterialClass, MaterialDetails, MaterialUse } from "./MaterialFields";
+import { Button, Chip, CountrySelect, Field, Input, Modal, cn } from "@/components/ui/ui";
+
+type Type = Material["type"];
+type Option = { key: string; item?: Material; create?: Type };
+/** Bought in, countable parts usually read like this. It only decides which "Add new" choice is offered first. */
+const PART = /screw|bolt|\bnut|washer|dowel|hinge|slide|runner|handle|knob|\bleg|foot|feet|glide|castor|wheel|bracket|lock|catch|magnet|spring|gas lift|\bled\b|motor|cable|driver|zip/i;
+
+/** Materials and components, added where the product is. Type a name, press Enter. Details can wait. */
+export function ProductMaterials({ form, locked, onPatch }: { form: ProductRecord; locked: boolean; onPatch: (patch: Partial<ProductRecord>, filled: string[]) => void }) {
+  const w = useWs(); const { db } = w; const id = useId(); const inputRef = useRef<HTMLInputElement>(null);
+  const [q, setQ] = useState(""); const [open, setOpen] = useState(false); const [at, setAt] = useState(0); const [edit, setEdit] = useState<Material | null>(null); const [said, setSaid] = useState("");
+  const chosen = form.materialIds.map((m) => db.materials.find((x) => x.id === m)).filter(Boolean) as Material[];
+  const free = w.materials.filter((m) => !m.archived && !form.materialIds.includes(m.id));
+  const term = q.trim().toLowerCase();
+  const uses = (m: Material, sameCategory: boolean) => w.records.filter((r) => r.id !== form.id && (!sameCategory || r.category === form.category) && r.materialIds.includes(m.id)).length;
+  const ranked = [...free].sort((a, b) => uses(b, true) - uses(a, true) || uses(b, false) - uses(a, false) || a.name.localeCompare(b.name));
+  const matches = ranked.filter((m) => !term || [m.name, m.composition, kindLabel(m)].join(" ").toLowerCase().includes(term)).slice(0, 6);
+  const exists = w.materials.some((m) => !m.archived && m.name.trim().toLowerCase() === term);
+  const order: Type[] = PART.test(term) ? ["component", "material"] : ["material", "component"];
+  const options: Option[] = [...matches.map((m) => ({ key: m.id, item: m })), ...(term && !exists ? order.map((t) => ({ key: `new-${t}`, create: t })) : [])];
+  const quick = term ? [] : ranked.filter((m) => uses(m, false) > 0).slice(0, 4);
+
+  const add = (m: Material, ids = form.materialIds) => { const r = applyMaterialsToProduct({ ...db, materials: [m, ...db.materials.filter((x) => x.id !== m.id)] }, form, [...ids, m.id]); onPatch(r.patch, r.filled); setSaid(`${m.name} added`); };
+  const pick = (o?: Option) => {
+    if (!o) return;
+    if (o.item) add(o.item);
+    else {
+      const m: Material = { id: newId("m"), wsId: w.me.wsId!, name: q.trim(), type: o.create!, origin: "", composition: "", updatedAt: nowIso() };
+      if (!save("materials", m, m.type)) return;
+      add(m);
+    }
+    setQ(""); setAt(0); inputRef.current?.focus();
+  };
+  const remove = (m: Material) => { const r = applyMaterialsToProduct(db, form, form.materialIds.filter((x) => x !== m.id)); onPatch(r.patch, []); setSaid(`${m.name} removed`); inputRef.current?.focus(); };
+  const saveDetails = () => {
+    if (!edit || !edit.name.trim() || compositionError(edit) || !save("materials", edit, edit.type)) return;
+    // Take its old wording off the product, then copy the new wording on.
+    const off = applyMaterialsToProduct(db, form, form.materialIds.filter((x) => x !== edit.id));
+    const on = applyMaterialsToProduct({ ...db, materials: db.materials.map((x) => (x.id === edit.id ? edit : x)) }, { ...form, ...off.patch }, form.materialIds);
+    onPatch({ ...off.patch, ...on.patch }, on.filled); setEdit(null);
+  };
+  const original = edit && db.materials.find((m) => m.id === edit.id);
+  const expanded = open && options.length > 0;
+
+  return (
+    <div className="space-y-2">
+      <label htmlFor={id} className="block text-sm font-medium">Materials and components <span className="text-destructive">*</span></label>
+      {chosen.length > 0 && (
+        <ul className="divide-y divide-border rounded-xl border border-border" aria-label="Materials and components on this product">
+          {chosen.map((m) => { const bare = !m.origin && !m.composition; return (
+            <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
+              <span className="min-w-0 flex-1 text-sm"><b className="block truncate">{m.name}</b><span className="block text-xs text-muted-foreground">{[m.type === "component" ? "Component" : "Material", kindLabel(m), m.origin, m.composition].filter(Boolean).join(" · ")}</span></span>
+              {!locked && <Button size="sm" variant={bare ? "outline" : "ghost"} aria-label={`${bare ? "Add" : "Edit"} details for ${m.name}`} onClick={() => setEdit(m)}>{bare ? "Add details" : "Edit"}</Button>}
+              {!locked && <button type="button" aria-label={`Remove ${m.name} from this product`} onClick={() => remove(m)} className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-destructive"><X className="size-4" /></button>}
+            </li>); })}
+        </ul>
+      )}
+      {!locked && (
+        <div className="relative">
+          <Search aria-hidden className="pointer-events-none absolute left-4 top-3 size-4 text-muted-foreground" />
+          <Input ref={inputRef} id={id} role="combobox" aria-expanded={expanded} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={expanded ? `${id}-${at}` : undefined} autoComplete="off" className="pl-12"
+            placeholder="Add oak, hinge, fabric" value={q}
+            onChange={(e) => { setQ(e.target.value); setOpen(true); setAt(0); }} onClick={() => setOpen(true)} onBlur={() => setOpen(false)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!open) return setOpen(true); const n = options.length; if (n) setAt((i) => (i + (e.key === "ArrowDown" ? 1 : n - 1)) % n); }
+              else if (e.key === "Enter") { e.preventDefault(); if (expanded) pick(options[at]); }
+              else if (e.key === "Escape") { setOpen(false); setQ(""); }
+            }} />
+          {expanded && (
+            <ul id={`${id}-list`} role="listbox" aria-label="Materials and components to add" className="absolute inset-x-0 top-12 z-20 max-h-80 overflow-auto rounded-xl border border-border bg-card p-1 shadow-lg">
+              {options.map((o, i) => (
+                <li key={o.key} id={`${id}-${i}`} role="option" aria-selected={i === at} onMouseEnter={() => setAt(i)} onMouseDown={(e) => { e.preventDefault(); pick(o); }} className={cn("flex min-h-10 cursor-pointer items-center gap-4 rounded-lg px-4 py-2 text-sm", i === at && "bg-muted")}>
+                  {o.item ? <><span className="min-w-0 flex-1"><b className="block truncate font-medium">{o.item.name}</b>{(o.item.composition || o.item.origin) && <span className="block truncate text-xs text-muted-foreground">{[o.item.origin, o.item.composition].filter(Boolean).join(" · ")}</span>}</span><Chip tone={o.item.type === "material" ? "grey" : "blue"}>{o.item.type === "material" ? "Material" : "Component"}</Chip></>
+                    : <><Plus aria-hidden className="size-4" /><span>Add “{q.trim()}” as a new {o.create}</span></>}
+                </li>))}
+            </ul>
+          )}
+        </div>
+      )}
+      {!locked && quick.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2"><span className="text-xs text-muted-foreground">You've used</span>
+          {quick.map((m) => <Button key={m.id} size="sm" variant="outline" aria-label={`Add ${m.name}`} onClick={() => add(m)}><Plus className="size-4" />{m.name}</Button>)}</div>
+      )}
+      <p role="status" className="sr-only">{said}</p>
+      {chosen.length > 0 && <p className="text-xs text-muted-foreground">What each one says about care, recycling, repair and disassembly is copied into Use and end of life below. You can edit it there.</p>}
+      <Modal open={!!edit} onClose={() => setEdit(null)} dirty={!!edit && JSON.stringify(edit) !== JSON.stringify(original)} title={edit?.name || "Details"} description="All optional. Saved for every product that uses it."
+        footer={<><Button variant="outline" onClick={() => setEdit(null)}>Cancel</Button><Button disabled={!edit?.name.trim() || !!(edit && compositionError(edit))} onClick={saveDetails}>Save</Button></>}>
+        {edit && <div className="space-y-4">
+          <Field label="Name" required>{(a) => <Input {...a} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />}</Field>
+          <Field label="Origin">{(a) => <CountrySelect {...a} value={edit.origin} onChange={(v) => setEdit({ ...edit, origin: v })} empty="Choose where it comes from" />}</Field>
+          <Field label={edit.type === "component" ? "Made of" : "Composition"} error={compositionError(edit) || undefined}>{(a) => <Input {...a} value={edit.composition ?? ""} onChange={(e) => setEdit({ ...edit, composition: e.target.value })} placeholder={edit.type === "component" ? "Zinc plated steel" : "100% solid oak"} />}</Field>
+          <MaterialClass type={edit.type} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
+          <MaterialDetails type={edit.type} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
+          <MaterialUse value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
+        </div>}
+      </Modal>
+    </div>
+  );
+}

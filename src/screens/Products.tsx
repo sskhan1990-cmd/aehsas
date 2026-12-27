@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, Check, ExternalLink, LayoutGrid, List, Package, Plus, Rocket, AlertCircle, Circle, ArrowLeft, ArrowRight, Archive, Upload, Copy } from "lucide-react";
+import { Check, ExternalLink, LayoutGrid, List, Package, Plus, Rocket, AlertCircle, Circle, ArrowLeft, ArrowRight, Archive, Upload, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useWs, RecordChip } from "./common";
 import { navigate, query, setLeaveGuard, usePath } from "@/lib/router";
 import { archive, codeTaken, createRecord, createBatchFrom, duplicateRecord, newId, publish, save } from "@/lib/store";
-import { canPublish, codeForKind, qtyValid, gtinError, applyMaterialsToProduct, checkRecord, CATEGORIES, DECLARATION, fmtDate, guidanceRequired, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
+import { canPublish, codeForKind, qtyValid, gtinError, checkRecord, CATEGORIES, DECLARATION, fmtDate, guidanceRequired, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
 import type { ProductRecord } from "@/lib/types";
 import { LinkedEvidence } from "./LinkedEvidence";
-import { kindLabel } from "@/lib/materialKinds";
 import { ProductVisual } from "@/components/ProductVisual";
 import { sortOptionsFor, type Col, Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, FileDrop, Input, ListToolbar, ARCHIVED_KEY, archivedFilter, filterSelect, Modal, PageHeader, Segmented, Select, Textarea, cn, optionsOf, useListState } from "@/components/ui/ui";
 import { ApprovalAction, ApprovalStatus } from "./Approval";
-import { MaterialPicker, ArtisanPicker } from "./pickers";
+import { ArtisanPicker } from "./pickers";
+import { ProductMaterials } from "./ProductMaterials";
 
 type Filter = "all" | "draft" | "ready" | "published" | "reissue";
 
@@ -120,7 +120,7 @@ export function ProductEditor({ id }: { id: string }) {
   const [form, setForm] = useState<ProductRecord | null>(() => { // restore unsaved work if the page was reloaded or left by accident
     try { const d = sessionStorage.getItem(draftKey); if (d && rec) { const p = JSON.parse(d) as ProductRecord; if (p.id === rec.id) return p; } } catch { /* ignore */ }
     return rec ?? null; });
-  const [pub, setPub] = useState(false); const [arch, setArch] = useState(false); const [matOpen, setMatOpen] = useState(false); const [artOpen, setArtOpen] = useState(false); const [touched, setTouched] = useState(() => { try { return !!sessionStorage.getItem(draftKey); } catch { return false; } });
+  const [pub, setPub] = useState(false); const [arch, setArch] = useState(false); const [artOpen, setArtOpen] = useState(false); const [touched, setTouched] = useState(() => { try { return !!sessionStorage.getItem(draftKey); } catch { return false; } });
   const dirty = !!rec && !!form && JSON.stringify({ ...rec, updatedAt: "" }) !== JSON.stringify({ ...form, updatedAt: "" });
   useEffect(() => { if (rec && !touched) setForm(rec); }, [rec?.updatedAt]); // eslint-disable-line
   useEffect(() => { try { if (dirty && form) sessionStorage.setItem(draftKey, JSON.stringify(form)); else sessionStorage.removeItem(draftKey); } catch { /* ignore */ } }, [dirty, form]); // eslint-disable-line
@@ -138,7 +138,7 @@ export function ProductEditor({ id }: { id: string }) {
   const unchanged = !!st.passport && st.passport.status === "published" && !st.reissue;
   const contrib = !canPublish(me.role);
   const locked = st.status === "revoked" || !w.canWrite;
-  const chooseMaterials = (ids: string[]) => { const r = applyMaterialsToProduct(db, form, ids); setTouched(true); setForm((f) => (f ? { ...f, ...r.patch } : f)); if (r.filled.length) { const L: Record<string, string> = { care: "care instructions", recycling: "recycling guidance", repair: "repair information", disassembly: "disassembly information", substances: "substances of concern" }; toast.success(`Filled ${r.filled.map((k) => L[k]).join(", ")} from the materials`, { description: "Edit them any time." }); } };
+  const patchMaterials = (patch: Partial<ProductRecord>, filled: string[]) => { setTouched(true); setForm((f) => (f ? { ...f, ...patch } : f)); if (filled.length) { const L: Record<string, string> = { care: "care instructions", recycling: "recycling guidance", repair: "repair information", disassembly: "disassembly information", substances: "substances of concern" }; toast.success(`Filled ${filled.map((k) => L[k]).join(", ")} from the materials`, { description: "Edit them any time." }); } };
   const set = <K extends keyof ProductRecord>(k: K, v: ProductRecord[K]) => { setTouched(true); setForm((f) => (f ? { ...f, [k]: v } : f)); };
   const all = readinessItems(form, { factoryCount: w.factories.length }); const items = all.filter((i) => !i.optional); const extras = all.filter((i) => i.optional);
   const missing = items.filter((i) => !i.ok);
@@ -206,19 +206,7 @@ export function ProductEditor({ id }: { id: string }) {
               <Field label="Weight">{(a) => <Input {...a} disabled={locked} placeholder="5.2 kg" value={form.weight} onChange={(e) => set("weight", e.target.value)} />}</Field>
               <F f="factoryId"><Field label="Factory" required hint={w.factories.length ? undefined : "Add a factory first."}>{(a) => <Select {...a} disabled={locked} value={form.factoryId} onChange={(e) => set("factoryId", e.target.value)}><option value="">Choose a factory</option>{factories.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select>}</Field></F>
             </div>
-            <F f="materialIds">
-              <div className="space-y-2"><div className="flex items-center justify-between"><span className="text-sm font-medium">Materials and components <span className="text-destructive">*</span></span><Button variant="outline" disabled={locked} onClick={() => setMatOpen(true)}>Choose</Button></div>
-                {mats.length ? (
-                  <ul className="divide-y divide-border rounded-xl border border-border" aria-label="Materials and components on this product">
-                    {mats.map((m) => (
-                      <li key={m!.id} className="flex items-start justify-between gap-4 px-4 py-2">
-                        <span className="min-w-0 text-sm"><b className="block truncate">{m!.name}</b><span className="block text-xs text-muted-foreground">{[m!.type === "component" ? "Component" : "Material", kindLabel(m!), m!.origin, m!.composition].filter(Boolean).join(" · ")}</span></span>
-                        {!locked && <button type="button" aria-label={`Remove ${m!.name} from this product`} onClick={() => chooseMaterials(form.materialIds.filter((x) => x !== m!.id))} className="mt-1 rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-destructive"><X className="size-4" /></button>}
-                      </li>))}
-                  </ul>
-                ) : <p className="text-sm text-muted-foreground">None yet.</p>}
-                {mats.length > 0 && <p className="text-xs text-muted-foreground">What each one says about care, recycling, repair and disassembly is copied into Use and end of life below. You can edit it there.</p>}</div>
-            </F>
+            <F f="materialIds"><ProductMaterials form={form} locked={locked} onPatch={patchMaterials} /></F>
           </Card>
           <Card className="space-y-4 p-6">
             <h2 className="font-semibold">Use and end of life</h2>
@@ -267,7 +255,6 @@ export function ProductEditor({ id }: { id: string }) {
       </div>
       <Modal open={leaveTo !== null} onClose={() => setLeaveTo(null)} title="Leave without saving?" description="You changed this product and have not saved yet."
         footer={<><Button variant="outline" onClick={() => setLeaveTo(null)}>Keep editing</Button><Button variant="danger" onClick={() => { const to = leaveTo!; setLeaveGuard(null); setLeaveTo(null); setTouched(false); try { sessionStorage.removeItem(draftKey); } catch { /* ignore */ } navigate(to); }}>Discard and leave</Button><Button onClick={() => { const to = leaveTo!; if (saveRef.current()) { setLeaveGuard(null); setLeaveTo(null); navigate(to); } }}>Save and leave</Button></>}><p className="text-sm text-muted-foreground">Save keeps everything you entered, including materials, artisans and the factory.</p></Modal>
-      <MaterialPicker open={matOpen} onClose={() => setMatOpen(false)} selected={form.materialIds} onDone={chooseMaterials} />
       <ArtisanPicker open={artOpen} onClose={() => setArtOpen(false)} selected={form.artisanIds} onDone={(ids) => set("artisanIds", ids)} factoryId={form.factoryId} />
       <PublishDialog open={pub} onClose={() => setPub(false)} recordId={form.id} name={form.name} reissue={!!st.passport} />
       <Confirm open={arch} onClose={() => setArch(false)} title="Archive this record?" confirmLabel="Archive" danger body={<p>It disappears from the main list. Nothing is deleted and you can restore it later.</p>} onConfirm={() => { archive("records", rec.id, form.kind); navigate("/products"); }} />

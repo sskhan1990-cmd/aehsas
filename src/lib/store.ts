@@ -1,3 +1,4 @@
+import "./remember";
 import { PLACEHOLDER_PHOTOS } from "./placeholders";
 import { useSyncExternalStore } from "react";
 import type { Approval, Passport, Artisan, AuditEntry, DB, Evidence, Material, Pack, ProductRecord, ReqLang, RequestItem, Role, Session, Supplier, SupplierRequest, User, WsState } from "./types";
