@@ -430,12 +430,12 @@ export { diffSnapshots };
 export type { Evidence };
 
 /** Everything this workspace owns, as one file. Other companies and user logins are never included. */
-const TABLES = ["factories", "artisans", "materials", "evidence", "claims", "records", "passports", "packs"] as const;
+const TABLES = ["factories", "artisans", "materials", "evidence", "claims", "records", "passports", "packs", "approvals", "suppliers", "requests", "audit"] as const;
 export function exportBackup(): { name: string; json: string } | null {
   const me = whoAmI(); if (!me.wsId) return null;
   const ws = db.workspaces.find((w) => w.id === me.wsId); if (!ws) return null;
   const data: Record<string, unknown[]> = {};
-  for (const t of TABLES) data[t] = (db[t] as { wsId: string }[]).filter((x) => x.wsId === me.wsId);
+  for (const t of TABLES) data[t] = ((db[t] ?? []) as { wsId: string }[]).filter((x) => x.wsId === me.wsId);
   const stamp = new Date().toISOString().slice(0, 10);
   audit("Downloaded backup", ws.name); emit();
   return { name: `aehsas-backup-${stamp}.json`, json: JSON.stringify({ app: "aehsas", format: 1, exportedAt: new Date().toISOString(), wsId: me.wsId, workspaceName: ws.name, data, extras: { customKinds: ws.customKinds, hiddenKinds: ws.hiddenKinds } }, null, 2) };
@@ -448,9 +448,16 @@ export function restoreBackup(text: string): { ok: boolean; error?: string; coun
   if (f.wsId !== me.wsId) return { ok: false, error: `This backup belongs to ${f.workspaceName ?? "another company"}. Sign in to that company to restore it.` };
   const next: any = { ...db }; const counts: Record<string, number> = {};
   for (const t of TABLES) {
+    // A backup made before a table was included must not empty that table.
+    if (!Array.isArray(f.data[t]) && ["approvals", "suppliers", "requests", "audit"].includes(t)) continue;
     const rows = Array.isArray(f.data[t]) ? f.data[t] : [];
     if (rows.some((r: any) => r?.wsId !== me.wsId || typeof r?.id !== "string")) return { ok: false, error: "The backup file is damaged. Nothing was changed." };
-    next[t] = [...(db[t] as { wsId: string }[]).filter((x) => x.wsId !== me.wsId), ...rows]; counts[t] = rows.length;
+    if (t === "audit") {
+      // History is only ever added to, so entries made since the backup are kept.
+      const have = new Set(db.audit.map((x) => x.id));
+      next.audit = [...db.audit, ...rows.filter((r: any) => !have.has(r.id))].sort((a: any, b: any) => String(b.at).localeCompare(String(a.at))).slice(0, 500);
+    } else next[t] = [...((db[t] ?? []) as { wsId: string }[]).filter((x) => x.wsId !== me.wsId), ...rows];
+    counts[t] = rows.length;
   }
   if (f.extras && typeof f.extras === "object") next.workspaces = db.workspaces.map((w) => (w.id === me.wsId ? { ...w, customKinds: f.extras.customKinds ?? w.customKinds, hiddenKinds: f.extras.hiddenKinds ?? w.hiddenKinds } : w));
   patch(next); audit("Restored backup", `${f.workspaceName ?? ""}, from ${String(f.exportedAt ?? "").slice(0, 10)}`); emit();

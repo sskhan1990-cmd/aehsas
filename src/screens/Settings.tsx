@@ -33,7 +33,7 @@ function BackupCard() {
   return (
     <Card className="max-w-2xl p-6">
       <h2 className="text-lg font-semibold">Backup</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Your data lives in this browser. Download a copy now and then, and before clearing browser data or changing computer. The file holds your products, materials, factories, artisans, evidence, claims, passports and packs.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Your data lives in this browser. Download a copy now and then, and before clearing browser data or changing computer. The file holds your products, materials, factories, artisans, evidence, claims, passports, packs, suppliers, supplier requests, approvals and history.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button variant="outline" onClick={download}><Download className="size-4" />Download backup</Button>
         <label className={cn("inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium hover:bg-muted", !can && "pointer-events-none opacity-50")}><Upload className="size-4" />Restore from file<input type="file" accept="application/json,.json" className="sr-only" disabled={!can} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} /></label>
