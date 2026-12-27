@@ -10,7 +10,7 @@ export function useSetup() {
   const notReady = w.records.find((r) => !r.archived && !isReady(r));
   const ready = w.records.find((r) => !r.archived && isReady(r));
   const steps: Step[] = [
-    { short: "Factory", label: "Add a factory", doneText: "Factory added", done: w.factories.length > 0, to: "/factories?new=1", why: "Every passport names the factory that made the product.", cta: "Add a factory" },
+    { short: "Factory", label: "Add a factory", doneText: "Factory added", done: w.factories.length > 0, to: "/factories?new=1", why: "Every passport shows the country it was made in. You choose if the factory name is public.", cta: "Add a factory" },
     { short: "Material", label: "Add a material", doneText: "Material added", done: w.materials.length > 0, to: "/materials?new=1", why: "List what your products are made of and where it comes from.", cta: "Add a material" },
     { short: "Product", label: "Add a product", doneText: "Product added", done: w.records.length > 0, to: "/products?new=1", why: "Create the product, or the batch, that the passport is for.", cta: "Add a product" },
     { short: "Product ready", label: "Make a product ready", doneText: "Product is ready", done: w.records.some((r) => isReady(r)), to: notReady ? `/products/${notReady.id}` : "/products", why: "Fill in the readiness checklist so nothing blocks publishing.", cta: "Open your product" },

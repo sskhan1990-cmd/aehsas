@@ -165,7 +165,7 @@ export function Dashboard() {
   const cols: { key: string; title: string; rows: typeof per; to: (x: (typeof per)[number]) => string }[] = [
     { key: "draft", title: "Draft", rows: per.filter((x) => x.st.status === "draft"), to: (x) => `/products/${x.r.id}` },
     { key: "ready", title: "Ready to publish", rows: per.filter((x) => x.st.status === "ready"), to: (x) => `/products/${x.r.id}` },
-    { key: "pub", title: "Live", rows: per.filter((x) => (x.st.status === "published" || x.st.status === "revoked") && !x.st.reissue), to: (x) => x.st.passport ? `/passports/${x.st.passport.id}` : `/products/${x.r.id}` },
+    { key: "pub", title: "Live", rows: per.filter((x) => x.st.status === "published" && !x.st.reissue), to: (x) => x.st.passport ? `/passports/${x.st.passport.id}` : `/products/${x.r.id}` },
     { key: "re", title: "Needs reissue", rows: per.filter((x) => x.st.reissue), to: (x) => `/passports/${x.st.passport!.id}/compare` },
   ];
   const Thumb = ({ r }: { r: ProductRecord }) => r.image ? <img src={r.image} alt="" className="size-10 shrink-0 rounded-lg object-cover" /> : <ProductVisual category={r.category} className="size-10 shrink-0 rounded-lg" iconClass="size-6" />;
@@ -269,11 +269,11 @@ export function Dashboard() {
           </ul>
         </Card>
         <Card>
-          {head2("Ready for the EU furniture rules", "How many of your products already have all the data a passport needs.", undefined)}
+          {head2("Products with the basics in place", "How many have every field AEhsas asks for before publishing.", undefined)}
           <div className="border-t border-border px-6 py-4">
             <p className="tnum text-3xl font-semibold tracking-[-0.02em]">{ready} of {records.length}</p>
             <p className="mt-1 text-sm text-muted-foreground">products have every required field and no blocking checks.</p>
-            <p className="mt-4 rounded-xl bg-muted p-4 text-sm text-muted-foreground">The EU is expected to adopt the furniture requirements around 2028. That date comes from the Commission's working plan and is indicative. No binding deadline exists yet, so getting your data clean now is the safe head start.</p>
+            <p className="mt-4 rounded-xl bg-muted p-4 text-sm text-muted-foreground">The EU is expected to adopt the furniture requirements around 2028. That date comes from the Commission's working plan and is indicative. No binding deadline exists yet, so these are not the final requirements. Clean data now gives you a head start.</p>
           </div>
         </Card>
       </div>

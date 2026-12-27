@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Ban, ShieldCheck, Package, Factory, Recycle, Wrench, Heart, Layers, QrCode, PlayCircle, Image as ImageIcon, X } from "lucide-react";
 import { bumpView, useDB } from "@/lib/store";
-import { displayArtisans, fmtDate, latest, liveClaims } from "@/lib/rules";
+import { fmtDate, frozenView, latest } from "@/lib/rules";
 import { query } from "@/lib/router";
 import { Avatar } from "@/components/ui/ui";
 import type { Artisan, Claim, Snapshot } from "@/lib/types";
@@ -93,11 +93,11 @@ export function PublicPassport({ id, search }: { id: string; search: string }) {
   const want = Number(query(search).get("version")) || latest(p).n;
   const v = p.versions.find((x) => x.n === want) ?? latest(p);
   const old = v.n !== latest(p).n;
-  const live = old ? [] : liveClaims(db, p.recordId); const arts = old ? [] : displayArtisans(db, p.recordId);
+  const { claims: live, arts } = frozenView(db, v.snapshot);
   return (
     <Page>
       <PassportContent id={p.id} s={v.snapshot} n={v.n} publishedAt={v.publishedAt} old={old} claims={live} arts={arts}
-        notice={old ? <div className="rounded-2xl bg-warning-soft px-4 py-4 text-sm font-medium text-warning">This version has been superseded. Claims and the people behind the product are not kept per version, so they are not shown here. <a className="underline" href={`/p/${p.id}`}>View the latest version</a></div> : null} />
+        notice={old ? <div className="rounded-2xl bg-warning-soft px-4 py-4 text-sm font-medium text-warning">This version has been superseded. <a className="underline" href={`/p/${p.id}`}>View the latest version</a></div> : null} />
     </Page>
   );
 }

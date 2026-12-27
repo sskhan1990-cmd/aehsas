@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useWs, RecordChip } from "./common";
 import { navigate, query, setLeaveGuard, usePath } from "@/lib/router";
 import { archive, codeTaken, createRecord, createBatchFrom, duplicateRecord, newId, publish, save } from "@/lib/store";
-import { canPublish, codeForKind, qtyValid, gtinError, checkRecord, CATEGORIES, DECLARATION, fmtDate, guidanceRequired, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
+import { canPublish, codeForKind, qtyValid, gtinError, checkRecord, CATEGORIES, DECLARATION, fmtDate, readinessItems, recordStatus, ROLE_LABEL, isReady } from "@/lib/rules";
 import type { ProductRecord } from "@/lib/types";
 import { LinkedEvidence } from "./LinkedEvidence";
 import { ProductVisual } from "@/components/ProductVisual";
@@ -138,7 +138,7 @@ export function ProductEditor({ id }: { id: string }) {
   const unchanged = !!st.passport && st.passport.status === "published" && !st.reissue;
   const contrib = !canPublish(me.role);
   const locked = st.status === "revoked" || !w.canWrite;
-  const patchMaterials = (patch: Partial<ProductRecord>, filled: string[]) => { setTouched(true); setForm((f) => (f ? { ...f, ...patch } : f)); if (filled.length) { const L: Record<string, string> = { care: "care instructions", recycling: "recycling guidance", repair: "repair information", disassembly: "disassembly information", substances: "substances of concern" }; toast.success(`Filled ${filled.map((k) => L[k]).join(", ")} from the materials`, { description: "Edit them any time." }); } };
+  const patchMaterials = (patch: Partial<ProductRecord>, filled: string[]) => { setTouched(true); setForm((f) => (f ? { ...f, ...patch } : f)); if (filled.length) { const L: Record<string, string> = { care: "care instructions", recycling: "recycling guidance", repair: "repair information", disassembly: "disassembly information", substances: "substances of concern" }; toast.success(`Filled ${filled.map((k) => L[k]).join(", ")} from the materials`, { id: "filled", description: "Edit them any time." }); } };
   const set = <K extends keyof ProductRecord>(k: K, v: ProductRecord[K]) => { setTouched(true); setForm((f) => (f ? { ...f, [k]: v } : f)); };
   const all = readinessItems(form, { factoryCount: w.factories.length }); const items = all.filter((i) => !i.optional); const extras = all.filter((i) => i.optional);
   const missing = items.filter((i) => !i.ok);
@@ -212,8 +212,8 @@ export function ProductEditor({ id }: { id: string }) {
             <h2 className="font-semibold">Use and end of life</h2>
             <F f="substances"><Field label="Substances of concern" required>{(a) => <Select {...a} disabled={locked} value={form.substances} onChange={(e) => set("substances", e.target.value as any)}><option value="">Choose an answer</option><option value="none">None present</option><option value="present">Present, describe below</option></Select>}</Field></F>
             {form.substances === "present" && <Field label="Which substances and where" required>{(a) => <Textarea {...a} disabled={locked} value={form.substancesNote} onChange={(e) => set("substancesNote", e.target.value)} />}</Field>}
-            <F f="care"><Field label="Care instructions" required={guidanceRequired(form)}>{(a) => <Textarea {...a} disabled={locked} value={form.care} onChange={(e) => set("care", e.target.value)} />}</Field></F>
-            <F f="recycling"><Field label="Recycling guidance" required={guidanceRequired(form)}>{(a) => <Textarea {...a} disabled={locked} value={form.recycling} onChange={(e) => set("recycling", e.target.value)} />}</Field></F>
+            <F f="care"><Field label="Care instructions">{(a) => <Textarea {...a} disabled={locked} value={form.care} onChange={(e) => set("care", e.target.value)} />}</Field></F>
+            <F f="recycling"><Field label="Recycling guidance">{(a) => <Textarea {...a} disabled={locked} value={form.recycling} onChange={(e) => set("recycling", e.target.value)} />}</Field></F>
             <Field label="Repair information">{(a) => <Textarea {...a} disabled={locked} value={form.repair} onChange={(e) => set("repair", e.target.value)} />}</Field>
             <Field label="Disassembly information">{(a) => <Textarea {...a} disabled={locked} value={form.disassembly} onChange={(e) => set("disassembly", e.target.value)} />}</Field>
           </Card>

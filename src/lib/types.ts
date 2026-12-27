@@ -28,6 +28,9 @@ export interface Snapshot {
   factory: string; factoryCountry: string; materials: { name: string; type: string; origin: string; composition?: string; kind?: string; facts?: { label: string; value: string }[] }[]; substances: string;
   care: string; recycling: string; repair: string; disassembly: string; quantity: string; batchCode: string; image?: string; gtin?: string;
   documents?: { name: string; type: string; issuer: string; validUntil: string; assurance: string }[];
+  /** Who and what was approved with this version. Media is a fingerprint, so a swapped photo waits for the next version. */
+  people?: { id: string; name: string; role: string; story: string; visibility: Artisan["visibility"]; photo?: string; video?: string }[];
+  claims?: { id: string; statement: string }[];
 }
 export interface Approval { id: string; wsId: string; recordId: string; hash: string; requestedBy: string; requestedByName: string; requestedAt: string; note?: string; status: "pending" | "approved" | "rejected" | "withdrawn"; decidedBy?: string; decidedByName?: string; decidedAt?: string; decisionNote?: string; reviewed?: string[] }
 export interface Version { n: number; publishedAt: string; signerName: string; signerRole: string; declaration: string; snapshot: Snapshot; approval?: { by: string; at: string; requestedBy: string } }

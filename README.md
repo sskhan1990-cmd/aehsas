@@ -14,7 +14,7 @@ npm run build    # type check and production build
 
 This is the full front end, rebuilt from scratch. All data lives in the browser (localStorage) so the whole product can be used and reviewed without a backend.
 
-Sign in with the master account (platform admin) or the dummy checking account. Credentials are shared privately, never in this repo. The master password is stored only as a salted hash.
+Sign in with the master account (platform admin) or the dummy checking account. Set `VITE_DEMO_PASSWORD` in a private `.env.local` file first. No password is kept in this repo.
 
 Add `?proto=1` to the Settings URL for prototype controls (role, plan state, reset).
 

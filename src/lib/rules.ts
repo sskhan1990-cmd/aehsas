@@ -28,7 +28,6 @@ export function writable(ws: Workspace | undefined, role: Role) {
   return ws.state === "trial" || ws.state === "active";
 }
 
-export const guidanceRequired = (r: Pick<ProductRecord, "substances">) => r.substances !== "none";
 
 /** Whole number above zero. */
 export const qtyValid = (q: string) => /^\d+$/.test(q.trim()) && parseInt(q.trim(), 10) > 0;
@@ -112,14 +111,28 @@ export function codeForKind(code: string, kind: "product" | "batch", existing: s
 
 export function nextPassportId(db: DB) {
   const n = db.passports.length + 123;
-  let id = `AHS-FRN-2026-${String(n).padStart(5, "0")}`;
+  const year = new Date().getFullYear(); let id = `AHS-FRN-${year}-${String(n).padStart(5, "0")}`;
   let k = n;
-  while (db.passports.some((p) => p.id === id)) id = `AHS-FRN-2026-${String(++k).padStart(5, "0")}`;
+  while (db.passports.some((p) => p.id === id)) id = `AHS-FRN-${year}-${String(++k).padStart(5, "0")}`;
   return id;
 }
 
 /** Facts that name a supplier. They stay off the public passport until an Owner approves. */
 export const SUPPLIER_LABELS = ["Mill or supplier", "Supplier or manufacturer"];
+const textKey = (t: string) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return String(h >>> 0); };
+const mediaKey = (src?: string) => (src ? textKey(src) : undefined);
+export const peopleOf = (db: DB, r: ProductRecord): NonNullable<Snapshot["people"]> => r.artisanIds.map((id) => db.artisans.find((a) => a.id === id)).filter((a): a is Artisan => !!a && a.consent === "given")
+  .map((a) => ({ id: a.id, name: a.publicName, role: a.role, story: a.story, visibility: a.visibility, photo: a.visibility !== "name" ? mediaKey(a.photo) : undefined, video: a.visibility === "all" ? mediaKey(a.video) : undefined }));
+const SEEN = ["name", "photo", "all"] as const;
+/** The people and claims to show for a version. Both are frozen when it is published, so nothing new goes public without publishing.
+    Taking something away is instant: withdrawn consent, a stricter visibility and expired evidence all hide it straight away. */
+export function frozenView(db: DB, s: Snapshot): { arts: Artisan[]; claims: Claim[] } {
+  const arts = (s.people ?? []).flatMap((p) => { const a = db.artisans.find((x) => x.id === p.id); if (!a || a.consent !== "given") return [];
+    const visibility = SEEN[Math.min(SEEN.indexOf(p.visibility), SEEN.indexOf(a.visibility))];
+    return [{ ...a, publicName: p.name, role: p.role, story: p.story, visibility, photo: mediaKey(a.photo) === p.photo ? a.photo : undefined, video: mediaKey(a.video) === p.video ? a.video : undefined }]; });
+  const claims = (s.claims ?? []).flatMap((c) => { const x = db.claims.find((y) => y.id === c.id); return x && !x.archived && claimStatus(x, db) === "backed" ? [{ ...x, statement: c.statement }] : []; });
+  return { arts, claims };
+}
 export function buildSnapshot(db: DB, r: ProductRecord): Snapshot {
   const f = db.factories.find((x) => x.id === r.factoryId);
   const org = db.workspaces.find((w) => w.id === r.wsId)?.name ?? "";
@@ -130,15 +143,16 @@ export function buildSnapshot(db: DB, r: ProductRecord): Snapshot {
     substances: r.substances === "none" ? "No substances of concern" : r.substancesNote,
     care: r.care, recycling: r.recycling, repair: r.repair, disassembly: r.disassembly, quantity: r.quantity, batchCode: r.batchCode, image: r.image, gtin: r.gtin || undefined,
     documents: (() => { const d = evidenceForRecord(db, r).map((x) => x.e).filter((e) => e.visibility === "public" && evidenceStatus(e) !== "expired").map((e) => ({ name: e.name, type: e.type, issuer: e.issuer, validUntil: e.validUntil, assurance: ASSURANCE_LABEL[e.assurance] })); return d.length ? d : undefined; })(),
+    people: peopleOf(db, r), claims: liveClaims(db, r.id).map((c) => ({ id: c.id, statement: c.statement })),
   };
 }
 
 export const FIELD_LABELS: Record<string, string> = {
   name: "Name", category: "Category", code: "Product code", productionDate: "Production date", dimensions: "Dimensions", weight: "Weight",
   factory: "Factory", factoryCountry: "Factory country", materials: "Materials and components", substances: "Substances of concern", care: "Care instructions",
-  documents: "Public documents", recycling: "Recycling guidance", repair: "Repair information", disassembly: "Disassembly information", quantity: "Quantity", batchCode: "Batch code", image: "Image", gtin: "GTIN",
+  documents: "Public documents", recycling: "Recycling guidance", repair: "Repair information", disassembly: "Disassembly information", quantity: "Quantity", batchCode: "Batch code", image: "Image", gtin: "GTIN", people: "People", claims: "Claims",
 };
-const show = (k: string, v: unknown) => (k === "documents" ? ((v as { name: string }[] | undefined) ?? []).map((d) => d.name).join(", ") || "None" : k === "materials" ? (v as Snapshot["materials"]).map((m) => m.name).join(", ") || "None" : k === "image" ? (v ? "Image set" : "No image") : String(v || "None"));
+const show = (k: string, v: unknown) => (k === "people" ? ((v as Snapshot["people"]) ?? []).map((p) => p.name).join(", ") || "None" : k === "claims" ? ((v as Snapshot["claims"]) ?? []).map((c) => c.statement).join(", ") || "None" : k === "documents" ? ((v as { name: string }[] | undefined) ?? []).map((d) => d.name).join(", ") || "None" : k === "materials" ? (v as Snapshot["materials"]).map((m) => m.name).join(", ") || "None" : k === "image" ? (v ? "Image set" : "No image") : String(v || "None"));
 
 export function diffSnapshots(a: Snapshot, b: Snapshot) {
   const out: { key: string; label: string; from: string; to: string }[] = [];
@@ -205,11 +219,6 @@ export const liveClaimsOld = undefined;
 export function liveClaims(db: DB, recordId: string) {
   return claimsFor(db, recordId).filter((c) => claimStatus(c, db) === "backed");
 }
-export function displayArtisans(db: DB, recordId: string) {
-  const r = db.records.find((x) => x.id === recordId);
-  if (!r) return [] as Artisan[];
-  return r.artisanIds.map((id) => db.artisans.find((a) => a.id === id)).filter((a): a is Artisan => !!a && a.consent === "given");
-}
 export function claimsTouchedByExpiry(db: DB, recordId: string) {
   return claimsFor(db, recordId).some((c) => claimStatus(c, db) === "expired");
 }
@@ -247,9 +256,7 @@ export const factoryRoles = (f: { role?: string; roles?: string[] }): string[] =
 
 /** Fingerprint of what the public would see. An approval only counts for exactly this. */
 export function snapHash(db: DB, r: ProductRecord): string {
-  const t = JSON.stringify(buildSnapshot(db, r)); let h = 5381;
-  for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
-  return String(h >>> 0);
+  return textKey(JSON.stringify(buildSnapshot(db, r)));
 }
 export type ApprovalState = "none" | "pending" | "rejected" | "stale";
 /** Where a product stands on approval. An approved request is consumed when the approver publishes, so it never lingers. */

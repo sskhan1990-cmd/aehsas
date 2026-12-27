@@ -9,7 +9,7 @@ import { ApprovalAction, ApprovalStatus } from "./Approval";
 import { PassportContent } from "./PublicPassport";
 import { navigate, query, usePath } from "@/lib/router";
 import { dismissReissue, publish, revoke } from "@/lib/store";
-import { canManage, canPublish, displayArtisans, liveClaims, fmtDate, fmtDateTime, buildSnapshot, diffSnapshots, latest, needsReissue, passportDiff, ROLE_LABEL, FIELD_LABELS } from "@/lib/rules";
+import { canManage, canPublish, frozenView, fmtDate, fmtDateTime, buildSnapshot, diffSnapshots, latest, needsReissue, passportDiff, ROLE_LABEL, FIELD_LABELS } from "@/lib/rules";
 import type { Passport, Snapshot } from "@/lib/types";
 import { Banner, Button, Card, Checkbox, Chip, Confirm, DataTable, Empty, Field, Menu, Modal, PageHeader, Select, Toggle, cn } from "@/components/ui/ui";
 
@@ -64,8 +64,7 @@ export function PassportDetail({ id, search, compare }: { id: string; search: st
   const ver = draft ? undefined : p.versions.find((x) => keyOf(x.n) === viewKey) ?? cur;
   const isLive = !draft && ver!.n === cur.n;
   const snap = draft ? next! : ver!.snapshot;
-  const claims = isLive || draft ? liveClaims(db, p.recordId) : [];
-  const arts = isLive || draft ? displayArtisans(db, p.recordId) : [];
+  const { claims, arts } = frozenView(db, snap);
   const versionOpts = <>{reissue && <option value="draft">Draft, not published yet</option>}{[...p.versions].reverse().map((v) => <option key={v.n} value={keyOf(v.n)}>{v.n === cur.n ? `Live, version ${v.n}` : `Version ${v.n}, ${fmtDate(v.publishedAt)}`}</option>)}</>;
   const older = p.versions.filter((x) => x.n < (ver?.n ?? 0)).map((x) => x.n).pop();
   const defaultAgainst = viewKey === "draft" ? "live" : older !== undefined ? keyOf(older) : reissue ? "draft" : "";

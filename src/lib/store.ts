@@ -12,12 +12,8 @@ import { authEnabled, supabase } from "./supabase";
 const DB_KEY = authEnabled ? "aehsas.real.db" : "aehsas.v10.db";
 const SES_KEY = authEnabled ? "aehsas.real.session" : "aehsas.v10.session";
 /** Master password is stored only as a salted hash. Real protection arrives with the backend. */
-const MASTER_HASH = "f6f8dad949321927fd80fa7d02156c527f674f7795e25c9f58e14e9416742599";
-const DUMMY_PASSWORD = "Dummy-Check-2026";
-async function sha256(t: string) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
+/** Offline demo only. Set in a private .env.local file, never in the code. Without it the demo sign-in is off. */
+const DEMO_PASSWORD = (import.meta.env.VITE_DEMO_PASSWORD as string | undefined) || "";
 const fails: Record<string, { n: number; until: number }> = {};
 
 function load<T>(key: string, fallback: () => T): T {
@@ -35,6 +31,9 @@ db = { ...db, requests: (db.requests ?? []).map((r) => (r.supplierId ? r : { ...
 // Older demo data used FRN- codes. Products are PR- and batches are BT-, in the records and in their frozen passport versions.
 const reCode = (c: string, kind: string) => (/^FRN-/i.test(c) ? `${kind === "batch" ? "BT" : "PR"}-${c.slice(4)}` : c);
 db = { ...db, records: db.records.map((r) => ({ ...r, code: reCode(r.code, r.kind) })), passports: db.passports.map((p) => ({ ...p, versions: p.versions.map((v) => ({ ...v, snapshot: { ...v.snapshot, code: reCode(v.snapshot.code, v.snapshot.kind) } })) })) };
+// Passports published before people and claims were frozen: freeze what each one shows today, once.
+db = { ...db, passports: db.passports.map((p) => { const r = db.records.find((x) => x.id === p.recordId); if (!r) return p; const now = buildSnapshot(db, r);
+  return { ...p, versions: p.versions.map((v) => (v.snapshot.people && v.snapshot.claims ? v : { ...v, snapshot: { ...v.snapshot, people: v.snapshot.people ?? now.people, claims: v.snapshot.claims ?? now.claims } })) }; }) };
 let session: Session = load(SES_KEY, () => ({ userId: null, wsId: null, viewAs: null }));
 const subs = new Set<() => void>();
 function persist() {
@@ -208,7 +207,8 @@ export function markReviewed(evId: string) {
 }
 export function withdrawConsent(id: string) {
   if (!canWrite()) return;
-  patch({ artisans: db.artisans.map((a) => (a.id === id ? { ...a, consent: "withdrawn" as const, photo: undefined, video: undefined } : a)) });
+  patch({ artisans: db.artisans.map((a) => (a.id === id ? { ...a, consent: "withdrawn" as const, photo: undefined, video: undefined } : a)),
+    passports: db.passports.map((p) => ({ ...p, versions: p.versions.map((v) => (v.snapshot.people?.some((x) => x.id === id) ? { ...v, snapshot: { ...v.snapshot, people: v.snapshot.people.filter((x) => x.id !== id) } } : v)) })) });
   audit("Withdrew artisan consent", id); emit();
   toast.success("Consent withdrawn. Name, photo and video are removed from every passport.");
 }
@@ -228,7 +228,7 @@ export async function buildPack(ids: string[]): Promise<{ ok: boolean; error?: s
   const me = whoAmI();
   const real = db.passports.filter((p) => ids.includes(p.id) && p.status === "published");
   // Ready drafts can go in a pack too, so a tender or a retailer can be answered before anything is public. They are marked as drafts.
-  const drafts = db.records.filter((r) => ids.includes(`draft:${r.id}`) && r.wsId === me.wsId && isReady(r)).map((r): Passport => ({ id: `DRAFT-${r.code}${r.batchCode ? `-${r.batchCode}` : ""}`, wsId: r.wsId, recordId: r.id, status: "published", views: 0,
+  const drafts = db.records.filter((r) => ids.includes(`draft:${r.id}`) && r.wsId === me.wsId && isReady(r) && !db.passports.some((p) => p.recordId === r.id)).map((r): Passport => ({ id: `DRAFT-${r.code}${r.batchCode ? `-${r.batchCode}` : ""}`, wsId: r.wsId, recordId: r.id, status: "published", views: 0,
     versions: [{ n: 0, publishedAt: nowIso(), signerName: me.user?.name ?? "", signerRole: me.role, declaration: "DRAFT. Not published. Prepared for private sharing only.", snapshot: buildSnapshot(db, r) }] }));
   const ps = [...real, ...drafts];
   if (!ps.length) return { ok: false, error: "Choose at least one passport or ready draft." };
@@ -260,9 +260,8 @@ export async function login(email: string, password: string): Promise<string | n
   if (f && f.until > Date.now()) return "Too many attempts. Wait a minute and try again.";
   const u = db.users.find((x) => x.email.toLowerCase() === key);
   const bad = "Those details did not match. Check your email and password.";
-  let ok = false;
-  if (u?.platformAdmin) ok = (await sha256(`aehsas:${password}`)) === MASTER_HASH;
-  else if (u) ok = u.email === "saran" ? password === "Admin123!!" : password === DUMMY_PASSWORD;
+  if (!DEMO_PASSWORD) return "Demo sign-in is not set up on this copy.";
+  const ok = password === DEMO_PASSWORD;
   if (!u || !ok) { const n = (f?.n ?? 0) + 1; fails[key] = { n, until: n >= 5 ? Date.now() + 60000 : 0 }; return bad; }
   delete fails[key];
   if (u.disabled) return "This account is disabled. Contact AEhsas support.";
@@ -545,7 +544,7 @@ export function cancelRequest(id: string) {
 }
 export function remindRequest(id: string) {
   const r = reqs().find((x) => x.id === id); if (!r || !canWrite()) return;
-  setReq(id, { lastReminderAt: nowIso(), reminders: (r.reminders ?? 0) + 1 }); audit("Reminded a supplier", r.supplierName); emit(); toast.success(`Reminder sent to ${r.supplierEmail}`);
+  setReq(id, { lastReminderAt: nowIso(), reminders: (r.reminders ?? 0) + 1 }); audit("Reminded a supplier", r.supplierName); emit(); toast.info("Reminder recorded", { description: `AEhsas does not send emails yet. Send the link to ${r.supplierEmail} yourself.` });
 }
 /** Send it back to the supplier with a note. The same link keeps working. */
 export function returnRequest(id: string, note: string) {

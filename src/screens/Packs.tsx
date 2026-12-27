@@ -10,7 +10,7 @@ import { Button, Card, Checkbox, Chip, DataTable, Empty, PageHeader, optionsOf }
 export function Packs() {
   const w = useWs(); const path = usePath();
   const published = w.passports.filter((p) => p.status === "published");
-  const drafts = w.records.filter((r) => !r.archived && isReady(r) && !w.passports.some((x) => x.recordId === r.id && x.status === "published"));
+  const drafts = w.records.filter((r) => !r.archived && isReady(r) && !w.passports.some((x) => x.recordId === r.id));
   const [sel, setSel] = useState<string[]>([]); const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   useEffect(() => { const s = query(path).get("select"); if (s) setSel(s.split(",").filter((id) => published.some((p) => p.id === id))); }, [path]); // eslint-disable-line
   const build = async () => { setBusy(true); setErr(""); const r = await buildPack(sel); setBusy(false); if (r.ok) { toast.success("Compliance pack built"); setSel([]); } else setErr(r.error ?? "Build failed"); };
