@@ -22,6 +22,11 @@ const Notice = ({ title, body, icon, lang }: { title: string; body?: string; ico
 
 const Row = ({ k, val }: { k: string; val?: string }) => (val ? <div className="flex justify-between gap-6 border-b border-border/70 py-2 text-sm last:border-0"><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-medium">{val}</dd></div> : null);
 const Sec = ({ icon: I, title, children, changed }: { icon: any; title: string; children: React.ReactNode; changed?: boolean }) => <section className={"relative rounded-3xl border border-border bg-card p-6" + (changed ? " border-warning ring-2 ring-warning/40" : "")}>{changed && <span className="absolute right-4 top-4 rounded-full bg-warning-soft px-2 py-1 text-xs font-medium text-warning">Changed</span>}<h2 className="mb-4 flex items-center gap-2 text-lg font-medium"><I aria-hidden className="size-5 text-muted-foreground" />{title}</h2>{children}</section>;
+/** The one "made by" mark: portrait, name and craft. */
+function MadeBy({ label, people }: { label: string; people: Person[] }) {
+  return <div className="mt-4 flex items-center gap-4 border-t border-border/70 pt-4"><span className="flex shrink-0 -space-x-2">{people.slice(0, 3).map((a) => <span key={a.id} className="inline-flex size-12 overflow-hidden rounded-full ring-2 ring-card">{a.visibility !== "name" && a.photo ? <img src={a.photo} alt="" className="size-full object-cover" /> : <Avatar name={a.publicName} size={48} />}</span>)}</span>
+    <p className="min-w-0 text-sm"><span className="block text-muted-foreground">{label}</span><span className="block font-semibold">{people.map((a) => a.publicName).join(", ")}</span><span className="block text-muted-foreground">{[...new Set(people.map((a) => a.role).filter(Boolean))].join(", ")}</span></p></div>;
+}
 const linkFor = (id: string) => `${publicBase()}/p/${id}`;
 
 function HeroQr({ id }: { id: string }) {
@@ -48,16 +53,19 @@ export function PassportContent({ id, s, n, publishedAt, old, claims, arts, noti
   const ch = (...k: string[]) => !!changed && k.some((x) => changed.has(x)); const today = new Date().toISOString().slice(0, 10);
   const docs = (s.documents ?? []).filter((d) => !d.validUntil || d.validUntil >= today);
   const mats = s.materials.map((m) => ({ ...m, ...plainFacts(m.facts, t) })); const tech = mats.filter((m) => m.rest.length || m.kind);
+  const craft = (a: Person) => [a.role, a.years ? (a.years === 1 ? t.yearOne : fill(t.years, { n: a.years })) : ""].filter(Boolean).join(" · ");
+  const shows = (a: Person) => a.visibility !== "name" && !!a.photo;
+  const open = (a: Person) => setMedia({ kind: "image", src: a.photo!, title: a.publicName });
+  const chip = "inline-flex min-h-8 items-center gap-2 rounded-xl bg-white/10 px-4 text-xs font-medium text-white hover:bg-white/20";
   const person = (a: Person) => (
-    <li key={a.id} className="flex gap-4 rounded-2xl bg-muted/60 p-4">
-      {a.visibility !== "name" && a.photo ? <button type="button" aria-label={`${t.photo}, ${a.publicName}`} onClick={() => setMedia({ kind: "image", src: a.photo!, title: a.publicName })} className="size-20 shrink-0 overflow-hidden rounded-2xl"><img src={a.photo} alt="" className="size-full object-cover" /></button> : <Avatar name={a.publicName} size={80} />}
-      <div className="min-w-0"><p className="text-base font-semibold">{a.publicName}</p><p className="text-sm text-muted-foreground">{[a.role, a.years ? (a.years === 1 ? t.yearOne : fill(t.years, { n: a.years })) : ""].filter(Boolean).join(" · ")}</p>
-        {a.expertise && <p className="mt-1 text-sm font-medium">{a.expertise}</p>}{a.story && <p className="mt-1 text-sm">{a.story}</p>}
-        <div className="mt-2 flex flex-wrap gap-2">
-          {a.visibility !== "name" && a.photo && <button type="button" onClick={() => setMedia({ kind: "image", src: a.photo!, title: a.publicName })} className="inline-flex min-h-8 items-center gap-2 rounded-xl bg-card px-4 text-xs font-medium text-primary shadow-sm hover:bg-primary-soft"><ImageIcon className="size-4" />{t.photo}</button>}
-          {a.visibility === "all" && a.video && <button type="button" onClick={() => setMedia({ kind: "video", src: a.video!, title: a.publicName })} className="inline-flex min-h-8 items-center gap-2 rounded-xl bg-card px-4 text-xs font-medium text-primary shadow-sm hover:bg-primary-soft"><PlayCircle className="size-4" />{t.video}</button>}</div></div></li>);
-  const group = (title: string, list: Person[]) => list.length > 0 && <div><h3 className="mb-2 text-sm font-medium text-muted-foreground">{title}</h3><ul className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">{list.map(person)}</ul></div>;
+    <li key={a.id} className="flex gap-4">
+      {shows(a) ? <button type="button" aria-label={`${t.photo}, ${a.publicName}`} onClick={() => open(a)} className="h-36 w-28 shrink-0 self-start overflow-hidden rounded-2xl"><img src={a.photo} alt="" className="size-full object-cover" /></button> : <span className="shrink-0"><Avatar name={a.publicName} size={112} /></span>}
+      <div className="min-w-0"><p className="text-xl font-semibold leading-7 tracking-[-0.02em]">{a.publicName}</p><p className="text-sm text-[#C9BDAE]">{craft(a)}</p>
+        {a.expertise && <p className="mt-2 text-sm font-medium text-[#E08C9C]">{a.expertise}</p>}{a.story && <p className="mt-1 text-sm leading-6">{a.story}</p>}
+        {a.visibility === "all" && a.video && <button type="button" onClick={() => setMedia({ kind: "video", src: a.video!, title: a.publicName })} className={chip + " mt-2"}><PlayCircle className="size-4" />{t.video}</button>}</div></li>);
+  const group = (title: string, list: Person[]) => list.length > 0 && <div><h3 className="mb-4 text-sm font-medium text-[#C9BDAE]">{title}</h3><ul className={"grid grid-cols-[minmax(0,1fr)] gap-6" + (list.length > 1 ? " sm:grid-cols-2" : "")}>{list.map(person)}</ul></div>;
   const designers = arts.filter((a) => a.kind === "designer"), makers = arts.filter((a) => a.kind !== "designer");
+  const signed = makers.length ? makers : designers;
   const text = (v: string) => <p className="whitespace-pre-line text-sm leading-6">{v}</p>;
   return (
     <>
@@ -65,10 +73,11 @@ export function PassportContent({ id, s, n, publishedAt, old, claims, arts, noti
         {notice}
         <div className="overflow-hidden rounded-3xl border border-border bg-card">
           {s.image ? <img src={mediaUrl(s.image)} alt={s.name} className={embedded ? "h-64 w-full object-cover" : "h-56 w-full object-cover sm:h-96"} /> : <div aria-hidden className="flex h-40 items-center justify-center bg-muted text-6xl font-light text-muted-foreground/50">{s.name[0]}</div>}
-          <div className="flex items-end justify-between gap-4 p-6 sm:p-8"><div className="min-w-0"><p className="text-sm text-muted-foreground">{s.org}</p>{ch("name", "image", "category") && <span className="mt-2 inline-block rounded-full bg-warning-soft px-2 py-1 text-xs font-medium text-warning">Changed</span>}<Hd className="mt-1 text-3xl font-medium leading-10 tracking-[-0.035em] sm:text-4xl sm:leading-12">{s.name}</Hd><p className="mt-2 text-sm text-muted-foreground">{t.dpp}. {t.declared}.</p></div>
+          <div className="flex items-end justify-between gap-4 p-6 sm:p-8"><div className="min-w-0"><p className="text-sm text-muted-foreground">{s.org}</p>{ch("name", "image", "category") && <span className="mt-2 inline-block rounded-full bg-warning-soft px-2 py-1 text-xs font-medium text-warning">Changed</span>}<Hd className="mt-1 text-3xl font-medium leading-10 tracking-[-0.035em] sm:text-4xl sm:leading-12">{s.name}</Hd><p className="mt-2 text-sm text-muted-foreground">{t.dpp}. {t.declared}.</p>
+              {signed.length > 0 && <MadeBy label={makers.length ? t.madeBy : t.designedBy} people={signed} />}</div>
             {!old && !embedded && <HeroQr id={id} />}</div>
         </div>
-        {arts.length > 0 && <Sec icon={Users} title={t.people} changed={ch("people")}><div className="space-y-6">{group(t.designedBy, designers)}{group(t.madeBy, makers)}</div>{arts.some((a) => a.years) && <p className="mt-4 text-xs text-muted-foreground">{fill(t.yearsNote, { org: s.org })}</p>}</Sec>}
+        {arts.length > 0 && <section className={"relative rounded-3xl bg-[#131209] p-6 text-white sm:p-8" + (ch("people") ? " ring-2 ring-warning" : "")}>{ch("people") && <span className="absolute right-4 top-4 rounded-full bg-warning-soft px-2 py-1 text-xs font-medium text-warning">Changed</span>}<h2 className="mb-6 flex items-center gap-2 text-lg font-medium"><Users aria-hidden className="size-5 text-[#E08C9C]" />{t.people}</h2><div className="space-y-8">{group(t.madeBy, makers)}{group(t.designedBy, designers)}</div>{arts.some((a) => a.years) && <p className="mt-6 text-xs text-[#C9BDAE]">{fill(t.yearsNote, { org: s.org })}</p>}</section>}
         <Sec icon={Layers} title={t.madeOf} changed={ch("materials", "substances")}><ul className="divide-y divide-border/70">{mats.map((m, i) => <li key={i} className="py-4 text-sm first:pt-0 last:pb-0"><p className="font-semibold">{m.name}</p><p className="text-muted-foreground">{[m.composition, m.origin ? fill(t.from, { c: countryIn(m.origin, lang) }) : ""].filter(Boolean).join(" · ")}</p>{m.plain.length > 0 && <ul className="mt-1 list-disc space-y-1 pl-4">{m.plain.map((x) => <li key={x}>{x}</li>)}</ul>}</li>)}</ul>
           <p className="mt-4 border-t border-border/70 pt-4 text-sm"><span className="text-muted-foreground">{t.harmful}: </span><span className="font-medium">{s.substances === "No substances of concern" ? t.noHarmful : s.substances}</span></p></Sec>
         {(claims.length > 0 || docs.length > 0) && <Sec icon={FileCheck2} title={claims.length ? t.proof : t.docs} changed={ch("claims", "documents")}>
