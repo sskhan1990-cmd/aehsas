@@ -84,21 +84,22 @@ export function ProductMaterials({ form, locked, onPatch }: { form: ProductRecor
       )}
       {chosen.length > 0 && (
         <ul className="divide-y divide-border rounded-xl border border-border" aria-label="Materials and components on this product">
-          {chosen.map((m) => { const bare = !m.origin && !m.composition; return (
+          {chosen.map((m) => { const bare = !m.origin && !m.composition; const need = m.type === "material" && !m.origin; return (
             <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
               <span className="min-w-0 flex-1 text-sm"><b className="block truncate">{m.name}</b><span className="block text-xs text-muted-foreground">{[m.type === "component" ? "Component" : "Material", kindLabel(m), m.origin, m.composition].filter(Boolean).join(" · ")}</span></span>
-              {!locked && <Button size="sm" variant={bare ? "outline" : "ghost"} aria-label={`${bare ? "Add" : "Edit"} details for ${m.name}`} onClick={() => setEdit(m)}>{bare ? "Add details" : "Edit"}</Button>}
+              {need && <Chip tone="amber">Origin needed</Chip>}
+              {!locked && <Button size="sm" variant={bare || need ? "outline" : "ghost"} aria-label={need ? `Add origin for ${m.name}` : `${bare ? "Add" : "Edit"} details for ${m.name}`} onClick={() => setEdit(m)}>{need ? "Add origin" : bare ? "Add details" : "Edit"}</Button>}
               {!locked && <button type="button" aria-label={`Remove ${m.name} from this product`} onClick={() => remove(m)} className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-destructive"><X className="size-4" /></button>}
             </li>); })}
         </ul>
       )}
       <p role="status" className="sr-only">{said}</p>
       {chosen.length > 0 && <p className="text-xs text-muted-foreground">What each one says about care, recycling, repair and disassembly is copied into the Care section. You can edit it there.</p>}
-      <Modal open={!!edit} onClose={() => setEdit(null)} dirty={!!edit && JSON.stringify(edit) !== JSON.stringify(original)} title={edit?.name || "Details"} description="All optional. Saved for every product that uses it."
+      <Modal open={!!edit} onClose={() => setEdit(null)} dirty={!!edit && JSON.stringify(edit) !== JSON.stringify(original)} title={edit?.name || "Details"} description={edit?.type === "material" ? "Origin is needed before you publish. The rest is optional. Saved for every product that uses it." : "All optional. Saved for every product that uses it."}
         footer={<><Button variant="outline" onClick={() => setEdit(null)}>Cancel</Button><Button disabled={!edit?.name.trim() || !!(edit && compositionError(edit))} onClick={saveDetails}>Save</Button></>}>
         {edit && <div className="space-y-4">
           <Field label="Name" required>{(a) => <Input {...a} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />}</Field>
-          <Field label="Origin">{(a) => <CountrySelect {...a} value={edit.origin} onChange={(v) => setEdit({ ...edit, origin: v })} empty="Choose where it comes from" />}</Field>
+          <Field label="Country of origin" required={edit.type === "material"}>{(a) => <CountrySelect {...a} value={edit.origin} onChange={(v) => setEdit({ ...edit, origin: v })} empty="Choose where it comes from" />}</Field>
           <Field label={edit.type === "component" ? "Made of" : "Composition"} error={compositionError(edit) || undefined}>{(a) => <Input {...a} value={edit.composition ?? ""} onChange={(e) => setEdit({ ...edit, composition: e.target.value })} placeholder={edit.type === "component" ? "Zinc plated steel" : "100% solid oak"} />}</Field>
           <MaterialClass type={edit.type} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />
           <MaterialDetails type={edit.type} value={edit} onChange={(v) => setEdit({ ...edit, ...v })} />

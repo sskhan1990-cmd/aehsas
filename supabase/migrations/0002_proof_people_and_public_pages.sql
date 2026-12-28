@@ -76,6 +76,7 @@ begin
   for x in select * from jsonb_array_elements(coalesce(snap->'people','[]')) loop
     if not exists (select 1 from artisans t where t.id = (x->>'id')::uuid and t.workspace_id = r.workspace_id and t.consent = 'given' and t.consent_path is not null and t.public_name = x->>'name' and t.id = any(r.artisan_ids)) then raise exception '% has no signed consent', x->>'name'; end if; end loop;
   for m in select * from materials where id = any(r.material_ids) and workspace_id = r.workspace_id loop
+    if m.type = 'material' and trim(m.origin) = '' then raise exception '% has no country of origin', m.name; end if;
     if (needs_proof(m.name) or needs_proof(m.composition) or coalesce(m.facts->>'coc','None') not in ('','None'))
       and not exists (select 1 from evidence e where e.workspace_id = r.workspace_id and m.id = any(e.material_ids) and proof_ok(e))
       and not exists (select 1 from claims c where c.workspace_id = r.workspace_id and m.id = any(c.material_ids) and claim_backed(c.id, r.workspace_id))
